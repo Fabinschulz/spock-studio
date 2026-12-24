@@ -33,7 +33,7 @@ internal static class ScaffoldStructure
         var pascal = Pascal(slug);
         var camel = char.ToLowerInvariant(pascal[0]) + pascal[1..];
         var folder = feature.ServicePath;
-        var label = resource.Name.Replace('\n', ' ').Replace("*/", "* /");
+        var label = resource.Title.Replace('\n', ' ').Replace("*/", "* /");
         var note = $"// Exemplo da camada de service de {label} (um arquivo por responsabilidade). Troque os campos e o caminho pelos do contrato da API e copie o formato nos outros domínios.\n";
         return
         [

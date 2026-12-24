@@ -519,17 +519,25 @@ internal static class ScaffoldKit
           return (
             <PageContainer>
               <PageHeader title={PRODUCT_NAME} context="Escolha por onde começar." />
-              {navigation.map((group) => (
-                <Section key={group.title} title={group.title}>
-                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(240px, 1fr))' }, gap: 2 }}>
+              {navigation.map((group) => {
+                const shortcuts = (
+                  <Box key={group.items[0]?.href} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(240px, 1fr))' }, gap: 2 }}>
                     {group.items.map((item) => (
                       <Button key={item.href} href={item.href} variant="outlined" startIcon={<item.icon />} sx={{ justifyContent: 'flex-start', minHeight: controlHeight }}>
                         {item.label}
                       </Button>
                     ))}
                   </Box>
-                </Section>
-              ))}
+                )
+                // Um grupo só não precisa de título: ele repetiria o que a página já diz.
+                return navigation.length > 1 && group.title ? (
+                  <Section key={group.title} title={group.title}>
+                    {shortcuts}
+                  </Section>
+                ) : (
+                  shortcuts
+                )
+              })}
             </PageContainer>
           )
         }

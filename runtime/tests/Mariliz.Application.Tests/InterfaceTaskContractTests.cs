@@ -121,9 +121,9 @@ public sealed class InterfaceTaskContractTests
         var (surface, layout) = Analyzed();
 
         Assert.Equal(["Events", "Shipments", "Partner"], surface.Integrations);
-        var question = Assert.Single(layout.Questions);
-        Assert.Equal("integration", question.Id);
-        Assert.Contains("Events", question.Text);
+        // A outra pergunta é a dos nomes: o contrato os dá em inglês e nenhum texto do projeto os nomeia.
+        Assert.Equal(["integration", "names"], layout.Questions.Select(item => item.Id));
+        Assert.Contains("Events", layout.Questions[0].Text);
     }
 
     [Fact]

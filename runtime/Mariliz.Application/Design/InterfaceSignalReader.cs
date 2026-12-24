@@ -179,7 +179,12 @@ internal static partial class InterfaceSignalReader
         var publicContent = PublicContent(corpus, authenticated);
 
         var resources = surface is { Resources.Count: > 0 } ? surface.Resources.ToList() : FromText(text);
-        resources = [.. resources.Select(resource => resource with { Area = resource.Area ?? AreaOf(resource, text.Epics) })];
+        resources = [.. resources.Select(resource => resource with
+        {
+            Area = resource.Area ?? AreaOf(resource, text.Epics),
+            // O contrato nomeia por identificador: o nome de tela vem do que o projeto já escreve, quando escreve.
+            Label = resource.Label ?? (resource.Source == SignalSources.Contract ? ResourceLabels.FromText(resource.Name, text.Sentences) : null)
+        })];
         var areaNames = text.Epics.Where(epic => epic.Sentences.Skip(1).Any(sentence => ScreenWords().IsMatch(sentence))).Select(epic => epic.Title).Where(title => title.Length > 0).ToList();
         return new InterfaceSignals(resources, areaNames, text.Roles, authenticated, publicContent, RealtimeWords().IsMatch(corpus), surface is not null, contractExpected, text.Ssr,
             text.PlannedScreens, existing, surface?.Integrations, text.Framework);
@@ -254,6 +259,10 @@ internal static partial class InterfaceSignalReader
         else if (last.EndsWith('s') && last.Length > 3) last = last[..^1];
         return string.Join('-', words[..^1].Append(last));
     }
+
+    /// <summary>Os nomes que o contrato da API do projeto dá aos recursos; vazio sem contrato numa pasta do projeto.</summary>
+    internal static IReadOnlyList<string> ContractResources(IProjectFiles files) =>
+        OpenApiSurface.Read(FindContract(files)) is { } surface ? [.. surface.Resources.Select(resource => resource.Name)] : [];
 
     internal static string? FindContract(IProjectFiles files)
     {

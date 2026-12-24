@@ -94,7 +94,7 @@ export function InterfaceFormat({
           {analysis.resources.map((resource) => (
             <li key={resource.route || resource.name} className={styles.item}>
               <div className={styles.itemHead}>
-                <strong className={styles.itemTitle}>{resource.name}</strong>{' '}
+                <strong className={styles.itemTitle}>{resource.label ?? resource.name}</strong>{' '}
                 <span className={styles.id}>{resource.route}</span>
                 {resource.assumed ? <span className={styles.hint}> (campos estimados)</span> : null}
               </div>

@@ -42,6 +42,7 @@ public sealed class IdeaArchitectService(
         var artifacts = Clean(approved);
         RequireApproved(stage, artifacts);
 
+        var contractResources = stage == IdeaStages.Architecture ? InterfaceSignalReader.ContractResources(files) : null;
         var startedAt = clock.UtcNow;
         var memoryKey = $"{projectId}|{stage}|{Fingerprint(artifacts)}";
         IReadOnlyList<IdeaCheck>? previous;
@@ -53,7 +54,7 @@ public sealed class IdeaArchitectService(
             for (var attempt = 1; attempt <= MaxAttempts && draft is not { Valid: true }; attempt++)
             {
                 var failed = draft is null ? previous : draft.Checks.Where(check => !check.Passed).ToList();
-                var completion = await models.ChatAsync(IdeaPrompts.Request(stage, artifacts, failed), ct);
+                var completion = await models.ChatAsync(IdeaPrompts.Request(stage, artifacts, failed, contractResources), ct);
                 usage.Add(ModelPurposes.Workflow, completion.Model, 1, completion.InputTokens, completion.OutputTokens);
                 var artifact = Parse(completion.Text, out var problem);
                 if (stage == IdeaStages.Architecture) InterfaceAnalysis.DiscardThemeChoice(artifact);
