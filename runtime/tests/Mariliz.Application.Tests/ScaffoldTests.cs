@@ -736,8 +736,10 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("colorScheme: mode", files[ScaffoldKit.ThemeFile]);
         Assert.Contains("contraste de", files[ScaffoldKit.ThemeTestFile]);
         Assert.Contains("title=\"Página não encontrada\"", files[ScaffoldKit.AppFile]);
-        Assert.Contains("zodResolver(schema)", files[ScaffoldKit.HomeFile]);
+        // A partida é do produto, não um formulário de exemplo.
+        Assert.Contains("<PageHeader title={PRODUCT_NAME} />", files[ScaffoldKit.HomeFile]);
         Assert.Contains("EmptyState", files[ScaffoldKit.HomeFile]);
+        Assert.DoesNotContain("FormProvider", files[ScaffoldKit.HomeFile]);
         Assert.Contains("accessibilityViolations(container)", files[ScaffoldKit.HomeTestFile]);
         Assert.Contains(plan.Notes, note => note.StartsWith("Interface: a decisão do projeto é o @mariliz/ui-kit.", StringComparison.Ordinal));
         Assert.DoesNotContain(plan.Steps.Where(step => step.File is not null), step => step.Content!.Contains("<button", StringComparison.Ordinal) || step.Content.Contains("<input", StringComparison.Ordinal));
@@ -842,6 +844,14 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Contains("accessibilityViolations", files["src/shared/layout/app-layout.test.tsx"]);
         Assert.Contains("src/app/App.test.tsx", files.Keys);
         Assert.DoesNotContain("<main>", files["src/features/home/index.tsx"]);
+        // Com casca, a partida traz um atalho por destino do menu, e o breadcrumb tem rótulo para os endereços que o esqueleto cria.
+        var home = files["src/features/home/index.tsx"];
+        Assert.Contains("title={PRODUCT_NAME}", home);
+        Assert.Contains("navigation.map((group)", home);
+        Assert.DoesNotContain("Cumprimentar", home);
+        Assert.Contains("\"/recrutamento/vagas/novo\": \"Criar\",", navigation);
+        Assert.Contains("title: known?.label ?? pageLabels[url] ?? group?.title ?? readable(part)", layout);
+        Assert.Contains("todo endereço fixo do App tem rótulo no breadcrumb", files["src/app/App.test.tsx"]);
         // Cada tela é carregada sob demanda, nunca importada de uma vez.
         Assert.Contains("const VagasPage = lazy(() => import('@/features/recrutamento/vagas').then((module) => ({ default: module.VagasPage })))", app);
         Assert.Contains("const HomePage = lazy(() => import('@/features/home').then((module) => ({ default: module.HomePage })))", app);

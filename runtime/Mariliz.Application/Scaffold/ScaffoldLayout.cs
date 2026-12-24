@@ -58,7 +58,7 @@ internal static class ScaffoldLayout
             (LayoutFile, layout.UsesSidebar ? "Gravar o layout com o menu lateral" : "Gravar o layout com a barra superior", layout.UsesSidebar ? Sidebar(layout, shell) : TopBar(layout, shell)),
             (ScaffoldAccess.ProductFile, "Gravar o nome do produto", ScaffoldAccess.Product(shell.ProductName)),
             (ScaffoldKit.AppFile, "Gravar o App com o layout e as rotas dos destinos", App(screens, features, ScaffoldScreens.Routes(layout), shell)),
-            (home, "Gravar a tela de partida com o kit", ScaffoldKit.Home),
+            (home, "Gravar a tela de partida, com o produto e os destinos", ScaffoldKit.ShellHome),
             (ScaffoldKit.LinkBehaviorFile, "Gravar a ligação do href do kit ao roteador", ScaffoldKit.LinkBehavior),
             (ScaffoldKit.ThemeFile, "Gravar o tema escolhido no desenho, com o roteador ligado", ScaffoldKit.Theme(theme)),
             (ScaffoldKit.AppProviderFile, "Gravar o Provider do app, com o tema claro e o escuro", ScaffoldKit.AppProvider),
@@ -67,9 +67,9 @@ internal static class ScaffoldLayout
             (ScaffoldKit.ThemeTestFile, "Gravar o teste do tema: contraste nos dois modos e cor numa única fonte", ScaffoldKit.ThemeTest),
             (FocusTitleFile, "Gravar o foco no título ao trocar de área", FocusTitle),
             (ScaffoldKit.AxeFile, "Gravar o auxiliar de acessibilidade dos testes", ScaffoldKit.Axe),
-            (homeTest, "Gravar o teste da tela de partida, com acessibilidade", features ? ScaffoldKit.HomeTest : ScaffoldKit.HomeTest.Replace("from './index'", "from './home-page'")),
+            (homeTest, "Gravar o teste da tela de partida, com acessibilidade", features ? ScaffoldKit.ShellHomeTest : ScaffoldKit.ShellHomeTest.Replace("from './index'", "from './home-page'")),
             (LayoutTestFile, "Gravar o teste do layout: navegação por teclado e acessibilidade", LayoutTest(shell)),
-            (RoutesTestFile, "Gravar o teste que abre cada rota do menu", RoutesTest(working.Count > 0, shell))
+            (RoutesTestFile, "Gravar o teste que abre cada rota do menu", RoutesTest(working.Count > 0, shell, layout.Navigation.Breadcrumb))
         };
         files.AddRange(screens.Where(screen => !working.Contains(screen.File)).Select(screen => (screen.File, $"Gravar a tela de partida de {screen.Label}", Page(screen))));
         files.AddRange(ScaffoldExperience.Files);
@@ -115,6 +115,13 @@ internal static class ScaffoldLayout
             text.Append("    ],\n  },\n");
         }
         text.Append("]\n\n");
+        if (layout.Navigation.Breadcrumb)
+        {
+            text.Append("// Rótulo dos endereços abaixo de um destino (aba, criação, subpágina): o breadcrumb mostra este nome. Endereço novo entra aqui.\n");
+            text.Append("export const pageLabels: Record<string, string> = {\n");
+            foreach (var page in ScaffoldScreens.Routes(layout)) text.Append("  ").Append(Literal(page.Route)).Append(": \"Criar\",\n");
+            text.Append("}\n\n");
+        }
         text.Append("export function isActive(pathname: string, href: string): boolean {\n  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)\n}\n");
         return text.ToString();
     }
@@ -169,9 +176,11 @@ internal static class ScaffoldLayout
         : "";
 
     private static string BreadcrumbHelper(InterfaceLayout layout) => layout.Navigation.Breadcrumb
-        ? "\n// O caminho da página atual: o destino do menu mais as partes seguintes (item e subcoleção), com o rótulo da rota quando ele existe.\n" +
+        ? "\n// Endereço sem rótulo: o trecho em palavras; um identificador (com número) fica como está.\n" +
+          "function readable(part: string): string {\n  const text = decodeURIComponent(part)\n  return /^[a-z]+(-[a-z]+)*$/.test(text) ? text.charAt(0).toUpperCase() + text.slice(1).replace(/-/g, ' ') : text\n}\n" +
+          "\n// O caminho da página atual: o destino do menu mais as partes seguintes (aba, item e subcoleção), com o rótulo de cada endereço.\n" +
           "function crumbs(pathname: string): BreadcrumbLink[] {\n  const parts = pathname.split('/').filter(Boolean)\n  const links: BreadcrumbLink[] = [{ url: '/', title: homeItem.label }]\n" +
-          "  parts.forEach((part, index) => {\n    const url = `/${parts.slice(0, index + 1).join('/')}`\n    const known = destinations.find((item) => item.href === url)\n    const group = navigation.find((item) => item.path === url)\n    links.push({ url: group?.items[0]?.href ?? url, title: known?.label ?? group?.title ?? decodeURIComponent(part) })\n  })\n  return links\n}\n"
+          "  parts.forEach((part, index) => {\n    const url = `/${parts.slice(0, index + 1).join('/')}`\n    const known = destinations.find((item) => item.href === url)\n    const group = navigation.find((item) => item.path === url)\n    links.push({ url: group?.items[0]?.href ?? url, title: known?.label ?? pageLabels[url] ?? group?.title ?? readable(part) })\n  })\n  return links\n}\n"
         : "";
 
     private static string Imports(InterfaceLayout layout, ScaffoldShell shell, string kit, bool pageWidth = false) =>
@@ -183,7 +192,7 @@ internal static class ScaffoldLayout
         "import { PRODUCT_NAME } from '@/shared/product'\n" +
         "import { RouteBoundary } from '@/shared/ui/feedback/route-boundary'\n" +
         "import { controlHeight } from '@/shared/ui/theme'\n" +
-        "import { homeItem, isActive, navigation } from './navigation'\nimport { useFocusTitle } from './use-focus-title'\n" +
+        $"import {{ homeItem, isActive, navigation{(layout.Navigation.Breadcrumb ? ", pageLabels" : "")} }} from './navigation'\nimport {{ useFocusTitle }} from './use-focus-title'\n" +
         "\nconst destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n";
 
     // Menu lateral: o Menu do kit (recolhível, com ícone por destino), fixo ao lado do conteúdo, que recua pela largura medida. No celular ele não cabe:
@@ -288,7 +297,7 @@ internal static class ScaffoldLayout
             : "") +
         "})\n";
 
-    private static string RoutesTest(bool fetches, ScaffoldShell shell)
+    private static string RoutesTest(bool fetches, ScaffoldShell shell, bool breadcrumb)
     {
         var render = (string entry, string indent) =>
             $"{indent}<AppProvider>\n" + (fetches ? $"{indent}  <QueryClientProvider client={{new QueryClient()}}>\n" : "") +
@@ -297,9 +306,10 @@ internal static class ScaffoldLayout
         return (fetches ? "import { QueryClient, QueryClientProvider } from '@tanstack/react-query'\n" : "") +
             "import { render, screen } from '@testing-library/react'\nimport { MemoryRouter } from 'react-router-dom'\n" +
             $"import {{ {(shell.KeyGate ? "afterEach, " : "")}{(fetches || shell.KeyGate ? "beforeEach, " : "")}describe, expect, it{(fetches ? ", vi" : "")} }} from 'vitest'\nimport App from './App'\n" +
+            (breadcrumb ? "import appSource from './App.tsx?raw'\n" : "") +
             (fetches ? "import { http } from '@/shared/api'\n" : "") +
             (shell.KeyGate ? "import { clearApiKey, setApiKey } from '@/shared/auth'\n" : "") +
-            "import { homeItem, navigation } from '@/shared/layout/navigation'\nimport { AppProvider } from '@/shared/ui/app-provider'\n\n" +
+            $"import {{ homeItem, navigation{(breadcrumb ? ", pageLabels" : "")} }} from '@/shared/layout/navigation'\nimport {{ AppProvider }} from '@/shared/ui/app-provider'\n\n" +
             "const destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n\n" +
             "describe('rotas', () => {\n" +
             // A chamada fica sem resposta: o teste é do endereço, não dos dados.
@@ -313,6 +323,13 @@ internal static class ScaffoldLayout
                 : "") +
             "  it.each(destinations.map((item) => [item.label, item.href]))('abre %s em %s com um único título da página', async (label, href) => {\n    render(\n" + render("href!", "      ") + "    )\n\n" +
             "    expect(await screen.findAllByRole('heading', { level: 1 })).toHaveLength(1)\n    expect(screen.getAllByRole('main')).toHaveLength(1)\n    expect(label).toBeTruthy()\n  })\n\n" +
+            // Sem o rótulo, o breadcrumb mostraria o endereço: a aba ou subpágina nova é cobrada aqui.
+            (breadcrumb
+                ? "  it('todo endereço fixo do App tem rótulo no breadcrumb', () => {\n" +
+                  "    const labeled = [...destinations.map((item) => item.href), ...navigation.map((group) => group.path), ...Object.keys(pageLabels)]\n" +
+                  "    const fixed = [...appSource.matchAll(/path=\\{?[\"'](\\/[^\"':*]+)[\"']/g)].map((match) => match[1])\n\n" +
+                  "    expect(fixed.filter((path) => !labeled.includes(path))).toEqual([])\n  })\n\n"
+                : "") +
             "  it('avisa quando o endereço não existe, sem deixar a tela em branco', () => {\n    render(\n" + render("'/endereco-que-nao-existe'", "      ") + "    )\n\n" +
             "    expect(screen.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeInTheDocument()\n  })\n})\n";
     }

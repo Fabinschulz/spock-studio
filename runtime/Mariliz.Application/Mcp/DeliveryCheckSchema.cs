@@ -8,7 +8,8 @@ internal static class DeliveryCheckSchema
 {
     public const int MaxKey = 120;
     public const int MaxReviewId = 40;
-    public const int MaxStory = 20;
+    // Três ids separados por vírgula, com folga.
+    public const int MaxStory = 60;
 
     private static JsonObject Text(string description) => new() { ["type"] = "string", ["description"] = description };
 
