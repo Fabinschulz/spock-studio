@@ -14,7 +14,7 @@ de framework saem três números, e nenhum deles é nota:
 Ponto de entrada real que o leitor de hoje não lista fica em ``gap`` (com o motivo) e entra só no ``recallWithGaps``. O teste
 ``tests/test_entry_points_gate.py`` trava os números e falha quando um ``gap`` passa a ser achado, para o gabarito acompanhar a melhora.
 
-A resposta da operação para o corpus é também a fixture válida do contrato (``ai.knowledge.entrypoints.v1--react-e-aspnet.json``): o que o motor
+A resposta da operação para o corpus é também a fixture válida do contrato (``ai.knowledge.entrypoints.v1--gabarito.json``): o que o motor
 lê no teste dele é o que o Python escreve. ``--fixture`` a imprime, para regravar quando o leitor mudar.
 
 Uso: ``python intelligence/evaluations/entry_points.py [--json | --fixture]``.

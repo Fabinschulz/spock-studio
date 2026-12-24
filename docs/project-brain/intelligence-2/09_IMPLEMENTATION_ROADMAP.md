@@ -511,7 +511,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades) e 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo) estão feitas e as outras não começaram. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-23):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades) e 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo) estão feitas e as outras não começaram. Decisões novas, ainda abertas: DD-PBI-14 (fecho por arquivo ou por chamada), DD-PBI-15 (regras candidatas do
   código), DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e DD-PBI-17 (nomes na tela), ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
   experiência visual.
 - **Entrega feita (2026-12-23), 5.1 Pontos de entrada no índice:**
@@ -540,6 +540,48 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   - **Não verificado:** nenhum projeto real com ASP.NET (só o corpus), o aplicativo instalado e a atualização de um índice já existente numa máquina de usuário (a reextração
     em lotes foi exercitada só pelos testes). Fora desta entrega, como combinado: framework novo (5.2), chamadas externas (5.3), fecho e capacidade (5.4), `entryPoints` no
     `spock_impact` (5.5) e tela.
+- **Entrega 5.2 feita (pontos de entrada do par), em 2026-12-23:** o mesmo leitor passa a ler a rota por arquivo do Next.js e as rotas do Flutter.
+  - **Levantamento no par real** (autorizado pelo dono, leitura somente, nada do par no repositório): o frontend legado declara **todas** as rotas com `auto_route`, num
+    arquivo de roteador só (`AutoRoute(path: ..., page: TelaRoute.page, children: [...])`): 12 declarações ativas (11 telas e 1 redirecionamento) e 3 comentadas, um nível de
+    aninhamento com caminho relativo, todos os caminhos literais, 11 telas anotadas para o gerador em arquivos próprios. Nenhuma rota nomeada do Navigator, `go_router`, GetX
+    nem `Navigator.push` com rota sem nome. O leitor escrito antes do levantamento, só com as formas públicas mais comuns, leria 0 de 12: a forma do par entrou por causa
+    dele. O frontend moderno é Next.js com App Router em `src/app`: 35 arquivos de rota (30 telas, 4 layouts e 1 `route.ts` com 1 verbo), 3 grupos, 7 telas com `[id]`, sem
+    catch-all, sem rota paralela e sem `pages/`; o `next.config` não muda `basePath`, `pageExtensions` nem `i18n`, e tem 2 `rewrites` e um `proxy` (middleware) que a lista
+    não cobre (dito nos pontos cegos).
+  - **Leitor em pacote.** `knowledge/surface.py` virou `knowledge/surface/`, um módulo por responsabilidade (`records`, `source`, `constants`, `react_router`, `aspnet`,
+    `nextjs`, `flutter`, `linking`); os imports de fora não mudam. As funções de leitura de texto do Dart saíram de `extract/dart.py` para `knowledge/dart_lexer.py`, que os
+    dois usam.
+  - **Next.js** (`nextjs-app`, `nextjs-pages`): `page`, `layout` e `route` de `app/`, todo arquivo de `pages/` (com `pages/api` como endpoint sem verbo), grupo fora do
+    caminho, segmento dinâmico como escrito (`[id]`, `[...slug]`, `[[...slug]]`), `src/` ignorada quando a pasta existe na raiz. Só debaixo de uma pasta com `next.config.*`:
+    sem ele nada é lido como rota, e o arquivo com nome de rota do App Router sai no ponto cego `unconfirmed_file_routes`. Rota paralela e interceptada saem em
+    `unread_file_routes`. **Decisão de desenho:** a rota por arquivo é deduzida na consulta, da lista de arquivos do índice, e **não vira nó `entry_point` nem aresta
+    `exposes`**, porque nenhum arquivo sozinho sabe se a pasta dele é de rotas; sai com a classe `inferred` e o arquivo como evidência. O índice guarda só os verbos de cada
+    `route.ts`. Quem consome pontos de entrada (5.4, 5.5, 5.7) vai pela operação `entryPoints`, não pelos nós do grafo.
+  - **Flutter** (`flutter-navigator`, `go-router`, `getx`, `auto-route`), com nó e aresta como os outros: a tabela `routes`, o `home` e o `onGenerateRoute` que compara
+    `settings.name`; `GoRoute` e `GetPage` com o caminho dos pais; a lista de rotas do `auto_route`, com o destino do `RedirectRoute` relativo à rota de fora. Constante de
+    Dart (`static const`, apelido e soma) resolve pelo projeto; interpolação, chamada e rota de `auto_route` sem `path` saem não resolvidas com o texto escrito. Arquivo
+    gerado (`.g.dart`, `.gr.dart`, `.freezed.dart`) não é lido. Fora, e dito em `flutter_routes`: Modular, Beamer, tela aberta por `Navigator.push` sem nome e o
+    redirecionamento que o `initial: true` do `auto_route` cria. No `auto_route` o componente é o nome da rota gerada (`TelaRoute`) e o módulo é o arquivo da classe
+    anotada com `@RoutePage` que gera esse nome (regra padrão do pacote, ou o `name` escrito): sem isso todo ponto de entrada do legado ficaria no arquivo do roteador e o
+    fecho da 5.4 partiria do mesmo lugar para todas as telas.
+  - **Camada `entry-points` versão 2**, com Dart entre as linguagens; `REVISION` e `ExtractorRevision` em `66939e5fad38`; esquema 12 mantido. Contrato
+    `ai.knowledge.entrypoints.v1` sem campo novo (framework e tipo já eram nomes livres): mudaram as descrições e as fixtures (a válida do corpus agora se chama `gabarito`).
+    O comparador da avaliação do sistema (`SurfaceComparer`) passou a casar `[id]`, `[...slug]` e `[[...slug]]` com a URL real.
+  - **Gabarito** (pisos fixados antes de medir, corpus sintético com armadilhas): Next.js, 21 declarações, recall 1,0, precisão 1,0, caminho inteiro em 21 de 21; Flutter, 23
+    declarações, recall 1,0, precisão 1,0, recall contando a lacuna conhecida 0,96 (rota do Modular), caminho inteiro em 20 de 20 (3 saem não resolvidas, como esperado).
+    React Router e ASP.NET seguem com os números da 5.1.
+  - **No par real, conferido à mão contra a lista inteira de cada lado (não uma amostra):** frontend legado, 12 listados de 12 declarados, precisão 1,0 e recall 1,0, todos
+    resolvidos e as 11 telas ligadas cada uma ao seu arquivo; frontend moderno, 35 listados de 35 arquivos de rota, precisão 1,0 e recall 1,0. A leitura pelo índice e a leitura conjunta deram a mesma lista nos dois.
+    Os dois lados são pequenos e regulares: o número diz que o leitor cobre as formas deste par, não as de qualquer projeto.
+  - **Medido:** no Spock (5.690 fontes, 3.941 arquivos das linguagens da camada), sync inteiro de 23,7 a 36,0 s antes e de 23,3 a 34,9 s depois, em três rodadas alternadas
+    de cada: a variação entre rodadas é maior que qualquer diferença. O leitor sozinho (as duas fases) leva 0,73 s antes e 0,76 s depois (mediana de 5). A operação
+    `entryPoints` respondeu entre 25 e 63 ms nas duas versões (28 ms na mediana de 30 chamadas depois), também sem diferença que se separe do ruído; os mesmos 43 pontos de
+    entrada e as mesmas 333 linhas `surface:`. No frontend legado (663 fontes, 637 de Dart): sync inteiro 1,4 s, leitor sozinho 0,22 s, operação 5 ms. No frontend moderno
+    (569 fontes, 431 de TypeScript): sync inteiro 1,1 s, leitor sozinho 0,11 s, operação 6 ms.
+  - **Mudanças de comportamento:** um projeto de Next.js ou de Flutter deixa de aparecer só nos pontos cegos e passa a ter lista; `framework_without_reader` não cita mais
+    Next.js nem Flutter; arquivos de Dart passam pela camada (são reextraídos uma vez, em lotes); a rota por arquivo vem com `confidence: inferred` e `stale` não a confere.
+  - **Não verificado:** nada foi visto no aplicativo instalado; projeto de Next.js com Pages Router, catch-all ou rota paralela e projeto de Flutter com rotas nomeadas,
+    `go_router` ou GetX só no corpus sintético; a atualização de um índice já existente numa máquina de usuário só pelos testes de reextração.
 - **Entrega 5.6 feita (par de projetos e espaço de comparação), em 2026-12-23:** a fundação da paridade, sem tela e sem correspondência calculada.
   - **Par (C#):** `ModernizationPairService` (em `Analysis/Parity/`), porta `IModernizationPairStore` e adaptador `FileModernizationPairStore`, que guarda os pares em
     `modernization-pairs.json` na raiz dos dados, fora de `projects/` e fora das pastas dos dois projetos. Criar e remover são só da pessoa (`modernization.pair.create` e

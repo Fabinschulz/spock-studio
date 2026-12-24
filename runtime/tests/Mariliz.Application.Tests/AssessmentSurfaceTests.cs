@@ -295,4 +295,30 @@ public sealed class AssessmentSurfaceTests : IDisposable
         Assert.Equal(["/*", "/arquivo/{nome:int}"], comparison.NotComparable);
         Assert.Null(SurfaceComparer.Compare([Code("/")]));
     }
+
+    [Fact]
+    public void A_comparacao_casa_o_segmento_dinamico_da_rota_por_arquivo()
+    {
+        SurfaceItem Code(string path) => new(SurfaceKinds.Page, "nextjs-app", path, "app/page.tsx", 1, SurfaceOrigins.Code, null, true, null, null, null, null, false, "");
+        SurfaceItem Seen(string path) => new(SurfaceKinds.Page, SurfaceFrameworks.Browser, path, null, 0, SurfaceOrigins.Observed, null, true, null, null, null, null, false, "");
+        IReadOnlyList<SurfaceItem> items =
+        [
+            Code("/"), Code("/produtos/[id]"), Code("/docs/[...slug]"), Code("/ajuda/[[...topico]]"), Code("/fotos/[id]"),
+            Seen("/"), Seen("/produtos/7"), Seen("/docs/guia/inicio"), Seen("/ajuda"), Seen("/docs"), Seen("/produtos/7/fotos")
+        ];
+
+        var comparison = SurfaceComparer.Compare(items)!;
+
+        Assert.Equal(["/", "/ajuda/[[...topico]]", "/docs/[...slug]", "/produtos/[id]"], comparison.Confirmed);
+        Assert.Empty(comparison.DeclaredNotSeen);
+        // [...slug] pede ao menos um segmento e [id] é um só: /docs e /produtos/7/fotos não foram declarados.
+        Assert.Equal(["/docs", "/produtos/7/fotos"], comparison.SeenNotDeclared);
+        Assert.Equal(["/fotos/[id]"], comparison.NotComparable);
+
+        // O curinga na raiz não confirma nada: sozinho ele casaria com toda página vista.
+        var catchAll = SurfaceComparer.Compare([Code("/[[...tudo]]"), Seen("/qualquer")])!;
+        Assert.Empty(catchAll.Confirmed);
+        Assert.Equal(["/qualquer"], catchAll.SeenNotDeclared);
+        Assert.Equal(["/[[...tudo]]"], catchAll.NotComparable);
+    }
 }

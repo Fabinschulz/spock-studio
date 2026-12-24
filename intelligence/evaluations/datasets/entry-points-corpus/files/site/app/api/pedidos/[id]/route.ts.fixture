@@ -1,0 +1,11 @@
+import { NextResponse } from "next/server";
+
+async function ler(_: Request, { params }: { params: { id: string } }) {
+  return NextResponse.json({ id: params.id });
+}
+
+async function apagar() {
+  return new NextResponse(null, { status: 204 });
+}
+
+export { ler as GET, apagar as DELETE };

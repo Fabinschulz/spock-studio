@@ -1,0 +1,26 @@
+import 'package:go_router/go_router.dart';
+
+import '../rotas/nomes.dart';
+import 'telas.dart';
+
+final roteador = GoRouter(
+  initialLocation: '/loja',
+  routes: [
+    ShellRoute(
+      builder: (context, state, child) => Moldura(child: child),
+      routes: [
+        GoRoute(
+          path: '/loja',
+          builder: (context, state) => const VitrinePage(),
+          routes: [
+            GoRoute(path: 'produtos/:id', builder: (context, state) => ProdutoPage(id: state.pathParameters['id']!)),
+            GoRoute(path: 'ofertas', pageBuilder: (context, state) => const NoTransitionPage(child: OfertasPage())),
+          ],
+        ),
+      ],
+    ),
+    GoRoute(path: '/entrar', redirect: (context, state) => Rotas.login),
+    GoRoute(path: '/filial/$filialAtual', builder: (context, state) => const FilialPage()),
+    GoRoute(path: caminhoDoPerfil(), builder: (context, state) => const PerfilPage()),
+  ],
+);

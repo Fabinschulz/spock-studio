@@ -1,0 +1,3 @@
+export default function FotoNoModal() {
+  return <dialog open />;
+}

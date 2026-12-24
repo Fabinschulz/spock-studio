@@ -1,0 +1,17 @@
+// GoRoute(path: '/comentada', builder: (context, state) => const X()),
+const exemplo = "GoRoute(path: '/dentro-de-texto', builder: (c, s) => const X())";
+
+final itensDoMenu = [
+  {'path': '/pedidos', 'titulo': 'Pedidos'},
+];
+
+class Atalho {
+  const Atalho({required this.path, required this.name});
+
+  final String path;
+  final String name;
+}
+
+const atalhos = [Atalho(path: '/sobre', name: 'Sobre')];
+
+final api = ClienteDaApi(routes: {'pedidos': '/v1/pedidos', 'clientes': '/v1/clientes'});
