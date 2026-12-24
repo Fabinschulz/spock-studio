@@ -32,7 +32,7 @@ internal static class IdeaFormats
          "designSystem": {"choice": "@mariliz/ui-kit|outra identidade|nenhum", "identity": "só com outra identidade: qual", "reason": "por que",
                           "requirements": ["NFR-02"], "verification": "como se prova (ex.: teste de acessibilidade nas telas)"},
          "interfaceLayout": {"kind": "spa|site|hybrid", "navigation": "top-bar|sidebar", "structure": "feature-folders|by-type", "reason": "só se difere da recomendação do escopo: por quê",
-                             "resources": [{"name": "Recurso", "label": "nome na tela", "create": "modal|drawer|page|card", "edit": "modal|drawer|page|card", "detail": "drawer|page"}]},
+                             "resources": [{"name": "Recurso", "label": "nome na tela", "covers": ["só em tela pedida que reúne recursos"], "create": "modal|drawer|page|card", "edit": "modal|drawer|page|card", "detail": "drawer|page"}]},
          "data": ["entidade e onde fica"], "integrations": ["sistema externo e para quê"],
          "risks": [{"text": "risco", "mitigation": "como reduzir"}], "decisions": [{"title": "...", "choice": "...", "reason": "..."}]}
         """;
@@ -61,8 +61,11 @@ internal static class IdeaFormats
         diferente da recomendação, sempre com o motivo em "reason"; a lista dos recursos (as entidades que a pessoa lista e edita) fica em "data" e "components".
         Com API existente, o menu e os títulos sairiam com os nomes do contrato (muitas vezes identificadores em inglês, como "tenants"). Para cada recurso
         cujo nome no contrato não é o que a pessoa lê, escreva em "interfaceLayout.resources" o "name" como está no contrato (o primeiro trecho do caminho)
-        e em "label" o nome em português que o projeto usa (até 40 caracteres, um por recurso). Só o "label" não precisa de "reason". Se a ideia e a
+        e em "label" o nome em português que o projeto usa (até 40 caracteres, um por recurso). "label" e "covers" não precisam de "reason". Se a ideia e a
         especificação não disserem como chamar, deixe sem "label" e pergunte à pessoa: não traduza por conta própria.
+        O menu segue o contrato: uma tela que a ideia ou a especificação pede e que não é um recurso dele (ou que junta mais de um, como um assistente de
+        entrada de cliente) só aparece se você a escrever. Dê uma entrada com o "name" da tela pedida, o "label" e em "covers" os nomes, como no contrato, dos
+        recursos que ela reúne: ela entra no menu no lugar deles. Confira que toda tela pedida está no menu, por recurso ou por "covers".
         A estrutura de pastas do código (uma pasta por feature, com a tela, um service por domínio com a chamada da API e shared só para o que duas ou mais features usam)
         também é calculada pelo motor e aprovada junto: o padrão é "feature-folders". Só escreva "structure": "by-type" se o projeto existente já se organiza por tipo de
         arquivo e você decidiu mantê-lo, com o motivo em "reason"; nunca deixe a estrutura de pastas como pergunta em aberto.

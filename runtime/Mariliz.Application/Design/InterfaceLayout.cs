@@ -29,9 +29,14 @@ public sealed record NavigationArea(string Name, IReadOnlyList<string> Items, bo
 public sealed record NavigationLayout(string Kind, bool Collapsible, bool Grouped, bool Breadcrumb, bool MobileDrawer, string Why, IReadOnlyList<NavigationArea> Areas);
 
 /// <summary>O que a pessoa ou o agente decidiu de modo diferente da recomendação. Vale quando traz o motivo; a divergência fica registrada.</summary>
-/// <remarks>O nome de tela (<paramref name="Label"/>) não muda o formato: vale sem motivo.</remarks>
-public sealed record DeclaredResource(string Name, string? Create, string? Edit, string? Detail, string? Label = null)
+/// <remarks>
+/// O nome de tela (<paramref name="Label"/>) e a tela pedida que reúne recursos (<paramref name="Covers"/>) não mudam o padrão de cada recurso: valem
+/// sem motivo.
+/// </remarks>
+public sealed record DeclaredResource(string Name, string? Create, string? Edit, string? Detail, string? Label = null, IReadOnlyList<string>? Covers = null)
 {
+    public bool ComposesScreen => Covers is { Count: > 0 };
+
     public bool ChoosesPattern => (Create ?? Edit ?? Detail) is not null;
 }
 
@@ -57,6 +62,7 @@ public sealed record DeclaredLayout(string? Kind, string? Navigation, string? Re
                 if (resource.Edit is not null) item["edit"] = resource.Edit;
                 if (resource.Detail is not null) item["detail"] = resource.Detail;
                 if (resource.Label is not null) item["label"] = resource.Label;
+                if (resource.ComposesScreen) item["covers"] = new JsonArray(resource.Covers!.Select(name => (JsonNode)JsonValue.Create(name)!).ToArray());
                 return (JsonNode)item;
             }).ToArray());
         return node;
@@ -70,8 +76,9 @@ public sealed record DeclaredLayout(string? Kind, string? Navigation, string? Re
         var navigation = Known(IdeaChecks.Text(node, "navigation"), NavigationKinds.All);
         var resources = IdeaChecks.Objects(node, "resources")
             .Select(item => new DeclaredResource(IdeaChecks.Text(item, "name"), Known(IdeaChecks.Text(item, "create"), InteractionPatterns.All),
-                Known(IdeaChecks.Text(item, "edit"), InteractionPatterns.All), Known(IdeaChecks.Text(item, "detail"), InteractionPatterns.All), ResourceLabels.Clean(IdeaChecks.Text(item, "label"))))
-            .Where(resource => resource.Name.Length > 0 && (resource.ChoosesPattern || resource.Label is not null)).ToList();
+                Known(IdeaChecks.Text(item, "edit"), InteractionPatterns.All), Known(IdeaChecks.Text(item, "detail"), InteractionPatterns.All), ResourceLabels.Clean(IdeaChecks.Text(item, "label")),
+                IdeaChecks.Strings(item, "covers")))
+            .Where(resource => resource.Name.Length > 0 && (resource.ChoosesPattern || resource.Label is not null || resource.ComposesScreen)).ToList();
         var reason = IdeaChecks.Text(node, "reason");
         var structure = Known(IdeaChecks.Text(node, "structure"), CodeStyles.All);
         var declared = new DeclaredLayout(kind, navigation, reason.Length == 0 ? null : reason, resources, structure);

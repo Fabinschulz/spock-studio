@@ -72,10 +72,20 @@ internal static class ScaffoldFrontend
         import { fileURLToPath } from 'node:url'
         import { defineConfig } from 'vitest/config'
 
+        // Sem isto a tela com tabela passa de 500 kB. React, a base do MUI, o apoio da tabela e o Material que só algumas telas usam (entriesAware)
+        // saem em pacotes próprios. O @mui/x-data-grid fica com a tela que o usa: agrupado, ele quebra o app construído ou pesa na carga inicial.
+        const vendorGroups = [
+          { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 3 },
+          { name: 'mui-core', test: /node_modules[\\/](@emotion|@mui[\\/](system|utils|styled-engine|private-theming))[\\/]/, priority: 2 },
+          { name: 'grid-support', test: /node_modules[\\/](@mui[\\/](x-virtualizer|x-internals)|reselect)[\\/]/, priority: 1 },
+          { name: 'mui-material', test: /node_modules[\\/](@mui[\\/]material|@popperjs)[\\/]/, priority: 0, entriesAware: true },
+        ]
+
         // O alias @/ aponta para src: as importações da camada HTTP e do restante do projeto não sobem pastas com ../.
         export default defineConfig({
           plugins: [react()],
           resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+          build: { rolldownOptions: { output: { codeSplitting: { groups: vendorGroups } } } },
           // Cada teste fica ao lado da unidade que testa e os transversais em src/test; o setup liga os matchers do jest-dom e limpa o DOM a cada teste.
           test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
         })
@@ -88,6 +98,15 @@ internal static class ScaffoldFrontend
         import { loadEnv } from 'vite'
         import { defineConfig } from 'vitest/config'
 
+        // Sem isto a tela com tabela passa de 500 kB. React, a base do MUI, o apoio da tabela e o Material que só algumas telas usam (entriesAware)
+        // saem em pacotes próprios. O @mui/x-data-grid fica com a tela que o usa: agrupado, ele quebra o app construído ou pesa na carga inicial.
+        const vendorGroups = [
+          { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 3 },
+          { name: 'mui-core', test: /node_modules[\\/](@emotion|@mui[\\/](system|utils|styled-engine|private-theming))[\\/]/, priority: 2 },
+          { name: 'grid-support', test: /node_modules[\\/](@mui[\\/](x-virtualizer|x-internals)|reselect)[\\/]/, priority: 1 },
+          { name: 'mui-material', test: /node_modules[\\/](@mui[\\/]material|@popperjs)[\\/]/, priority: 0, entriesAware: true },
+        ]
+
         // O alias @/ aponta para src: as importações da camada HTTP e do restante do projeto não sobem pastas com ../.
         export default defineConfig(({ mode }) => {
           // DEV_API_PROXY não tem o prefixo VITE_ de propósito: fica no servidor de desenvolvimento e não vai para o bundle.
@@ -95,6 +114,7 @@ internal static class ScaffoldFrontend
           return {
             plugins: [react()],
             resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+            build: { rolldownOptions: { output: { codeSplitting: { groups: vendorGroups } } } },
             server: apiProxy ? { proxy: { '/api': { target: apiProxy, changeOrigin: true } } } : undefined,
             // Cada teste fica ao lado da unidade que testa e os transversais em src/test; o setup liga os matchers do jest-dom e limpa o DOM a cada teste.
             test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
@@ -414,9 +434,8 @@ internal static class ScaffoldFrontend
         import { useSyncExternalStore } from 'react'
         import { clearSessionCache } from '@/shared/query/session-cache'
 
-        const STORAGE_KEY = 'api-key'
-
-        let memoryKey: string | null = null
+        // A chave fica só na memória da página: nunca em sessionStorage, localStorage, cookie, URL ou bundle. Recarregar a aba pede a chave de novo.
+        let apiKey: string | null = null
         let rejected = false
         const listeners = new Set<() => void>()
 
@@ -432,51 +451,28 @@ internal static class ScaffoldFrontend
           }
         }
 
-        // sessionStorage: a chave sobrevive a recarregar a aba e some ao fechá-la. Nunca vai para o bundle, para o localStorage nem para a URL.
         export function getApiKey(): string | null {
-          if (memoryKey) return memoryKey
-
-          try {
-            memoryKey = sessionStorage.getItem(STORAGE_KEY)
-          } catch {
-            memoryKey = null
-          }
-
-          return memoryKey
+          return apiKey
         }
 
         export function setApiKey(key: string): void {
           // Outra chave é outra identidade.
           clearSessionCache()
-          memoryKey = key
+          apiKey = key
           rejected = false
-
-          try {
-            sessionStorage.setItem(STORAGE_KEY, key)
-          } catch {
-            // Sem sessionStorage a chave vale só enquanto a página estiver aberta.
-          }
-
           notify()
         }
 
         export function clearApiKey(): void {
           clearSessionCache()
-          memoryKey = null
+          apiKey = null
           rejected = false
-
-          try {
-            sessionStorage.removeItem(STORAGE_KEY)
-          } catch {
-            // Nada a limpar fora da memória.
-          }
-
           notify()
         }
 
         /** A API recusou a chave (401): descarta e deixa o aviso para a tela de acesso. */
         export function rejectApiKey(): void {
-          if (!getApiKey()) return
+          if (!apiKey) return
           clearApiKey()
           rejected = true
           notify()
@@ -584,6 +580,7 @@ internal static class ScaffoldFrontend
 
     public const string ParseApiError = """
         import { isAxiosError } from 'axios'
+        import { ZodError } from 'zod'
         import { domainErrorSchema, type DomainErrorResponse } from '@/shared/schema/domain-error-schema'
 
         export type ParsedApiError = {
@@ -594,6 +591,7 @@ internal static class ScaffoldFrontend
         }
 
         const GENERIC = 'Algo deu errado. Tente de novo em instantes.'
+        const UNEXPECTED_ANSWER = 'A resposta do servidor veio em um formato inesperado. Tente de novo em instantes.'
 
         const BY_STATUS: Record<number, string> = {
           400: 'A requisição não foi aceita. Confira os dados e tente de novo.',
@@ -607,7 +605,8 @@ internal static class ScaffoldFrontend
         /** Transforma o erro de uma chamada HTTP no erro de domínio do backend, com uma mensagem que a pessoa entende. */
         export function parseApiError(error: unknown, resource?: string): ParsedApiError {
           if (!isAxiosError(error)) {
-            return { message: error instanceof Error ? error.message : GENERIC, statusCode: undefined, domainError: null, correlationId: undefined }
+            // A mensagem destes erros é técnica (a da validação é um JSON em inglês): a tela nunca a mostra.
+            return { message: error instanceof ZodError ? UNEXPECTED_ANSWER : GENERIC, statusCode: undefined, domainError: null, correlationId: undefined }
           }
 
           const statusCode = error.response?.status
@@ -725,6 +724,7 @@ internal static class ScaffoldFrontend
     public const string ParseApiErrorTest = """
         import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios'
         import { describe, expect, it } from 'vitest'
+        import { z } from 'zod'
         import { parseApiError } from './parse-api-error'
 
         function apiError(status: number, data: unknown): AxiosError {
@@ -753,6 +753,19 @@ internal static class ScaffoldFrontend
 
             expect(parsed.statusCode).toBeUndefined()
             expect(parsed.message).toContain('Sem conexão')
+          })
+
+          it('nunca mostra o texto técnico de uma resposta fora do formato esperado', () => {
+            const invalid = z.object({ items: z.array(z.string()) }).safeParse('<!doctype html>')
+
+            const parsed = parseApiError(invalid.error)
+
+            expect(parsed.message).toBe('A resposta do servidor veio em um formato inesperado. Tente de novo em instantes.')
+            expect(parsed.domainError).toBeNull()
+          })
+
+          it('troca a mensagem de um erro qualquer pela genérica', () => {
+            expect(parseApiError(new Error('Cannot read properties of undefined')).message).toBe('Algo deu errado. Tente de novo em instantes.')
           })
         })
 
@@ -808,6 +821,14 @@ internal static class ScaffoldFrontend
 
         describe('autenticação por chave em cabeçalho', () => {
           afterEach(() => clearApiKey())
+
+          it('guarda a chave só na memória: nada vai para o armazenamento do navegador', () => {
+            setApiKey('chave-de-teste')
+
+            expect(getApiKey()).toBe('chave-de-teste')
+            expect(sessionStorage.length).toBe(0)
+            expect(localStorage.length).toBe(0)
+          })
 
           it('envia a chave no cabeçalho do contrato', async () => {
             setApiKey('chave-de-teste')

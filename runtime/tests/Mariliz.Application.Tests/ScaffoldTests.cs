@@ -799,7 +799,7 @@ public sealed class ScaffoldTests : IDisposable
     private static string KitWithLayout(params Design.ResourceSignal[] resources)
     {
         var areas = resources.Select(resource => resource.Area).OfType<string>().Distinct().ToList();
-        var layout = Design.InterfaceLayoutAnalyzer.Analyze(new Design.InterfaceSignals(resources, areas, 1, true, false, false, true, true, false, resources.Length * 3));
+        var layout = Design.InterfaceLayoutAnalyzer.Analyze(new Design.InterfaceSignals(resources, areas, 1, true, false, false, false, false, false, resources.Length * 3));
         return "{\"designSystem\": {\"choice\": \"kit\", \"package\": \"@mariliz/ui-kit\", \"reason\": \"Padrão da organização.\", \"requirements\": []}, \"accessibilityRequired\": true, \"layout\": " + layout.ToJson().ToJsonString() + "}";
     }
 
@@ -839,7 +839,7 @@ public sealed class ScaffoldTests : IDisposable
         // A tela já nasce funcionando, no formato decidido: cadastro grande leva à página de criação.
         Assert.Contains("href={\"/recrutamento/vagas/novo\"}", page);
         Assert.Contains("title={\"Vagas\"}", page);
-        Assert.DoesNotContain("Tela em construção", page);
+        Assert.DoesNotContain("Em breve", page);
         Assert.Contains("variant=\"h4\" component=\"h1\" tabIndex={-1}", files[ScaffoldKit.PageModelFile]);
         Assert.Contains("accessibilityViolations", files["src/shared/layout/app-layout.test.tsx"]);
         Assert.Contains("src/app/App.test.tsx", files.Keys);
@@ -862,7 +862,7 @@ public sealed class ScaffoldTests : IDisposable
         // O exemplo do service nasce no primeiro domínio, um arquivo por responsabilidade, e a tela não chama a API.
         Assert.Equal(["index.ts", "vagas-api.ts", "vagas-keys.ts", "vagas-queries.ts", "vagas-request-schema.ts", "vagas-response-schema.ts"],
             files.Keys.Where(path => path.StartsWith("src/features/recrutamento/service/", StringComparison.Ordinal)).Select(path => path[(path.LastIndexOf('/') + 1)..]).Order(StringComparer.Ordinal));
-        Assert.Contains("http.get<unknown>('/vagas'", files["src/features/recrutamento/service/vagas-api.ts"]);
+        Assert.Contains("http.get<unknown>('/api/vagas'", files["src/features/recrutamento/service/vagas-api.ts"]);
         Assert.Contains("ListResponseSchema.parse(data)", files["src/features/recrutamento/service/vagas-api.ts"]);
         Assert.DoesNotContain("toast.", files["src/features/recrutamento/service/vagas-queries.ts"]);
         Assert.Contains("useVagasList", files["src/features/recrutamento/service/index.ts"]);

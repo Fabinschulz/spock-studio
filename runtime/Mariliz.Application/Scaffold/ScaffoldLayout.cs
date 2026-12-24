@@ -52,14 +52,14 @@ internal static class ScaffoldLayout
         var home = features ? ScaffoldKit.HomeFile : ScaffoldKit.LegacyHomeFile;
         var homeTest = features ? ScaffoldKit.HomeTestFile : ScaffoldKit.LegacyHomeTestFile;
         // As telas que o desenho decidiu (lista, formulário, gaveta e confirmação) saem funcionando no lugar da partida.
-        var examples = ScaffoldScreens.Files(layout);
+        var examples = ScaffoldScreens.Files(layout, shell.ExistingApi);
         var working = examples.Select(file => file.File).ToHashSet(StringComparer.Ordinal);
         var files = new List<(string File, string Title, string Content)>
         {
-            (NavigationFile, "Gravar a navegação do projeto, gerada da análise do formato da interface", Navigation(layout, screens)),
+            (NavigationFile, "Gravar a navegação do projeto, gerada da análise do formato da interface", Navigation(layout, screens, shell)),
             (LayoutFile, layout.UsesSidebar ? "Gravar o layout com o menu lateral" : "Gravar o layout com a barra superior", layout.UsesSidebar ? Sidebar(layout, shell) : TopBar(layout, shell)),
             (ScaffoldAccess.ProductFile, "Gravar o nome do produto", ScaffoldAccess.Product(shell.ProductName)),
-            (ScaffoldKit.AppFile, "Gravar o App com o layout e as rotas dos destinos", App(screens, features, ScaffoldScreens.Routes(layout), shell)),
+            (ScaffoldKit.AppFile, "Gravar o App com o layout e as rotas dos destinos", App(screens, features, ScaffoldScreens.Routes(layout, shell.ExistingApi), shell)),
             (home, "Gravar a tela de partida, com o produto e os destinos", ScaffoldKit.ShellHome),
             (ScaffoldKit.LinkBehaviorFile, "Gravar a ligação do href do kit ao roteador", ScaffoldKit.LinkBehavior),
             (ScaffoldKit.ThemeFile, "Gravar o tema escolhido no desenho, com o roteador ligado", ScaffoldKit.Theme(theme)),
@@ -77,9 +77,9 @@ internal static class ScaffoldLayout
         files.AddRange(ScaffoldExperience.Files);
         files.AddRange(examples);
         // Sem nenhuma lista no desenho, o exemplo da camada de service do primeiro domínio: o modelo que o agente copia nos outros.
-        if (features && working.Count == 0) files.AddRange(ScaffoldStructure.ServiceExample(layout, structure));
+        if (features && working.Count == 0 && ScaffoldScreens.Invents(layout, shell.ExistingApi)) files.AddRange(ScaffoldStructure.ServiceExample(layout, structure));
         if (shell.KeyGate) files.AddRange(ScaffoldAccess.Files(features));
-        files.AddRange(ScaffoldVisual.Files(layout, shell.KeyGate));
+        files.AddRange(ScaffoldVisual.Files(layout, shell.KeyGate, shell.ExistingApi));
         return files;
     }
 
@@ -94,7 +94,7 @@ internal static class ScaffoldLayout
         return name.Length == 0 || char.IsDigit(name[0]) ? "Screen" + name : name;
     }
 
-    private static string Navigation(InterfaceLayout layout, IReadOnlyList<Screen> screens)
+    private static string Navigation(InterfaceLayout layout, IReadOnlyList<Screen> screens, ScaffoldShell shell)
     {
         // O assunto do ícone pode estar no nome de tela ou no do contrato.
         var icons = screens.Zip(ExperienceRules.NavigationIcons([.. screens.Select(screen => screen.Label == screen.Resource ? screen.Label : $"{screen.Label} {screen.Resource}")])).ToDictionary(pair => pair.First.Route, pair => pair.Second, StringComparer.Ordinal);
@@ -114,7 +114,8 @@ internal static class ScaffoldLayout
             var items = area.Items.Select(name => screens.FirstOrDefault(screen => string.Equals(screen.Resource, name, StringComparison.OrdinalIgnoreCase))).OfType<Screen>().ToList();
             if (items.Count == 0) continue;
             text.Append("  {\n");
-            if (area.Name != InterfaceLayoutAnalyzer.DefaultArea) text.Append("    title: ").Append(Literal(area.Name)).Append(",\n");
+            // Grupo de um destino só com o mesmo nome ("Catálogo > Catálogo") não ganha título: a tela inicial e o breadcrumb o diriam duas vezes.
+            if (area.Name != InterfaceLayoutAnalyzer.DefaultArea && !(items.Count == 1 && Slugs.Of(items[0].Label) == Slugs.Of(area.Name))) text.Append("    title: ").Append(Literal(area.Name)).Append(",\n");
             if (AreaPath(items) is { } path) text.Append("    path: ").Append(Literal(path)).Append(",\n");
             text.Append("    items: [\n");
             foreach (var item in items) text.Append("      { label: ").Append(Literal(item.Label)).Append(", href: ").Append(Literal(item.Route)).Append(", icon: ").Append(icons[item.Route]).Append(" },\n");
@@ -125,7 +126,7 @@ internal static class ScaffoldLayout
         {
             text.Append("// Rótulo dos endereços abaixo de um destino (aba, criação, subpágina): o breadcrumb mostra este nome. Endereço novo entra aqui.\n");
             text.Append("export const pageLabels: Record<string, string> = {\n");
-            foreach (var page in ScaffoldScreens.Routes(layout)) text.Append("  ").Append(Literal(page.Route)).Append(": \"Criar\",\n");
+            foreach (var page in ScaffoldScreens.Routes(layout, shell.ExistingApi)) text.Append("  ").Append(Literal(page.Route)).Append(": \"Criar\",\n");
             text.Append("}\n\n");
         }
         text.Append("export function isActive(pathname: string, href: string): boolean {\n  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)\n}\n");
@@ -168,11 +169,16 @@ internal static class ScaffoldLayout
         "  const key = useApiKey()\n\n  // Sem chave (ainda não informada, ou recusada pela API) nenhuma tela abre.\n  if (!key) {\n    return (\n" +
         "      <Suspense fallback={<PageSkeleton />}>\n        <AccessPage />\n      </Suspense>\n    )\n  }\n\n";
 
+    // Quem usa o app pode abrir a tela antes de a funcionalidade entrar: o texto do desenho é para quem desenvolve e fica no comentário.
     private static string Page(Screen screen) =>
         "import { EmptyState } from '@mariliz/ui-kit'\nimport { PageContainer, PageHeader } from '@/shared/ui/page'\n\n" +
-        $"// Tela de partida de {screen.Label.Replace("*/", "* /").Replace('\n', ' ')}: troque o conteúdo pelo da funcionalidade e siga o padrão decidido no desenho (texto abaixo).\n" +
+        $"// Tela de partida de {Comment(screen.Label)}: troque o conteúdo pelo da funcionalidade e siga o padrão decidido no desenho.\n" +
+        $"// {Comment(screen.Guidance)}\n" +
         $"export function {screen.Component}() {{\n  return (\n    <PageContainer>\n      <PageHeader title={{{Literal(screen.Label)}}} />\n" +
-        $"      <EmptyState title=\"Tela em construção\">{{{Literal(screen.Guidance)}}}</EmptyState>\n    </PageContainer>\n  )\n}}\n";
+        "      <EmptyState title=\"Em breve\">Esta área ainda não está disponível.</EmptyState>\n    </PageContainer>\n  )\n}\n";
+
+    // Texto do desenho numa linha só de comentário, sem os traços que o teste do esqueleto reprova.
+    private static string Comment(string text) => ScaffoldAccess.WithoutDashes(string.Join(' ', text.Split(['\r', '\n', '\u2028', '\u2029'], StringSplitOptions.RemoveEmptyEntries)));
 
     private const string SkipLink =
         "          <Box\n            component=\"a\"\n            href=\"#conteudo\"\n            sx={{ position: 'absolute', left: -9999, '&:focus': { left: 8, top: 8, zIndex: 'tooltip', bgcolor: 'background.paper', p: 1 } }}\n          >\n            Pular para o conteúdo\n          </Box>\n";
@@ -186,7 +192,7 @@ internal static class ScaffoldLayout
           "function readable(part: string): string {\n  const text = decodeURIComponent(part)\n  return /^[a-z]+(-[a-z]+)*$/.test(text) ? text.charAt(0).toUpperCase() + text.slice(1).replace(/-/g, ' ') : text\n}\n" +
           "\n// O caminho da página atual: o destino do menu mais as partes seguintes (aba, item e subcoleção), com o rótulo de cada endereço.\n" +
           "function crumbs(pathname: string): BreadcrumbLink[] {\n  const parts = pathname.split('/').filter(Boolean)\n  const links: BreadcrumbLink[] = [{ url: '/', title: homeItem.label }]\n" +
-          "  parts.forEach((part, index) => {\n    const url = `/${parts.slice(0, index + 1).join('/')}`\n    const known = destinations.find((item) => item.href === url)\n    const group = navigation.find((item) => item.path === url)\n    links.push({ url: group?.items[0]?.href ?? url, title: known?.label ?? pageLabels[url] ?? group?.title ?? readable(part) })\n  })\n  return links\n}\n"
+          "  parts.forEach((part, index) => {\n    const url = `/${parts.slice(0, index + 1).join('/')}`\n    const known = destinations.find((item) => item.href === url)\n    const group = navigation.find((item) => item.path === url)\n    // Grupo sem título: o trecho dele só repetiria o nome do destino que vem em seguida.\n    if (group && !group.title) return\n    links.push({ url: group?.items[0]?.href ?? url, title: known?.label ?? pageLabels[url] ?? group?.title ?? readable(part) })\n  })\n  return links\n}\n"
         : "";
 
     private static string Imports(InterfaceLayout layout, ScaffoldShell shell, string kit, bool pageWidth = false) =>

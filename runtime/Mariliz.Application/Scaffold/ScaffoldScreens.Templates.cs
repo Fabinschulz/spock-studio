@@ -73,32 +73,32 @@ internal static partial class ScaffoldScreens
         //#if url
         export async function list__Pascal__(params: __Pascal__ListRequest = {}) {
           const query = __camel__ListRequestSchema.parse(params)
-          const { data } = await http.get<unknown>('/__slug__', { params: query })
+          const { data } = await http.get<unknown>('/api/__slug__', { params: query })
           return __camel__ListResponseSchema.parse(data)
         }
         //#else
         export async function list__Pascal__() {
-          const { data } = await http.get<unknown>('/__slug__')
+          const { data } = await http.get<unknown>('/api/__slug__')
           return __camel__ListResponseSchema.parse(data)
         }
         //#end
         //#if detail
 
         export async function get__Pascal__(id: string) {
-          const { data } = await http.get<unknown>(`/__slug__/${encodeURIComponent(id)}`)
+          const { data } = await http.get<unknown>(`/api/__slug__/${encodeURIComponent(id)}`)
           return __camel__ItemSchema.parse(data)
         }
         //#end
         //#if create
 
         export async function create__Pascal__(body: __Pascal__SaveRequest) {
-          await http.post('/__slug__', __camel__SaveRequestSchema.parse(body))
+          await http.post('/api/__slug__', __camel__SaveRequestSchema.parse(body))
         }
         //#end
         //#if delete
 
         export async function remove__Pascal__(id: string) {
-          await http.delete(`/__slug__/${encodeURIComponent(id)}`)
+          await http.delete(`/api/__slug__/${encodeURIComponent(id)}`)
         }
         //#end
         """;
@@ -657,7 +657,7 @@ internal static partial class ScaffoldScreens
         // A API de mentira: 23 registros, dez por página.
         function api() {
           return vi.spyOn(http, 'get').mockImplementation((async (url: string, config?: { params?: { page: number; search?: string } }) => {
-            if (url !== '/__slug__') return { data: item(Number(url.split('/').pop())) }
+            if (url !== '/api/__slug__') return { data: item(Number(url.split('/').pop())) }
             const { page = 1, search } = config?.params ?? {}
             const all = Array.from({ length: 23 }, (_, index) => item(index + 1)).filter((row) => !search || row.name.includes(search))
             return { data: { items: all.slice((page - 1) * 10, page * 10), total: all.length } }
@@ -667,7 +667,7 @@ internal static partial class ScaffoldScreens
         // A API de mentira: três registros.
         function api() {
           return vi.spyOn(http, 'get').mockImplementation((async (url: string) =>
-            url === '/__slug__' ? { data: { items: [1, 2, 3].map(item) } } : { data: item(Number(url.split('/').pop())) }) as typeof http.get)
+            url === '/api/__slug__' ? { data: { items: [1, 2, 3].map(item) } } : { data: item(Number(url.split('/').pop())) }) as typeof http.get)
         }
         //#end
         //#if url
@@ -731,7 +731,7 @@ internal static partial class ScaffoldScreens
             open('/?page=2')
 
             expect(await screen.findByText('Item 11')).toBeInTheDocument()
-            expect(get).toHaveBeenCalledWith('/__slug__', { params: { page: 2, pageSize: 10 } })
+            expect(get).toHaveBeenCalledWith('/api/__slug__', { params: { page: 2, pageSize: 10 } })
           })
 
           it('volta à última página quando o endereço pede uma que não existe', async () => {
@@ -829,7 +829,7 @@ internal static partial class ScaffoldScreens
             expect(remove).not.toHaveBeenCalled()
             await userEvent.click(dialog.getByRole('button', { name: 'Apagar' }))
 
-            expect(remove).toHaveBeenCalledWith('/__slug__/1')
+            expect(remove).toHaveBeenCalledWith('/api/__slug__/1')
           })
         //#end
 

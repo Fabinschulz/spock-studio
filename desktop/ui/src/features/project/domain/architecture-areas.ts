@@ -2,7 +2,7 @@ import type { WorkspaceListGroup } from '@/shared/components';
 import type { ProjectArchitecture, ProjectModernization } from '@/shared/schema';
 
 /** As áreas da tela Arquitetura: cada uma é um painel na área central. */
-export type ArchitectureAreaId = 'assessment' | 'analysis' | 'modernization';
+export type ArchitectureAreaId = 'assessment' | 'analysis' | 'modernization' | 'parity';
 
 export const DEFAULT_ARCHITECTURE_AREA: ArchitectureAreaId = 'assessment';
 
@@ -64,7 +64,11 @@ export function architectureAreaGroups(
     {
       id: 'evolution',
       label: 'Evolução',
-      items: [{ id: 'modernization', label: 'Plano de modernização', detail: describePlan(modernization) }]
+      items: [
+        { id: 'modernization', label: 'Plano de modernização', detail: describePlan(modernization) },
+        // Sem resumo na lista: o par e a paridade só são lidos quando a pessoa abre a área.
+        { id: 'parity', label: 'Paridade' }
+      ]
     }
   ];
 }

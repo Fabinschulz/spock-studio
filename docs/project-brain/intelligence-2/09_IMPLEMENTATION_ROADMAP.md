@@ -511,7 +511,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades), 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo), 5.7 (casamento determinístico por contrato, nota abaixo: o gabarito sintético fica nos pisos e o par real não, porque o contrato visível pelo fecho por arquivo não distingue as telas do legado) e 5.8 (estados de paridade, declaração da pessoa e relatório, nota abaixo: validação como qualificador, declaração guardada no motor, e no par real 8 de 11 capacidades do legado saem "não implementado" porque o casamento não acha par) estão feitas; a 5.13 (`spock_brain_parity`, a leitura da paridade para o agente, só leitura, nota abaixo) também; a 5.11 (comportamento observado) tem a primeira de duas entregas feita (nota abaixo: os cenários de caixa-preta rodam nos dois lados pela avaliação do sistema e o resultado chega aos estados como evidência; sem tela, e o par real não foi observado, porque não pode ser executado); as outras não começaram. A DD-PBI-14 (fecho por arquivo ou por chamada) foi **decidida pelo dono em 2026-12-24: fecho por arquivo** (item "DD-PBI-14 decidida", no fim das notas da fase). Decisões novas, ainda abertas: DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades), 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo), 5.7 (casamento determinístico por contrato, nota abaixo: o gabarito sintético fica nos pisos e o par real não, porque o contrato visível pelo fecho por arquivo não distingue as telas do legado), 5.8 (estados de paridade, declaração da pessoa e relatório, nota abaixo: validação como qualificador, declaração guardada no motor, e no par real 8 de 11 capacidades do legado saem "não implementado" porque o casamento não acha par) e 5.9 (tela de revisão da paridade, área "Paridade" em Arquitetura, nota abaixo: vista num navegador com as fixtures do contrato, não no aplicativo) estão feitas; a 5.13 (`spock_brain_parity`, a leitura da paridade para o agente, só leitura, nota abaixo) também; a 5.11 (comportamento observado) tem a primeira de duas entregas feita (nota abaixo: os cenários de caixa-preta rodam nos dois lados pela avaliação do sistema e o resultado chega aos estados como evidência; sem tela, e o par real não foi observado, porque não pode ser executado); as outras não começaram. A DD-PBI-14 (fecho por arquivo ou por chamada) foi **decidida pelo dono em 2026-12-24: fecho por arquivo** (item "DD-PBI-14 decidida", no fim das notas da fase). Decisões novas, ainda abertas: DD-PBI-15 (regras candidatas do
   código). A DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e a DD-PBI-17 (nomes na tela) foram **decididas pelo dono em 2026-12-24**, as duas como recomendado, ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
   experiência visual.
 - **Entrega feita (2026-12-23), 5.1 Pontos de entrada no índice:**
@@ -1423,6 +1423,56 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     - O `prepare` lista até 50 pares, primeiro os sem cenário observado, e diz quantos ficaram de fora.
   - **Fica para a segunda entrega.** A tela (escolher a avaliação de cada lado, ler os cenários, aprovar, acompanhar e ver o desfecho de cada um); passos diferentes por
     lado além do endereço de entrada; a aprovação dos dados de teste na observação; e a prova num par real em pé, que depende de o dono ter um par que possa ser executado.
+- **Entrega 5.9 feita (2026-12-24): tela de revisão da paridade, em Arquitetura.** É a tela em que a revisão humana do aceite acontece. Tabela e texto, sem mapa.
+  - **Onde fica.** Área nova "Paridade" na lista lateral de Arquitetura, no grupo "Evolução", logo depois de "Plano de modernização". Nada dela é lido ao abrir
+    Arquitetura: os dois pedidos (`modernization.pair.list` e `modernization.parity.get`) só saem quando a pessoa abre a área, por isso o item da lista não traz resumo.
+    "Ler de novo" relê os pares e a paridade.
+  - **O par.** A tela mostra o par do projeto aberto (o legado e o moderno, o id e a data); com mais de um par, a pessoa escolhe. Sem par, a tela diz que isso não
+    fala da migração e deixa criar: a pessoa diz se o projeto aberto é o legado ou o moderno e escolhe o outro lado entre os projetos autorizados. Remover o par pede
+    confirmação e diz que o espaço de comparação e todas as declarações do par são apagados. Par com um lado fora das pastas autorizadas é avisado e a paridade dele
+    não é pedida ao motor.
+  - **Em que pé está o cálculo.** Cinco situações, cada uma com o seu texto: sem resposta do runtime de IA, ainda não calculada, resultado desatualizado (com o lado
+    cujo índice mudou), não conferida e calculada. Fora da última nada é listado, e a tela diz que isso não quer dizer "nada migrado". Quando o motor manda a frase
+    que explica o porquê, a tela mostra a do motor e não repete a dela. "Calcular a paridade" chama `modernization.parity.compute`.
+  - **O relatório.** Quatro números (funcionalidades do legado, necessitam validação humana, contestadas, só no moderno), a tabela dos nove estados com validadas e
+    não validadas ao lado (nos estados sem qualificador a coluna diz "Não se aplica"), e as contagens por classe de evidência e por menor classe. Nenhum percentual
+    e nenhum total "migrado": um teste falha se aparecer um número seguido de `%` na tela.
+  - **As funcionalidades do legado.** Uma linha por funcionalidade, com o estado, o qualificador de validação ao lado, a evidência que sustenta, a menor classe e os
+    correspondentes; filtro por estado. A linha abre e mostra o motivo do estado, as chamadas sem cobertura, e cada correspondente com o papel (sustenta, em aberto,
+    recusado), como foi achado, a evidência a favor, a evidência contra (cada uma com a classe) e o que não foi comparado. As funcionalidades só do moderno ficam
+    numa lista recolhida.
+  - **A declaração.** Na linha aberta a pessoa confirma ou recusa cada correspondente, aponta um correspondente que o casamento não achou, ou declara "substituído
+    por outra solução" e "não aplicável ao destino". Escolher não grava: abre a confirmação, que diz em uma frase o que será gravado e que a declaração não se edita
+    nem se apaga; só "Gravar declaração" chama `modernization.parity.declare`. Nos dois últimos o motivo é obrigatório e o botão fica desabilitado sem ele. A recusa
+    do motor aparece e a confirmação continua aberta. As declarações gravadas ficam numa tabela com o veredicto, os dois lados, o motivo, quem e quando, e o que cada
+    uma fez nesta leitura (aplicada, sem efeito, vencida, substituída por qual, órfã e de que lado).
+  - **O que a tela não promete.** Os estados que esta leitura não tem como dar saem da resposta do motor, não de uma lista fixa na tela: enquanto os pontos cegos
+    `behavior_not_observed`, `dependencies_not_read` e `rules_not_read` vierem, a linha de "comportamento diferente", "dependência não migrada" e "regra não
+    identificada" diz "Não sai nesta leitura" e a contagem é "Sem dado", e o relatório diz que nenhum estado sai validado. Quando a 5.11 passar a ler o comportamento,
+    o aviso some sozinho (há teste). "Não implementado" vem explicado nos três lugares em que aparece: o casamento não achou correspondente, o que não prova a falta.
+    Todos os pontos cegos e os cortes do motor são listados.
+  - **O que mudou no motor.** A interface não tinha como saber quais projetos podem formar um par. `modernization.pair.list` passou a devolver, além de `pairs`, a
+    lista `projects` com o id e o nome dos projetos autorizados (sem o caminho: teste), por `ModernizationPairService.Candidates()`. É o mesmo que o
+    `modernization.destination.get` já devolvia. Os três métodos do par ganharam fixture de protocolo gerada pelo teste do motor
+    (`modernization-pairs.json`, `modernization-pair-create.json`, `modernization-pair-remove.json`), `zod` em `shared/schema/parity.ts` e teste de contrato. Nenhum
+    método novo, nenhuma mudança em `MethodRoles`, no host nem no contrato Python.
+  - **Nomes (DD-PBI-17).** Na tela, "Funcionalidades" e "Paridade"; "Capacidades" e "lacuna" não aparecem. As frases do motor (pontos cegos, limitações, recusas)
+    dizem "capacidade", porque também vão para os agentes: a tela troca a palavra ao mostrar (`screenWording`). Deixar a frase do motor neutra é follow-up.
+  - **Limites declarados.** (1) Sem paginação: vale o teto de 200 itens por lista do motor, e o corte é dito na lista e nos pontos cegos. (2) "Apontar um
+    correspondente" oferece só as funcionalidades só do moderno desta leitura: uma funcionalidade do moderno que já está em par com outra do legado não é oferecida.
+    (3) Continua sem veredicto para retirar uma declaração (limite da 5.8): a tela diz para declarar de novo. (4) O autor aparece como "Você": o produto não tem
+    usuário nomeado. (5) Só entra em par projeto já autorizado no Spock; a tela diz para abrir a pasta do outro projeto quando não há nenhum. (6)
+    `modernization.pair.list` é método aberto e não é restrito ao vínculo da IDE: agora lista também o nome dos projetos autorizados.
+  - **Conferido.** Testes de componente da tela (27: par, situações, relatório, lista, evidência, declaração com confirmação, declarações gravadas, pontos cegos,
+    acessibilidade), testes de domínio (15), a área na página de Arquitetura e o contrato das três fixtures novas. Na interface: tipos, lint e formatação do pacote
+    inteiro; os testes da entrega, do contrato e das rotas (35 arquivos, 650 testes) e a pasta do projeto inteira (93 arquivos, 977 testes), verdes. No motor: os
+    testes do par, da paridade, dos papéis dos métodos e do servidor MCP (262, já com a 5.13 trazida da master), verdes. A tela foi vista num navegador, numa página temporária que monta a página de
+    Arquitetura com um cliente falso servindo as fixtures do contrato (sem par, ainda não calculada, desatualizada, calculada, com declarações, e o fluxo de declarar
+    até gravar): com 1024 px de janela o painel tem 646 px e as tabelas cabem sem rolagem horizontal, depois de encurtar os cabeçalhos que estouravam.
+  - **Não verificado.** O aplicativo instalado e o aplicativo de desenvolvimento com o motor de verdade (a tela não foi vista dentro da janela do Spock, só na página
+    temporária); o caminho motor, runtime de IA e Python de ponta a ponta; o par real; a tela abaixo de 48 rem (modo cartão das tabelas). A suíte inteira da
+    interface não fechou na máquina local: com outras sessões rodando testes ao mesmo tempo, duas tentativas terminaram em tempo esgotado em testes de outras
+    telas, que passam sozinhos; ela, a suíte inteira do motor e a do Python ficam com o CI do PR.
 - **Entrega 5.13 feita (2026-12-24): `spock_brain_parity`, a leitura da paridade para o agente, versão 1 e só leitura.** A ferramenta devolve o que a 5.8 calcula e a
   tela lê, pelo vínculo da conexão: nada é calculado nela. Detalhe do contrato no documento 8, seção 16.
   - **O que ela devolve.** Para o par de modernização do projeto: cada funcionalidade do legado com o estado, a validação ao lado, o motivo (a linha da tabela da 5.8), a

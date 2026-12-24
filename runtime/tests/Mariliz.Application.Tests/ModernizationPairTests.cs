@@ -334,6 +334,50 @@ public sealed class ModernizationPairTests : IDisposable
     }
 
     [Fact]
+    public void A_lista_traz_os_projetos_autorizados_para_a_pessoa_escolher_os_dois_lados_so_com_id_e_nome()
+    {
+        var listed = Call(ProtocolMethods.ModernizationPairList, [])["result"]!;
+
+        Assert.Empty(listed["pairs"]!.AsArray());
+        var projects = listed["projects"]!.AsArray();
+        Assert.Equal(new[] { _legacyId, _modernId, _otherId }.Order(StringComparer.Ordinal),
+            projects.Select(project => project!["projectId"]!.GetValue<string>()).Order(StringComparer.Ordinal));
+        Assert.All(projects, project => Assert.Equal(["projectId", "displayName"], project!.AsObject().Select(field => field.Key)));
+        Assert.DoesNotContain(_legacy.Root, listed.ToJsonString());
+
+        _workspace.Forget(_otherId);
+
+        Assert.DoesNotContain(_otherId, Call(ProtocolMethods.ModernizationPairList, [])["result"]!["projects"]!.ToJsonString());
+    }
+
+    [Fact]
+    public void As_respostas_do_par_pelo_protocolo_sao_as_das_fixtures_que_a_interface_valida()
+    {
+        var names = new[] { (_legacyId, "Loja Legada"), (_modernId, "Loja Web"), (_otherId, "Portal") };
+        var created = Call(ProtocolMethods.ModernizationPairCreate, new JsonObject { ["legacyProjectId"] = _legacyId, ["modernProjectId"] = _modernId })["result"]!;
+        var pairId = created["pair"]!["id"]!.GetValue<string>();
+        var listed = Call(ProtocolMethods.ModernizationPairList, [])["result"]!;
+        var removed = Call(ProtocolMethods.ModernizationPairRemove, new JsonObject { ["pairId"] = pairId })["result"]!;
+
+        string Normalize(string text)
+        {
+            text = text.Replace(pairId, "pair-000000000001");
+            // O nome antes do id: o nome de um projeto de teste é o nome da pasta, que não contém o id.
+            foreach (var (id, name) in names) text = text.Replace($"\"{_workspace.DisplayNameOf(id)}\"", $"\"{name}\"");
+            for (var index = 0; index < names.Length; index++) text = text.Replace(names[index].Item1, $"p-00000000000{index + 1}");
+            return text;
+        }
+
+        // A ordem dos projetos na lista é a do nome da pasta de teste, que muda a cada execução: a fixture os guarda pela ordem dos ids normalizados.
+        listed["projects"] = new JsonArray([.. listed["projects"]!.AsArray()
+            .OrderBy(project => Array.FindIndex(names, name => name.Item1 == project!["projectId"]!.GetValue<string>())).Select(project => project!.DeepClone())]);
+
+        ModernizationDestinationTests.Golden("modernization-pairs.json", listed, Normalize);
+        ModernizationDestinationTests.Golden("modernization-pair-create.json", created, Normalize);
+        ModernizationDestinationTests.Golden("modernization-pair-remove.json", removed, Normalize);
+    }
+
+    [Fact]
     public void Pelo_protocolo_a_recusa_sai_com_codigo_e_mensagem()
     {
         _workspace.Forget(_modernId);
