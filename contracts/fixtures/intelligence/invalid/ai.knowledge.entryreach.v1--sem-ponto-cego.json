@@ -149,8 +149,11 @@
         }
       },
       "boundaries": {
-        "read": false,
-        "items": []
+        "total": 2,
+        "exclusive": 0,
+        "shared": 2,
+        "core": 0,
+        "unresolved": 1
       },
       "tests": {
         "total": 2,
@@ -208,8 +211,11 @@
         }
       },
       "boundaries": {
-        "read": false,
-        "items": []
+        "total": 2,
+        "exclusive": 0,
+        "shared": 2,
+        "core": 0,
+        "unresolved": 1
       },
       "tests": {
         "total": 2,
@@ -267,8 +273,11 @@
         }
       },
       "boundaries": {
-        "read": false,
-        "items": []
+        "total": 3,
+        "exclusive": 1,
+        "shared": 2,
+        "core": 0,
+        "unresolved": 1
       },
       "tests": {
         "total": 3,

@@ -1,0 +1,38 @@
+import 'package:http/http.dart' as http;
+
+import '../api/api.dart';
+import '../clientes/client_repository.dart';
+
+class EnvioRemote {
+  final Api _api;
+  final ClientRepository _clientRepository;
+  final Disco disco;
+  final String base;
+
+  EnvioRemote(this._api, this._clientRepository, this.disco, this.base);
+
+  Future<Response> imagem(List<int> valor, String nome) => _api.upload(
+    value: valor,
+    fileName: nome,
+    path: "/api/produtos/imagem",
+  );
+
+  Future<http.Response> trajeto(String pontos) => http.get(
+    Uri.parse(
+      '$base/trajeto/v1/$pontos?resumo=completo',
+    ),
+  );
+
+  Future<Response> busca(String? inicio, int pagina) => _api.get(
+    url: "/api/produtos/busca?inicio=${inicio ?? ''}&"
+        "pagina=$pagina",
+  );
+
+  Future<Cliente> cliente(String id) => _clientRepository.get(id);
+
+  Future<Response> baixar(String endereco) => _api.download(endereco, path: "/armazenamento/foto.png");
+
+  Future<void> guardar(List<int> valor) => disco.salvar(valor, path: "/tmp/relatorio.pdf");
+
+  Future<Response> listar() => _api.request("arquivo.listar");
+}

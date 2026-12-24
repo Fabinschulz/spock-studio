@@ -27,7 +27,7 @@ public sealed record ImpactEntryFile(string File, int Declares, int ReachedBy, s
 /// <param name="Limit">O teto de pontos de entrada por arquivo que o motor usou.</param>
 /// <param name="Withheld">Pontos de entrada que alcançam algum arquivo e ficaram de fora pelas regras de conhecimento de agora.</param>
 /// <param name="BlindSpots">
-/// O que o levantamento dos pontos de entrada não enxerga no projeto (quais frameworks são lidos, bordas não extraídas). Os que dizem como ler esta resposta
+/// O que o levantamento dos pontos de entrada não enxerga no projeto (quais frameworks são lidos, quais chamadas externas são lidas). Os que dizem como ler esta resposta
 /// (<see cref="EntryReachBlindSpots.Leading"/>) e os de um arquivo dela vão com os da travessia, em <see cref="ImpactReach.BlindSpots"/>.
 /// </param>
 public sealed record ImpactEntryPoints(

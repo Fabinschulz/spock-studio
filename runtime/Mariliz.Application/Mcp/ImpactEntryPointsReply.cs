@@ -84,7 +84,7 @@ internal static class ImpactEntryPointsReply
                 ["kind"] = Text("O tipo, como o motor declara; um tipo novo chega como texto."),
                 ["detail"] = Text("A frase que diz o que não é visto."),
                 ["where"] = NullableText("A linguagem a que se refere; nulo quando vale para o projeto inteiro.")
-            }), "Como os pontos de entrada e os fechos são lidos neste projeto: quais frameworks têm leitor, o que não vira capacidade, bordas não extraídas. Os que dizem como " +
+            }), "Como os pontos de entrada e os fechos são lidos neste projeto: quais frameworks têm leitor, o que não vira capacidade, quais chamadas externas são lidas. Os que dizem como " +
                 "ler esta resposta (fecho por arquivo, núcleo comum, índice de pasta que infla a contagem, arquivo fora de todo fecho) estão em blindSpots, na raiz.")
         });
 

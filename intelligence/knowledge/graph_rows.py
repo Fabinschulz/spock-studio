@@ -10,7 +10,7 @@ a posição do trecho em ``edge_evidence`` (arquivo, linhas e hash do trecho, nu
 ``knowledge.activity`` e ``knowledge.releases`` leem ``graph_edges`` direto: a tabela ``edges`` e a visão ``edges_compat`` do esquema
 anterior saíram no esquema 11 (documento 4, seção 5).
 
-O que o arquivo declara além dos tipos (``Relations.nodes``, hoje os pontos de entrada) vira nó dele, e a aresta cuja chave é a de um
+O que o arquivo declara além dos tipos (``Relations.nodes``: os pontos de entrada e as chamadas externas) vira nó dele, e a aresta cuja chave é a de um
 desses nós já aponta para ele: os dois nascem do mesmo arquivo, então não há o que ligar na consulta.
 
 Quem passa um ``timeline.Recorder`` também grava a linha do tempo: as linhas do arquivo ganham ``first_revision`` e ``last_revision``
@@ -42,6 +42,7 @@ BROKEN = "broken"
 CONFIDENCE_BY_KIND = {
     "imports": EXTRACTED,  # a sintaxe diz o caminho ou o pacote
     "exposes": EXTRACTED,  # a declaração da rota ou do endpoint está escrita no arquivo
+    "calls_external": INFERRED,  # a chamada está escrita; que o receptor é um cliente HTTP é dedução do leitor
     "uses": INFERRED,  # o tipo citado por nome, com o namespace à vista: o nome parece um tipo, e quem liga é a consulta
     "tests": INFERRED,  # a convenção de nome do arquivo de teste
     "touches": EXTRACTED,  # o commit lista os arquivos que mudou

@@ -50,8 +50,11 @@
         }
       },
       "boundaries": {
-        "read": false,
-        "items": []
+        "total": 2,
+        "exclusive": 1,
+        "shared": 1,
+        "core": 0,
+        "unresolved": 1
       },
       "tests": {
         "total": 1,
@@ -109,8 +112,11 @@
         }
       },
       "boundaries": {
-        "read": false,
-        "items": []
+        "total": 2,
+        "exclusive": 0,
+        "shared": 2,
+        "core": 0,
+        "unresolved": 1
       },
       "tests": {
         "total": 2,
@@ -168,8 +174,11 @@
         }
       },
       "boundaries": {
-        "read": false,
-        "items": []
+        "total": 2,
+        "exclusive": 0,
+        "shared": 2,
+        "core": 0,
+        "unresolved": 1
       },
       "tests": {
         "total": 2,
@@ -227,8 +236,11 @@
         }
       },
       "boundaries": {
-        "read": false,
-        "items": []
+        "total": 0,
+        "exclusive": 0,
+        "shared": 0,
+        "core": 0,
+        "unresolved": 0
       },
       "tests": {
         "total": 1,
@@ -286,8 +298,11 @@
         }
       },
       "boundaries": {
-        "read": false,
-        "items": []
+        "total": 3,
+        "exclusive": 1,
+        "shared": 2,
+        "core": 0,
+        "unresolved": 1
       },
       "tests": {
         "total": 3,
@@ -308,7 +323,9 @@
     "byBasis": {
       "module": 5
     },
-    "closuresCut": 0
+    "closuresCut": 0,
+    "boundaries": 4,
+    "boundariesReached": 4
   },
   "overlap": {
     "population": 5,
@@ -336,6 +353,7 @@
     "Dois pontos de entrada com a mesma origem têm o mesmo fecho: nenhum arquivo dele é exclusivo de um dos dois, e sharedOrigin diz quantos dividem a origem.",
     "Os testes são os que dependem diretamente de um arquivo do fecho por relação que o índice afirma; teste que só exercita a tela pela interface não aparece.",
     "As regras de negócio do Registro não vêm daqui: quem as junta à capacidade é o motor.",
-    "stale confere a declaração do ponto de entrada e, no detalhe, o trecho de cada relação listada; o resto do fecho não é conferido com o disco."
+    "A borda tem a faixa do arquivo que a escreve: uma chamada num arquivo do núcleo comum aparece em quase toda capacidade e não distingue nenhuma.",
+    "stale confere a declaração do ponto de entrada e, no detalhe, o trecho de cada relação e de cada borda listada; o resto do fecho não é conferido com o disco."
   ]
 }

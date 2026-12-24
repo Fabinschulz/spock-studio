@@ -29,7 +29,7 @@
     {"language": "typescript", "method": "GET", "path": "/clientes", "file": "web/src/features/relatorios/relatorios-api.ts", "reads": {"state": "unresolved", "expression": "RECURSO"}},
     {"language": "typescript", "method": "GET", "host": "mapas.exemplo.test", "path": "/geocode/json", "file": "web/src/features/mapas/mapas-api.ts"},
     {"language": "typescript", "method": "GET", "host": "cotacao.exemplo.test", "path": "/v1/moedas", "file": "web/src/features/mapas/mapas-api.ts"},
-
+    {"language": "typescript", "method": null, "called": "request", "path": "/motor/saude", "file": "web/src/shared/motor/motor-api.ts"},
     {"language": "dart", "method": "GET", "path": null, "file": "movel/lib/infra/api/api.dart", "reads": {"state": "unresolved", "expression": "$_base$url"}},
     {"language": "dart", "method": "POST", "path": null, "file": "movel/lib/infra/api/api.dart", "reads": {"state": "unresolved", "expression": "$_base$url"}},
     {"language": "dart", "method": "DELETE", "path": null, "file": "movel/lib/infra/api/api.dart", "reads": {"state": "unresolved", "expression": "$_base$url"}},
@@ -55,7 +55,6 @@
     {"language": "dart", "method": "POST", "path": "/sessao", "file": "movel/lib/infra/sessao/sessao_remote.dart"},
     {"language": "dart", "method": "DELETE", "path": "/sessao", "file": "movel/lib/infra/sessao/sessao_remote.dart"},
     {"language": "dart", "method": null, "called": "download", "path": "/usuarios/{id}/foto", "file": "movel/lib/infra/sessao/sessao_remote.dart"},
-
     {"language": "csharp", "method": "GET", "path": "/estoque", "file": "api/Clientes/EstoqueClient.cs"},
     {"language": "csharp", "method": "GET", "path": "/estoque/{id}", "file": "api/Clientes/EstoqueClient.cs"},
     {"language": "csharp", "method": "POST", "path": "/estoque/{id}/baixas", "file": "api/Clientes/EstoqueClient.cs"},
@@ -65,7 +64,11 @@
     {"language": "csharp", "method": "GET", "path": null, "file": "api/Clientes/EstoqueClient.cs", "reads": {"state": "unresolved", "expression": "caminho"}},
     {"language": "csharp", "method": "GET", "host": "cambio.exemplo.test", "path": "/v1/cotacoes/{moeda}", "file": "api/Clientes/CambioClient.cs"},
     {"language": "csharp", "method": "POST", "host": "auditoria.exemplo.test", "path": "/eventos", "file": "api/Clientes/CambioClient.cs"},
-    {"language": "csharp", "method": "PATCH", "path": null, "file": "api/Clientes/CambioClient.cs", "reads": {"state": "unresolved", "expression": "destino"}}
+    {"language": "csharp", "method": "PATCH", "path": null, "file": "api/Clientes/CambioClient.cs", "reads": {"state": "unresolved", "expression": "destino"}},
+    {"language": "dart", "method": null, "called": "upload", "path": "/api/produtos/imagem", "file": "movel/lib/infra/arquivos/envio_remote.dart"},
+    {"language": "dart", "method": "GET", "path": "/trajeto/v1/{pontos}", "partial": true, "file": "movel/lib/infra/arquivos/envio_remote.dart"},
+    {"language": "dart", "method": "GET", "path": "/api/produtos/busca", "file": "movel/lib/infra/arquivos/envio_remote.dart"},
+    {"language": "dart", "method": null, "called": "download", "path": null, "file": "movel/lib/infra/arquivos/envio_remote.dart", "reads": {"state": "unresolved", "expression": "endereco"}}
   ],
   "gap": [
     {"family": "typescript", "method": null, "path": "/indicadores", "file": "web/src/features/indicadores/indicadores.tsx", "why": "Hook de dados (useSWR): a chave costuma ser a URL, mas quem chama é a função passada ao hook, e o leitor não liga as duas."},
@@ -99,6 +102,8 @@
     {"file": "movel/test/pedidos_remote_test.dart", "what": "Chamada em pasta de testes."},
     {"file": "api/Clientes/EstoqueClient.cs", "what": "GetAsync em comentário e em texto; GetAsync num cache distribuído com chave e num repositório com id."},
     {"file": "api/Program.cs", "what": "MapGet registra um endpoint: é ponto de entrada, não chamada."},
-    {"file": "api/Loja.Api.Tests/EstoqueClientTests.cs", "what": "Chamada em projeto de testes."}
+    {"file": "api/Loja.Api.Tests/EstoqueClientTests.cs", "what": "Chamada em projeto de testes."},
+    {"file": "movel/lib/infra/arquivos/envio_remote.dart", "what": "path com cara de caminho num receptor que não é cliente (disco.salvar); path de arquivo em disco ao lado da URL passada na frente (download): o path não é a URL; get num repositório de clientes, em que client é o freguês; e request com o nome de uma operação remota, que não é caminho."},
+    {"file": "web/src/shared/motor/motor-api.ts", "what": "request com o nome de uma operação remota (pedido.listar): chamada por nome, não HTTP com caminho. A que traz um caminho escrito entra."}
   ]
 }

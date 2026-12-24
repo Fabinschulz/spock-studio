@@ -1,5 +1,6 @@
 import { money } from "../../shared/format";
 
 export function ReportTable() {
-  return <table>{money(1)}</table>;
+  const exportar = () => fetch("/relatorios/exportar", { method: "POST" });
+  return <table onClick={exportar}>{money(1)}</table>;
 }
