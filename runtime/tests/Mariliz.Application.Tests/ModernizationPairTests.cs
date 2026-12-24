@@ -42,7 +42,7 @@ public sealed class ModernizationPairTests : IDisposable
                 _ => "pronto"
             });
         _service = new ModernizationPairService(_workspace, _store, _clock, new ParitySpaceClient(_runtime, DataDir), new ParityMatchClient(_runtime, DataDir),
-            new FileParityDeclarationStore(DataDir));
+            new FileParityDeclarationStore(DataDir), new FileParityObservationStore(DataDir));
         _session = new EngineSession("test", workspace: _workspace, modernizationPairs: _service);
     }
 

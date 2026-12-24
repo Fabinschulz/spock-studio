@@ -1,0 +1,112 @@
+{
+  "scenarios": {
+    "path": ".spock/parity-scenarios.json",
+    "valid": true,
+    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "scenarios": [
+      {
+        "id": "entrar",
+        "title": "Cenário entrar",
+        "legacyCapabilityId": "page /entrar",
+        "modernCapabilityId": "page /entrar",
+        "steps": 1,
+        "writes": 0
+      },
+      {
+        "id": "painel",
+        "title": "Cenário painel",
+        "legacyCapabilityId": "page /painel",
+        "modernCapabilityId": "page /painel",
+        "steps": 1,
+        "writes": 0
+      }
+    ],
+    "problems": []
+  },
+  "observation": {
+    "id": "pob-000000000001",
+    "sequence": 1,
+    "scenariosHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "legacy": {
+      "projectId": "p-000000000001",
+      "assessmentId": "qa-000000000001",
+      "planHash": "d764211a9d5cc2ac7aecd25e63bbea4dd2dbc371d4e25e5bc18feb87670fbf3f",
+      "runId": "run-000000000001"
+    },
+    "modern": {
+      "projectId": "p-000000000002",
+      "assessmentId": "qa-000000000002",
+      "planHash": "d764211a9d5cc2ac7aecd25e63bbea4dd2dbc371d4e25e5bc18feb87670fbf3f",
+      "runId": "run-000000000002"
+    },
+    "author": "person",
+    "requestedAt": "2026-12-24T10:00:00+00:00",
+    "state": "finished",
+    "scenarios": [
+      {
+        "id": "entrar",
+        "title": "Cenário entrar",
+        "legacyCapabilityId": "page /entrar",
+        "modernCapabilityId": "page /entrar",
+        "legacy": {
+          "state": "passed",
+          "code": null
+        },
+        "modern": {
+          "state": "passed",
+          "code": null
+        },
+        "outcome": "agree",
+        "reason": null
+      },
+      {
+        "id": "painel",
+        "title": "Cenário painel",
+        "legacyCapabilityId": "page /painel",
+        "modernCapabilityId": "page /painel",
+        "legacy": {
+          "state": "passed",
+          "code": null
+        },
+        "modern": {
+          "state": "failed",
+          "code": null
+        },
+        "outcome": "diverge",
+        "reason": null
+      }
+    ],
+    "facts": [
+      {
+        "legacy": "page /entrar",
+        "modern": "page /entrar",
+        "passed": 1,
+        "failed": 0
+      },
+      {
+        "legacy": "page /painel",
+        "modern": "page /painel",
+        "passed": 0,
+        "failed": 1
+      }
+    ],
+    "totals": {
+      "agree": 1,
+      "diverge": 1,
+      "noData": 0
+    },
+    "blindSpots": [
+      {
+        "kind": "observed_scope",
+        "detail": "Só o que estes cenários exercitam foi observado: um cenário verde nos dois lados não diz que o resto da capacidade se comporta igual, e a capacidade sem cenário segue sem comportamento observado.",
+        "where": null
+      },
+      {
+        "kind": "environment_version_unknown",
+        "detail": "O Spock não sabe qual versão de cada aplicação estava publicada no ambiente quando os cenários rodaram: o resultado vale para o que estava lá naquele momento.",
+        "where": null
+      }
+    ]
+  },
+  "current": true
+}

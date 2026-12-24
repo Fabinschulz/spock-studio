@@ -125,6 +125,9 @@ internal static class McpEntry
             var systemQuality = new SystemQualityTools(workspaces, assessmentStore, assessmentStore, new LocalProjectFilesFactory(), clock, workingDirectory, options.Scope);
             var assessment =new ArchitectureAssessmentTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
             var assessmentPlan = new AssessmentPlanTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
+            // Os cenários de comportamento de um par leem a paridade como o spock_brain_parity: o mesmo leitor, que só lê.
+            var parityScenarios = new ParityScenarioTools(workspaces, new LocalProjectFilesFactory(), workspace => ParityReader(workspace, dataRoot, clock, runtime),
+                workingDirectory, options.Scope, audit);
             var modernization = new ModernizationPlanTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope,
                 new FileModernizationApprovalStore(dataRoot), audit, clock);
             var design = new ProjectDesignTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
@@ -169,7 +172,7 @@ internal static class McpEntry
                 new SystemProcessRunner(), new Mariliz.Infrastructure.LocalFileSystem(), dataRoot, clock);
             var progress = new TaskProgressTool(workspaces, activity, workingDirectory, options.Scope, audit);
             var heartbeat = new Mariliz.Application.TaskEnvironments.AgentHeartbeat(activity, workingDirectory, TimeProvider.System);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. harnessRules.Tools(), .. qualityState.Tools(), .. reviewHistory.Tools(), .. systemQuality.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. workItems.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools(), .. progress.Tools(), .. runChecks.Tools()], audit,
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. harnessRules.Tools(), .. qualityState.Tools(), .. reviewHistory.Tools(), .. systemQuality.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. parityScenarios.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. workItems.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools(), .. progress.Tools(), .. runChecks.Tools()], audit,
                 () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId,
                 // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
                 liveTools: cloud.Tools,
@@ -223,9 +226,12 @@ internal static class McpEntry
     private static ModernizationParityReader ParityReader(WorkspaceAuthorizer workspace, string dataRoot, IClock clock, LoopbackAiRuntime runtime)
     {
         var declarations = new FileParityDeclarationStore(dataRoot);
+        var observations = new FileParityObservationStore(dataRoot);
         var pairs = new ModernizationPairService(workspace, new FileModernizationPairStore(dataRoot), clock, new ParitySpaceClient(runtime, dataRoot),
-            new ParityMatchClient(runtime, dataRoot), declarations);
-        return new ModernizationParityReader(pairs, new ModernizationParityService(pairs, declarations, new ParityStateClient(runtime, dataRoot), clock));
+            new ParityMatchClient(runtime, dataRoot), declarations, observations);
+        // O comportamento observado entra na leitura do agente como entra na da tela: sem ele a ferramenta diria "não validado" do que a pessoa já viu validado.
+        return new ModernizationParityReader(pairs, new ModernizationParityService(pairs, declarations, new ParityStateClient(runtime, dataRoot), clock,
+            new ParityObservationReader(observations, new FileAssessmentStore(dataRoot))));
     }
 
     internal static string? DeclarationIn(string directory)

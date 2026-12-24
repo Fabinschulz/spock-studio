@@ -13,7 +13,8 @@ public class ParityStateClientTests
     private static readonly DateTimeOffset At = new(2026, 12, 24, 10, 0, 0, TimeSpan.Zero);
     private static readonly ModernizationPair Pair = new("pair-dddddddddddd", "p-aaaaaaaaaaaa", "p-bbbbbbbbbbbb", At);
 
-    // O que o motor aceita: respostas a um pedido sem cenário observado, sem dependência e sem regra, que é o único que ele faz.
+    // Respostas a um pedido sem cenário observado, sem dependência e sem regra. A que responde a um pedido com cenário é conferida à parte, com os
+    // fatos que o motor mandou.
     private static readonly string[] Completed = ["sem-declaracao", "com-declaracoes", "cortado-pelo-limite", "parcial", "sem-casamento", "desatualizado"];
 
     internal static JsonObject Ack(string name, string kind = "valid") =>
@@ -28,7 +29,15 @@ public class ParityStateClientTests
         [.. (ack["declarations"] as JsonArray ?? []).Select((item, index) => new ParityDeclaration(
             item!["id"]!.GetValue<string>(), Pair.Id, index + 1, ParityVerdicts.Refuse, "capability:legado", "capability:moderno", null, ApprovalOrigins.Person, At, null))];
 
-    private static async Task<(ParityStateReport Report, ParitySpaceClientTests.FakeRuntime Runtime)> Run(string fixture, Action<JsonObject>? change = null, string kind = "valid")
+    private const string WithScenarios = "com-cenario-observado";
+
+    // Os cenários observados que o pedido da fixture levou: o leitor confere cada par da resposta contra eles.
+    private static List<ParityObservedFact> Observed(string fixture = WithScenarios) =>
+        [.. ContractFiles.ReadFixture(Path.Combine("intelligence", "valid"), $"ai.parity.state.start.v1--{fixture}.json")!["observations"]!.AsArray().Select(item => new ParityObservedFact(
+            item![ParityRoles.Legacy]!.GetValue<string>(), item[ParityRoles.Modern]!.GetValue<string>(), item["passed"]!.GetValue<int>(), item["failed"]!.GetValue<int>()))];
+
+    private static async Task<(ParityStateReport Report, ParitySpaceClientTests.FakeRuntime Runtime)> Run(
+        string fixture, Action<JsonObject>? change = null, string kind = "valid", IReadOnlyList<ParityObservedFact>? observed = null)
     {
         var source = Ack(fixture, kind);
         var runtime = new ParitySpaceClientTests.FakeRuntime
@@ -42,7 +51,7 @@ public class ParityStateClientTests
             }
         };
         var limit = source["cut"]?["limit"]?.GetValue<int>() ?? ParityMatchWire.DefaultLimit;
-        return (await new ParityStateClient(runtime, Root).ReadAsync(Pair, Sent(source), CancellationToken.None, limit), runtime);
+        return (await new ParityStateClient(runtime, Root).ReadAsync(Pair, Sent(source), CancellationToken.None, limit, observed), runtime);
     }
 
     [Fact]
@@ -175,13 +184,93 @@ public class ParityStateClientTests
         Assert.Equal("PARITY_STATE_REJECTED", error.Code);
     }
 
-    [Fact]
-    public async Task Resposta_com_cenario_observado_que_o_motor_nao_mandou_e_recusada()
+    [Theory]
+    [InlineData("com-fatos")]
+    [InlineData(WithScenarios)]
+    public async Task Resposta_com_cenario_observado_que_o_motor_nao_mandou_e_recusada(string fixture)
     {
-        // O motor ainda não lê comportamento, dependência nem regra: um "validado" na resposta a um pedido sem cenário não tem de onde ter saído.
-        var error = await Assert.ThrowsAsync<EngineException>(() => Run("com-fatos"));
+        // Um "validado" na resposta a um pedido sem cenário não tem de onde ter saído.
+        var error = await Assert.ThrowsAsync<EngineException>(() => Run(fixture));
 
         Assert.Equal(EngineErrors.AiRuntimeInvalidResponse().Code, error.Code);
+    }
+
+    [Fact]
+    public void O_pedido_so_leva_cenario_observado_quando_ha_e_nunca_dependencia_nem_regra()
+    {
+        var without = ParityStateWire.Request("pty-cccccccccccc", Pair, Root, 50, []);
+        var with = ParityStateWire.Request("pty-cccccccccccc", Pair, Root, 50, [], Observed());
+
+        Assert.False(without.ContainsKey("observations"));
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "ai.parity.state.start.v1.schema.json"), with));
+        Assert.Equal(Ack(WithScenarios)["items"]!.AsArray().Count(item => item!["observed"]!["passed"]!.GetValue<int>() + item["observed"]!["failed"]!.GetValue<int>() > 0), with["observations"]!.AsArray().Count);
+        Assert.All(with["observations"]!.AsArray(), item => Assert.Equal(["failed", "legacy", "modern", "passed"], item!.AsObject().Select(field => field.Key).Order(StringComparer.Ordinal)));
+        Assert.False(with.ContainsKey("dependencies"));
+        Assert.False(with.ContainsKey("rules"));
+    }
+
+    [Fact]
+    public async Task Com_cenario_mandado_so_o_verde_nos_dois_lados_valida_e_o_divergente_vira_comportamento_diferente()
+    {
+        var (report, runtime) = await Run(WithScenarios, observed: Observed());
+
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "ai.parity.state.start.v1.schema.json"), Assert.Single(runtime.Seen)));
+        var validated = Assert.Single(report.Items, item => item.Validation == ParityValidations.Validated);
+        Assert.Equal((ParityStates.Implemented, ParitySustainedBy.Behavior, new ParityObserved(2, 0)), (validated.State, validated.SustainedBy, validated.Observed));
+        var different = Assert.Single(report.Items, item => item.State == ParityStates.DifferentBehavior);
+        // Um verde não apaga o divergente do mesmo par, e comportamento diferente não tem validação.
+        Assert.Equal((ParityStateReasons.ScenarioFailed, ParitySustainedBy.Behavior, null, new ParityObserved(1, 1)), (different.Reason, different.SustainedBy, different.Validation, different.Observed));
+        Assert.Equal(((1, 1, 0), (1, 0, 0)), (Total(report.Summary!, ParityStates.Implemented), Total(report.Summary!, ParityStates.DifferentBehavior)));
+        // O par que só é candidato segue pedindo a pessoa: nenhum cenário foi mandado para ele, e ele não traz nenhum.
+        Assert.All(report.Items.Where(item => item.State == ParityStates.NeedsHumanValidation), item => Assert.Equal(new ParityObserved(0, 0), item.Observed));
+        Assert.Contains(report.BlindSpots, spot => spot.Kind == ParityStateWire.BehaviorByScenario);
+        Assert.DoesNotContain(report.BlindSpots, spot => spot.Kind == ParityStateWire.BehaviorNotObserved);
+    }
+
+    [Fact]
+    public async Task O_motor_nao_le_dependencia_nem_regra_e_recusa_o_estado_que_sai_delas_mesmo_com_cenario_mandado()
+    {
+        var error = await Assert.ThrowsAsync<EngineException>(() => Run("com-fatos", observed: Observed("com-fatos")));
+
+        Assert.Equal(EngineErrors.AiRuntimeInvalidResponse().Code, error.Code);
+    }
+
+    public static TheoryData<string, Action<JsonObject>> ObservedOutOfContract => new()
+    {
+        { "par com mais cenários verdes do que o motor mandou", ack => ack["items"]![0]!["counterparts"]![0]!["observed"]!["passed"] = 3 },
+        { "par sem os cenários que o motor mandou", ack => ack["items"]![0]!["counterparts"]![0]!["observed"] = null },
+        { "cenário num par para o qual o motor não mandou nenhum", ack => ack["items"]![2]!["counterparts"]![0]!["observed"] = new JsonObject { ["passed"] = 1, ["failed"] = 0 } },
+        { "validado sem contar o cenário", ack => ack["items"]![0]!["observed"]!["passed"] = 0 },
+        { "não validado com cenário verde nos dois lados", ack => ack["items"]![0]!["validation"] = ParityValidations.NotValidated },
+        { "implementado com cenário divergente", ack => { ack["items"]![1]!["state"] = ParityStates.Implemented; ack["items"]![1]!["validation"] = ParityValidations.Validated; ack["items"]![1]!["reason"] = "sustained"; } },
+        { "validado por contrato", ack => ack["items"]![0]!["sustainedBy"] = "contract" },
+        { "candidato validado pelo cenário", ack => ack["items"]![2]!["validation"] = ParityValidations.Validated },
+        { "sem dizer que só os cenários foram observados", ack => Drop(ack["blindSpots"]!.AsArray(), ParityStateWire.BehaviorByScenario) },
+        { "dizendo que nada foi observado", ack => ack["blindSpots"]![0]!["kind"] = ParityStateWire.BehaviorNotObserved }
+    };
+
+    [Theory]
+    [MemberData(nameof(ObservedOutOfContract))]
+    public async Task Resposta_que_nao_bate_com_os_cenarios_mandados_e_recusada_inteira(string what, Action<JsonObject> change)
+    {
+        var error = await Assert.ThrowsAsync<EngineException>(() => Run(WithScenarios, change, observed: Observed()));
+
+        Assert.True(error.Code == EngineErrors.AiRuntimeInvalidResponse().Code, what);
+    }
+
+    [Fact]
+    public async Task Resposta_a_outros_fatos_que_nao_os_mandados_e_recusada()
+    {
+        var sent = Observed();
+        ParityObservedFact[] fewer = [sent[0] with { Passed = 1 }, sent[1]];
+        ParityObservedFact[] missing = [sent[0]];
+
+        foreach (var observed in new[] { fewer, missing })
+        {
+            var error = await Assert.ThrowsAsync<EngineException>(() => Run(WithScenarios, observed: observed));
+
+            Assert.Equal(EngineErrors.AiRuntimeInvalidResponse().Code, error.Code);
+        }
     }
 
     [Fact]

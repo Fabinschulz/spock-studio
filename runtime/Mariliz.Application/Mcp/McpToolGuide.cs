@@ -84,6 +84,8 @@ public static class McpToolGuide
         new("spock_architecture_assessment_check", McpGuideTier.Journey, "confere a avaliação que você gravou."),
         new("spock_assessment_plan_prepare", McpGuideTier.Journey, "testes de ponta a ponta: vocabulário de passos e onde gravar."),
         new("spock_assessment_plan_check", McpGuideTier.Journey, "confere o plano de testes; a pessoa aprova no Spock."),
+        new("spock_parity_scenarios_prepare", McpGuideTier.Journey, "paridade: cenários de caixa-preta de um par legado e moderno."),
+        new("spock_parity_scenarios_check", McpGuideTier.Journey, "confere os cenários de paridade; só a pessoa manda executar."),
         new("spock_modernization_plan_prepare", McpGuideTier.Journey, "modernização: divergências, versões velhas e formato do plano."),
         new("spock_modernization_plan_check", McpGuideTier.Journey, "confere o plano de modernização e diz os passos aprovados."),
         new("spock_project_design_prepare", McpGuideTier.Journey, "da ideia ao projeto: formato de especificação, arquitetura e backlog."),

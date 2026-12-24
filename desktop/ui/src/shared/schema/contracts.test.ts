@@ -2120,6 +2120,8 @@ describe('contrato da ligação com a IDE (fixture do motor)', () => {
       'spock_architecture_assessment_check',
       'spock_assessment_plan_prepare',
       'spock_assessment_plan_check',
+      'spock_parity_scenarios_prepare',
+      'spock_parity_scenarios_check',
       'spock_modernization_plan_prepare',
       'spock_modernization_plan_check',
       'spock_project_design_prepare',

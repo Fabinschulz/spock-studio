@@ -44,9 +44,9 @@ public static partial class IntelligencePolicy
     public const string IgnoreBlockId = "spock.local";
     public const string GitIgnorePath = ManagedScope.GitIgnore;
 
-    // Arquivos de .spock que são rascunho de um fluxo: a proposta do Harness Engineer, os planos e as avaliações ainda não aprovadas.
+    // Arquivos de .spock que são rascunho de um fluxo: a proposta do Harness Engineer, os planos, as avaliações e os cenários ainda não aprovados.
     private static readonly string[] LocalStateFiles =
-        ["proposal.json", "iac-proposal.json", "architecture-assessment.json", "modernization-plan.json", "assessment-plan.json"];
+        ["proposal.json", "iac-proposal.json", "architecture-assessment.json", "modernization-plan.json", "assessment-plan.json", "parity-scenarios.json"];
 
     private static readonly string[] LocalPatterns =
     [

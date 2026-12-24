@@ -45,9 +45,11 @@ public sealed class ModernizationParityTests : IDisposable
             "ai.parity.match.start.v1" => Matched(request),
             _ => With(request, ParitySpaceClientTests.Ack(request.Text("action") == ParityActions.Drop ? "apagado" : "pronto"))
         };
+        var observations = new FileParityObservationStore(DataDir);
         _pairs = new ModernizationPairService(_workspace, new FileModernizationPairStore(DataDir), _clock, new ParitySpaceClient(_runtime, DataDir),
-            new ParityMatchClient(_runtime, DataDir), _store);
-        _service = new ModernizationParityService(_pairs, _store, new ParityStateClient(_runtime, DataDir), _clock);
+            new ParityMatchClient(_runtime, DataDir), _store, observations);
+        _service = new ModernizationParityService(_pairs, _store, new ParityStateClient(_runtime, DataDir), _clock,
+            new ParityObservationReader(observations, new FileAssessmentStore(DataDir)));
         _pairId = _pairs.Create(legacyId, modernId).Id;
     }
 

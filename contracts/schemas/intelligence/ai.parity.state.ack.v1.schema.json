@@ -374,7 +374,7 @@
       "description": "O que ficou fora desta resposta pelo 'limit' pedido. A distribuição em 'summary' conta tudo."
     },
     "blindSpots": {
-      "description": "O que os estados não enxergam. Nunca vazia: traz os pontos cegos do casamento, que valem para todo estado que sai dele, o limite de como o que falta é contado, e um ponto cego para cada fato que não foi lido ('behavior_not_observed', 'dependencies_not_read', 'rules_not_read').",
+      "description": "O que os estados não enxergam. Nunca vazia: traz os pontos cegos do casamento, que valem para todo estado que sai dele, o limite de como o que falta é contado, e um ponto cego para cada fato que não foi lido ('behavior_not_observed', 'dependencies_not_read', 'rules_not_read'). Com cenário observado no pedido, 'behavior_by_scenario' entra no lugar de 'behavior_not_observed': só o que os cenários exercitam foi observado.",
       "type": "array",
       "minItems": 5,
       "maxItems": 60,

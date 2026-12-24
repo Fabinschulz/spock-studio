@@ -80,12 +80,13 @@ public sealed class McpBrainParityTests : IDisposable
     private WorkspaceAuthorizer Workspace() => new(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_dataDir));
 
     private ModernizationPairService Pairs(WorkspaceAuthorizer workspace) =>
-        new(workspace, new FileModernizationPairStore(_dataDir), _clock, new ParitySpaceClient(_runtime, _dataDir), new ParityMatchClient(_runtime, _dataDir), _store);
+        new(workspace, new FileModernizationPairStore(_dataDir), _clock, new ParitySpaceClient(_runtime, _dataDir), new ParityMatchClient(_runtime, _dataDir), _store, new FileParityObservationStore(_dataDir));
 
     private ModernizationParityReader Reader(WorkspaceAuthorizer workspace)
     {
         var pairs = Pairs(workspace);
-        return new ModernizationParityReader(pairs, new ModernizationParityService(pairs, _store, new ParityStateClient(_runtime, _dataDir), _clock));
+        return new ModernizationParityReader(pairs, new ModernizationParityService(pairs, _store, new ParityStateClient(_runtime, _dataDir), _clock,
+            new ParityObservationReader(new FileParityObservationStore(_dataDir), new FileAssessmentStore(_dataDir))));
     }
 
     private string Pair() => Pairs(Workspace()).Create(_legacyId, _modernId).Id;

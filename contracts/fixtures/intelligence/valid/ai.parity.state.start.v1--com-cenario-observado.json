@@ -1,0 +1,30 @@
+{
+  "schema": "ai.parity.state.start.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "read",
+  "knowledgeRoot": "C:/dados/conhecimento",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa"
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb"
+    }
+  },
+  "declarations": [],
+  "observations": [
+    {
+      "legacy": "capability:entry_point:lib/app_router.dart#ep:page /entrar",
+      "modern": "capability:entry_point:src/app/entrar/page.tsx#ep:page /entrar",
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "legacy": "capability:entry_point:lib/app_router.dart#ep:page /pedidos",
+      "modern": "capability:entry_point:src/app/encomendas/page.tsx#ep:page /encomendas",
+      "passed": 1,
+      "failed": 1
+    }
+  ]
+}

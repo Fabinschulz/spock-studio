@@ -70,7 +70,7 @@
       }
     },
     "observations": {
-      "description": "Os cenários de caracterização observados num par: quantos passaram e quantos falharam no moderno. Pelo menos um dos dois é maior que zero.",
+      "description": "Os cenários de caixa-preta observados num par, executados no legado e no moderno: 'passed' conta os verdes nos dois lados e 'failed' os verdes num lado e vermelhos no outro. O cenário que não deu verde nem vermelho num dos lados, ou deu vermelho nos dois, não entra em nenhum. Pelo menos um dos dois é maior que zero.",
       "type": "array",
       "maxItems": 2000,
       "items": {

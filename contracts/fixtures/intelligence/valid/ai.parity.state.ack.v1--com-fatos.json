@@ -525,6 +525,11 @@
   },
   "blindSpots": [
     {
+      "kind": "behavior_by_scenario",
+      "detail": "O comportamento foi observado só por cenário de caixa-preta executado no legado e no moderno, em 2 par(es) de capacidades. Um cenário verde nos dois lados valida o que ele exercita, não a capacidade inteira; o par sem cenário segue como não validado; e o resultado vale para a versão que estava publicada em cada ambiente quando o cenário rodou.",
+      "where": null
+    },
+    {
       "kind": "missing_by_calls",
       "detail": "O que falta num estado parcial é contado só pelas chamadas externas do legado que nenhum par que sustenta cobre. O conjunto vem do fecho por arquivo e cada par guarda até 10 chamadas: pode faltar mais do que o listado, e uma chamada que a tela só alcança pelo arquivo comum pode sair como falta sem ser.",
       "where": null

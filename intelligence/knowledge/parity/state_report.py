@@ -3,7 +3,8 @@
 Função pura sobre o que ``match_report`` já diz do par e o que ``states`` classificou: não lê banco nem disco. Os estados só saem quando o
 casamento guardado vale para as revisões lidas agora; sem isso a lista sai vazia e a limitação diz por quê. A distribuição conta por estado (com
 a validação ao lado), por classe de evidência e por menor classe: não há nota global nem "porcentagem migrada". Os pontos cegos do casamento
-valem para todo estado que sai dele e vêm junto; cada fato sem leitor (comportamento, dependência, regra) vira um ponto cego próprio.
+valem para todo estado que sai dele e vêm junto; cada fato não lido (comportamento, dependência, regra) vira um ponto cego próprio, e o
+comportamento lido traz o seu: só o que os cenários exercitam foi observado.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from knowledge.parity.states import Classified
 NO_CONFIDENCE = "none"
 
 BEHAVIOR_NOT_OBSERVED = "behavior_not_observed"
+BEHAVIOR_BY_SCENARIO = "behavior_by_scenario"
 DEPENDENCIES_NOT_READ = "dependencies_not_read"
 RULES_NOT_READ = "rules_not_read"
 MISSING_BY_CALLS = "missing_by_calls"
@@ -32,6 +34,7 @@ _NOT_READ = (
     ("dependencies", DEPENDENCIES_NOT_READ, "As dependências do legado ausentes no destino (pacote, serviço, tabela, fila) não foram lidas: os dois lados não são comparados por dependência. Nenhuma capacidade sai como dependência não migrada."),
     ("rules", RULES_NOT_READ, "As regras de negócio aprovadas sem correspondente no destino não foram lidas: não há vínculo entre a regra do legado e o que a cumpre no destino. Nenhuma capacidade sai como regra não identificada."),
 )
+_BY_SCENARIO = "O comportamento foi observado só por cenário de caixa-preta executado no legado e no moderno, em {pairs} par(es) de capacidades. Um cenário verde nos dois lados valida o que ele exercita, não a capacidade inteira; o par sem cenário segue como não validado; e o resultado vale para a versão que estava publicada em cada ambiente quando o cenário rodou."
 _MISSING = "O que falta num estado parcial é contado só pelas chamadas externas do legado que nenhum par que sustenta cobre. O conjunto vem do fecho por arquivo e cada par guarda até 10 chamadas: pode faltar mais do que o listado, e uma chamada que a tela só alcança pelo arquivo comum pode sair como falta sem ser."
 
 
@@ -94,6 +97,8 @@ def _spot(kind: str, detail: str) -> dict:
 
 def _spots(facts: Facts, summary: dict | None) -> list[dict]:
     found = [_spot(kind, detail) for name, kind, detail in _NOT_READ if getattr(facts, name) is None]
+    if facts.observations is not None:
+        found.insert(0, _spot(BEHAVIOR_BY_SCENARIO, _BY_SCENARIO.format(pairs=len(facts.observations))))
     found.append(_spot(MISSING_BY_CALLS, _MISSING))
     declared = summary["byEvidence"][states.DECLARATION] if summary else 0
     if declared:

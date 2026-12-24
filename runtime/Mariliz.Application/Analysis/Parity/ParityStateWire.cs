@@ -16,8 +16,12 @@ internal static partial class ParityStateWire
     public const int MaxDeclarations = 2000;
     private const int MaxListed = 50;
 
-    // O motor não lê comportamento, dependência nem regra, e não manda nenhum dos três: a resposta tem de dizer os três como ponto cego.
-    internal static readonly string[] FixedBlindSpots = [.. Match.FixedBlindSpots, "behavior_not_observed", "dependencies_not_read", "rules_not_read", "missing_by_calls"];
+    internal const string BehaviorNotObserved = "behavior_not_observed";
+    internal const string BehaviorByScenario = "behavior_by_scenario";
+
+    // O motor não lê dependência nem regra, e não manda nenhuma das duas: a resposta tem de dizer as duas como ponto cego. O comportamento tem o
+    // seu ponto cego nos dois casos: sem cenário mandado, que nada foi observado; com cenário, que só o que os cenários exercitam foi.
+    internal static readonly string[] FixedBlindSpots = [.. Match.FixedBlindSpots, "dependencies_not_read", "rules_not_read", "missing_by_calls"];
 
     private static readonly string[] Completed =
     [
@@ -32,7 +36,9 @@ internal static partial class ParityStateWire
     private static readonly string[] DeclarationCounts = ["received", .. ParityDeclarationEffects.All];
 
     /// <summary>O pedido leva só o que decide: o motivo que a pessoa escreveu fica no motor.</summary>
-    public static JsonObject Request(string parityId, ModernizationPair pair, string knowledgeRoot, int limit, IReadOnlyList<ParityDeclaration> inForce)
+    /// <param name="observed">Os cenários observados nos dois lados, por par de capacidades; nulo quando nenhum foi, e então o campo não vai.</param>
+    public static JsonObject Request(string parityId, ModernizationPair pair, string knowledgeRoot, int limit, IReadOnlyList<ParityDeclaration> inForce,
+        IReadOnlyList<ParityObservedFact>? observed = null)
     {
         var request = Wire.Request(parityId, pair, ParityMatchActions.Read, knowledgeRoot);
         request["schema"] = StartSchema;
@@ -44,10 +50,21 @@ internal static partial class ParityStateWire
             [ParityRoles.Legacy] = item.LegacyCapabilityId,
             [ParityRoles.Modern] = item.ModernCapabilityId
         })]);
+        if (observed is not null)
+        {
+            request["observations"] = new JsonArray([.. observed.Select(item => (JsonNode)new JsonObject
+            {
+                [ParityRoles.Legacy] = item.Legacy,
+                [ParityRoles.Modern] = item.Modern,
+                ["passed"] = item.Passed,
+                ["failed"] = item.Failed
+            })]);
+        }
         return request;
     }
 
-    public static ParityStateReport Read(JsonObject ack, string parityId, ModernizationPair pair, int limit, IReadOnlyList<ParityDeclaration> inForce)
+    public static ParityStateReport Read(JsonObject ack, string parityId, ModernizationPair pair, int limit, IReadOnlyList<ParityDeclaration> inForce,
+        IReadOnlyList<ParityObservedFact>? observed = null)
     {
         if (ack.Text("schema") != AckSchema || ack.Text("parityId") != parityId || ack.Text("pairId") != pair.Id) throw Match.Invalid();
         switch (ack.Text("status"))
@@ -73,13 +90,17 @@ internal static partial class ParityStateWire
         var rules = Wire.Count(ack["rules"]);
         var blindSpots = Match.List(ack, "blindSpots", Match.MaxSpots).Select(Wire.BlindSpot).ToList();
         var limitations = Match.List(ack, "limitations", Match.MaxLimitations).Select(Wire.Limitation).ToList();
-        var summary = Match.Nullable(ack["summary"]) is { } found ? Summary(found) : null;
-        var items = Match.List(ack, "items", Match.MaxLimit).Select(Item).ToList();
+        var sent = observed?.ToDictionary(item => (item.Legacy, item.Modern), item => new ParityObserved(item.Passed, item.Failed));
+        var summary = Match.Nullable(ack["summary"]) is { } found ? Summary(found, sent is not null) : null;
+        var items = Match.List(ack, "items", Match.MaxLimit).Select(item => Item(item, sent)).ToList();
         var modernOnly = Match.List(ack, "modernOnly", Match.MaxLimit).Select(Match.Capability).ToList();
         var declarations = Match.List(ack, "declarations", MaxDeclarations).Select(Effect).ToList();
         var cut = Cut(Wire.Section(ack, "cut"));
 
         if (rules < 1 || FixedBlindSpots.Any(kind => blindSpots.All(spot => spot.Kind != kind))) throw Match.Invalid();
+        // Exatamente um dos dois: uma resposta que diz "nada foi observado" com cenário mandado, ou o contrário, é de outro pedido.
+        if (blindSpots.Count(spot => spot.Kind == (sent is null ? BehaviorNotObserved : BehaviorByScenario)) != 1
+            || blindSpots.Any(spot => spot.Kind == (sent is null ? BehaviorByScenario : BehaviorNotObserved))) throw Match.Invalid();
         // Este pedido só lê: um casamento calculado por ele é resposta fora do contrato.
         if (matching.Change != ParityMatchChanges.None) throw Match.Invalid();
         // "completed" quer dizer sem ressalva: com limitação o estado tem de dizer.
@@ -116,13 +137,14 @@ internal static partial class ParityStateWire
             space.Limitations);
     }
 
-    private static ParityStateItem Item(JsonObject item)
+    private static ParityStateItem Item(JsonObject item, IReadOnlyDictionary<(string Legacy, string Modern), ParityObserved>? sent)
     {
         Match.Only(item,
         [
             "capability", "state", "validation", "reason", "confidence", "sustainedBy", "contested", "declaration", "observed", "counterparts", "missing", "dependencies",
             "rules"
         ]);
+        var capability = Match.Capability(Wire.Section(item, "capability"));
         var state = Wire.Closed(item.Text("state"), ParityStates.All);
         var validation = Match.Optional(item["validation"], 20);
         var reason = Wire.Closed(item.Text("reason"), ParityStateReasons.All);
@@ -136,10 +158,20 @@ internal static partial class ParityStateWire
         var dependencies = Match.List(item, "dependencies", MaxListed).Select(Dependency).ToList();
         var rules = Wire.Strings(item["rules"]).Take(MaxListed).Select(rule => Wire.Clip(rule, 80)).ToList();
 
-        // Sem cenário observado nada sai validado nem como comportamento diferente, e o motor não manda cenário, dependência nem regra: um estado
-        // que só existe com esses fatos, ou um par com cenário, é resposta fora do contrato deste pedido.
-        if (validation == ParityValidations.Validated || ParityStates.FromFacts.Contains(state)) throw Match.Invalid();
-        if (observed.Passed + observed.Failed > 0 || counterparts.Any(pair => pair.Observed is not null) || dependencies.Count + rules.Count > 0) throw Match.Invalid();
+        // O motor não manda dependência nem regra: um estado que só existe com esses fatos é resposta fora do contrato deste pedido.
+        if (ParityStates.NotRead.Contains(state) || dependencies.Count + rules.Count > 0) throw Match.Invalid();
+        // Cada par volta com o cenário que o motor mandou para ele, e só com esse: sem cenário mandado, nenhum par traz cenário. A capacidade soma
+        // os cenários dos pares que a sustentam.
+        if (!counterparts.Select(pair => pair.Observed).SequenceEqual(counterparts.Select(pair => sent?.GetValueOrDefault((capability.Id, pair.Modern.Id))))) throw Match.Invalid();
+        var sustaining = counterparts.Where(pair => pair.Role == ParityCounterpartRoles.Sustains && pair.Observed is not null).Select(pair => pair.Observed!).ToList();
+        if (observed != new ParityObserved(sustaining.Sum(found => found.Passed), sustaining.Sum(found => found.Failed))) throw Match.Invalid();
+        // Verde num lado e vermelho no outro tira a presença, e só isso dá "comportamento diferente". Só cenário verde nos dois lados valida, e
+        // só onde nenhum diverge: sem cenário observado nada sai validado.
+        var diverged = sustaining.Any(found => found.Failed > 0);
+        if (state == ParityStates.DifferentBehavior != (diverged && reason == ParityStateReasons.ScenarioFailed)) throw Match.Invalid();
+        if (state is ParityStates.Implemented or ParityStates.Partial && (diverged || validation == ParityValidations.Validated != (observed.Passed > 0))) throw Match.Invalid();
+        if (state == ParityStates.Replaced && validation != ParityValidations.NotValidated) throw Match.Invalid();
+        if (sustainedBy == ParitySustainedBy.Behavior != (state == ParityStates.DifferentBehavior || validation == ParityValidations.Validated)) throw Match.Invalid();
         if (validation is not null && !ParityValidations.All.Contains(validation)) throw Match.Invalid();
         // A validação anda junto com o estado que afirma presença, e só com ele.
         if (ParityStates.Present.Contains(state) != (validation is not null)) throw Match.Invalid();
@@ -157,7 +189,7 @@ internal static partial class ParityStateWire
         if (state == ParityStates.NeedsHumanValidation && counterparts.Count == 0) throw Match.Invalid();
 
         return new ParityStateItem(
-            Match.Capability(Wire.Section(item, "capability")), state, validation, reason, confidence, sustainedBy, Flag(item["contested"]), declaration, observed,
+            capability, state, validation, reason, confidence, sustainedBy, Flag(item["contested"]), declaration, observed,
             counterparts, new ParityMissing(calls, Flag(missing["truncated"])), dependencies, rules);
     }
 
@@ -201,11 +233,11 @@ internal static partial class ParityStateWire
         return new ParityDependency(Wire.Closed(dependency.Text("kind"), DependencyKinds), Wire.Clip(dependency.Text("name"), 200), Wire.Closed(dependency.Text("confidence"), Match.Classes));
     }
 
-    private static ParityStateSummary Summary(JsonObject summary)
+    private static ParityStateSummary Summary(JsonObject summary, bool observed)
     {
         Match.Only(summary, ["capabilities", "byState", "byEvidence", "byConfidence", "contested", "declarations", "modernOnly"]);
         var states = Match.Exact(Wire.Section(summary, "byState"), ParityStates.All);
-        var byState = ParityStates.All.Select(state => StateCount(state, Wire.Section(states, state))).ToList();
+        var byState = ParityStates.All.Select(state => StateCount(state, Wire.Section(states, state), observed)).ToList();
         var declarations = Match.Exact(Wire.Section(summary, "declarations"), DeclarationCounts);
         var capabilities = Wire.Count(summary["capabilities"]);
         var byEvidence = Counts(Wire.Section(summary, "byEvidence"), ParitySustainedBy.All);
@@ -221,13 +253,16 @@ internal static partial class ParityStateWire
         return new ParityStateSummary(capabilities, byState, byEvidence, byConfidence, Wire.Count(summary["contested"]), counts, Wire.Count(summary["modernOnly"]));
     }
 
-    private static ParityStateCount StateCount(string state, JsonObject count)
+    private static ParityStateCount StateCount(string state, JsonObject count, bool observed)
     {
         Match.Only(count, ["total", "validated", "notValidated"]);
         var found = new ParityStateCount(state, Wire.Count(count["total"]), Wire.Count(count["validated"]), Wire.Count(count["notValidated"]));
         var present = ParityStates.Present.Contains(state);
-        // Nenhum cenário foi mandado: nada sai validado. E a validação só é contada onde o estado afirma presença.
-        if (found.Validated > 0 || found.NotValidated != (present ? found.Total : 0)) throw Match.Invalid();
+        // A validação só é contada onde o estado afirma presença, e toda capacidade presente é contada num dos dois lados dela.
+        if (found.Validated + found.NotValidated != (present ? found.Total : 0)) throw Match.Invalid();
+        // Sem cenário mandado nada sai validado nem como comportamento diferente; o substituído vem só da declaração, e ela não valida.
+        if (found.Validated > 0 && (!observed || state == ParityStates.Replaced)) throw Match.Invalid();
+        if (found.Total > 0 && (ParityStates.NotRead.Contains(state) || (state == ParityStates.DifferentBehavior && !observed))) throw Match.Invalid();
         return found;
     }
 

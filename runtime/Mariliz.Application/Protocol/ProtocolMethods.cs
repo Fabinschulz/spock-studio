@@ -90,6 +90,8 @@ public static class ProtocolMethods
     public const string ModernizationParityGet = "modernization.parity.get";
     public const string ModernizationParityCompute = "modernization.parity.compute";
     public const string ModernizationParityDeclare = "modernization.parity.declare";
+    public const string ModernizationParityObservation = "modernization.parity.observation";
+    public const string ModernizationParityObserve = "modernization.parity.observe";
     public const string DecisionList = "decision.list";
     public const string DecisionGet = "decision.get";
     public const string KnowledgeRegistryPropose = "knowledge.registry.propose";
@@ -502,6 +504,10 @@ public static class ProtocolMethods
 
     // A declaração sobre a paridade é da pessoa, na tela. Nenhum destes entra no catálogo do Boot nem no MCP: nenhum caminho de agente grava declaração.
     public static readonly IReadOnlyList<string> ModernizationParity = [ModernizationParityGet, ModernizationParityCompute, ModernizationParityDeclare];
+
+    // Mandar executar os cenários nos dois lados é só da pessoa. Nenhum destes entra no catálogo do Boot nem no MCP: o agente escreve os cenários e
+    // os confere por ferramenta própria, que não executa nada.
+    public static readonly IReadOnlyList<string> ModernizationObservation = [ModernizationParityObservation, ModernizationParityObserve];
 
     public static readonly IReadOnlyList<string> Scaffold = [ProjectScaffold];
 

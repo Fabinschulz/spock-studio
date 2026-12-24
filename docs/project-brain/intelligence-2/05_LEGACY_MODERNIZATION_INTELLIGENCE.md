@@ -73,7 +73,7 @@ O casamento é um **conjunto de evidências**, na ordem de força:
 
 | Evidência | Como se obtém | Peso para afirmar paridade |
 | --- | --- | --- |
-| **Comportamento observado** | testes de caracterização do legado reexecutados contra o moderno; entradas e saídas gravadas (golden) | **prova**: única que dá a validação "validado" a um estado |
+| **Comportamento observado** | cenários de caixa-preta executados no legado **e** no moderno, com os mesmos passos (DD-PBI-16 e entrega 5.11: o teste do legado não roda no moderno quando a tecnologia muda); o resultado vem da execução, nunca de quem escreveu o cenário | **prova**: única que dá a validação "validado" a um estado |
 | **Contrato equivalente** | rota, verbo, esquema de entrada e saída, nome de evento, tabela e colunas, endpoint externo chamado | forte: sustenta "implementado" sem validar o comportamento |
 | **Dados tocados** | mesmo conjunto de tabelas e colunas lidas e escritas, mesmas filas e serviços | média |
 | **Estrutura do fecho** | impressão digital do fecho (tipos de operação, bordas, ramos) normalizada | média; gera candidatos |
@@ -120,7 +120,7 @@ substituído por outra solução) e tem dois valores:
 
 | Validação | Critério |
 | --- | --- |
-| **Validado** | pelo menos um cenário de caracterização observado verde no moderno para a correspondência, e nenhum vermelho |
+| **Validado** | pelo menos um cenário observado verde no legado e no moderno para a correspondência, e nenhum divergente (verde num lado e vermelho no outro). Cenário que não rodou até o fim num dos lados, ou que ficou vermelho nos dois, é "Sem dado": não valida nem reprova |
 | **Não validado** | nenhum comportamento observado |
 
 Nos outros seis estados não há validação. "Implementado e validado" é o estado "implementado" com a validação "validado"; o

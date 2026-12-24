@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_parity_scenarios_prepare.input.schema.json",
+  "type": "object",
+  "properties": {
+    "pair": {
+      "type": "string",
+      "description": "Id do par de modernização (pair-). Sem ele, vale o par em que o projeto é o moderno."
+    },
+    "project": {
+      "type": "string",
+      "description": "Nome ou id do projeto moderno, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    }
+  },
+  "additionalProperties": false
+}

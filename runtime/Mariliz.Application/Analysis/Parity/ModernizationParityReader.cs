@@ -8,7 +8,7 @@ public sealed class ModernizationParityReader(ModernizationPairService pairs, Mo
 {
     public IReadOnlyList<ModernizationPair> PairsOf(string projectId, Func<string, bool> inBinding) => pairs.ReadableWith(projectId, inBinding);
 
-    /// <summary>A mesma leitura da tela, com o mesmo limite: o que passar dele vem contado no corte do relatório.</summary>
-    public Task<ParityView> ReadAsync(string pairId, Func<string, bool> inBinding, CancellationToken ct) =>
-        parity.ReadAsync(pairId, ct, inBinding: inBinding);
+    /// <summary>A mesma leitura da tela, por padrão com o mesmo limite: o que passar dele vem contado no corte do relatório.</summary>
+    public Task<ParityView> ReadAsync(string pairId, Func<string, bool> inBinding, CancellationToken ct, int limit = ParityMatchWire.DefaultLimit) =>
+        parity.ReadAsync(pairId, ct, limit, inBinding);
 }
