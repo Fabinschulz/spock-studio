@@ -1369,6 +1369,8 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
        local do `.gitignore` gerenciado). Cada cenário é de um par de capacidades (`legacy` e `modern`, os ids da leitura da paridade) e tem os passos do plano de testes da
        avaliação do sistema, com o mesmo vocabulário fechado. O motor monta **um plano por lado** e confere cada um com o `PlanValidator`; o hash que a pessoa aprova sai dos
        dois planos e do par de capacidades de cada cenário. Campo desconhecido recusa o arquivo inteiro: não há onde o agente escrever resultado.
+       Como o arquivo entrou no bloco gerenciado do `.gitignore`, a fixture do contrato de criação de projeto (`scaffold.json`), que traz esse bloco, foi regravada com as
+       duas linhas novas; o `zod` não muda, porque o bloco é um texto. Quem pegou a falta foi o CI do PR: o filtro local não tinha os testes do esqueleto.
     2. **Par MCP, só leitura.** `spock_parity_scenarios_prepare` devolve os pares de capacidades que sustentam presença (com os cenários já observados em cada um), o
        formato, as regras e onde gravar. `spock_parity_scenarios_check` confere o arquivo e avisa, sem recusar, quando o par de um cenário não sustenta presença, não foi
        proposto pelo casamento ou cita uma capacidade que sumiu. Nenhuma das duas executa, grava ou chama modelo, e o par só aparece com os dois projetos no escopo da
