@@ -19,7 +19,7 @@ from evaluations.relations import corpus_sources
 from knowledge import index as rag
 from knowledge import lookup as graph_lookup
 from knowledge import store
-from knowledge.analysis import blind_spots, capabilities, closure, entry_points
+from knowledge.analysis import blind_spots, capabilities, closure, entry_points, external_calls
 from knowledge.lookup import lookup
 
 PROJECT = "p-0123456789ab"
@@ -124,7 +124,7 @@ class Derived(unittest.TestCase):
         self.assertEqual([], asked["capabilities"])
         self.assertIn((capabilities.ENTRY_POINT_NOT_FOUND, redirect["id"]), {(spot["kind"], spot["where"]) for spot in asked["blindSpots"]})
 
-    def test_toda_capacidade_e_candidata_e_a_borda_nao_lida_nunca_e_lista_vazia_sem_aviso(self) -> None:
+    def test_toda_capacidade_e_candidata_e_o_que_o_leitor_de_bordas_nao_le_vem_sempre(self) -> None:
         with TemporaryDirectory() as root:
             empty = capabilities.capabilities(root, PROJECT)
             rag.sync(root, PROJECT, _corpus())
@@ -132,10 +132,49 @@ class Derived(unittest.TestCase):
             detail = _detail(root, "/")
         for answer in (listed, detail):
             for item in answer["capabilities"]:
-                self.assertEqual((capabilities.CANDIDATE, {"read": False, "items": []}), (item["state"], item["boundaries"]))
+                self.assertEqual(capabilities.CANDIDATE, item["state"])
                 self.assertEqual("capability:" + item["entryPoint"]["id"], item["id"])
         for answer in (empty, listed, detail):
-            self.assertLessEqual({capabilities.BOUNDARIES_NOT_READ, capabilities.FILE_CLOSURE}, _kinds(answer))
+            self.assertLessEqual(
+                {capabilities.FILE_CLOSURE, capabilities.BOUNDARIES_BY_FILE, external_calls.BOUNDARY_READERS, external_calls.BOUNDARY_CLIENT_SIGN, external_calls.BOUNDARY_SERVER},
+                _kinds(answer),
+            )
+
+    def test_as_bordas_sao_as_chamadas_dos_arquivos_do_fecho_com_a_faixa_de_quem_as_escreve(self) -> None:
+        with TemporaryDirectory() as root:
+            rag.sync(root, PROJECT, _corpus())
+            listed = capabilities.capabilities(root, PROJECT)
+            reports = _detail(root, "/relatorios")["capabilities"][0]
+        found = _by_path(listed)
+        self.assertEqual({"total": 3, "exclusive": 1, "shared": 2, "core": 0, "unresolved": 1}, found["/relatorios"]["boundaries"])
+        self.assertEqual({"total": 2, "exclusive": 1, "shared": 1, "core": 0, "unresolved": 1}, found["/"]["boundaries"])
+        self.assertEqual({"total": 0, "exclusive": 0, "shared": 0, "core": 0, "unresolved": 0}, found["/pedidos/:id"]["boundaries"])
+        self.assertEqual(found["/pedidos"]["boundaries"], found["/compras"]["boundaries"])
+        self.assertEqual((4, 4), (listed["counts"]["boundaries"], listed["counts"]["boundariesReached"]))
+        self.assertEqual(found["/relatorios"]["boundaries"], reports["boundaries"])
+        # A tela dos relatórios não lista pedidos: a chamada vem junto porque o fecho por arquivo traz a pasta inteira, e a faixa diz que não é dela.
+        self.assertEqual(
+            [("POST", "/relatorios/exportar", "exclusive", 1), ("GET", "/pedidos", "shared", 2), ("GET", None, "shared", 3)],
+            [(call["method"], call["path"], call["band"], call["distance"]) for call in reports["detail"]["boundaries"]],
+        )
+        self.assertEqual({"omitted": 0, "limit": capabilities.MAX_BOUNDARIES}, reports["detail"]["boundariesCut"])
+        first = reports["detail"]["boundaries"][0]
+        self.assertEqual(("http", "inferred", [{"file": "web/src/features/reports/ReportTable.tsx", "startLine": 4, "endLine": 4}]), (first["kind"], first["confidence"], first["evidence"]))
+        self.assertEqual(("path", False), (reports["detail"]["boundaries"][2]["expression"], reports["detail"]["boundaries"][2]["resolved"]))
+
+    def test_a_chamada_fora_de_todo_fecho_e_contada_e_dita(self) -> None:
+        with TemporaryDirectory() as root:
+            rag.sync(root, PROJECT, [*_corpus(), source("web/src/jobs/sync.ts", 'import axios from "axios";\nexport const sync = () => axios.post("/sincronizar");\n')])
+            answer = capabilities.capabilities(root, PROJECT)
+        self.assertEqual((5, 4), (answer["counts"]["boundaries"], answer["counts"]["boundariesReached"]))
+        self.assertIn(capabilities.BOUNDARIES_UNREACHED, _kinds(answer))
+
+    def test_o_detalhe_corta_as_bordas_dizendo_quanto(self) -> None:
+        with TemporaryDirectory() as root, mock.patch.object(capabilities, "MAX_BOUNDARIES", 2):
+            rag.sync(root, PROJECT, _corpus())
+            reports = _detail(root, "/relatorios")["capabilities"][0]
+        self.assertEqual((2, {"omitted": 1, "limit": 2}), (len(reports["detail"]["boundaries"]), reports["detail"]["boundariesCut"]))
+        self.assertEqual(3, reports["boundaries"]["total"])
 
     def test_as_faixas_contam_em_quantos_pontos_de_entrada_o_arquivo_aparece(self) -> None:
         with TemporaryDirectory() as root:
@@ -330,6 +369,22 @@ class Stored(unittest.TestCase):
         self.assertEqual({"checked": True, "files": [REPORTS]}, detail["stale"])
         self.assertIn((blind_spots.STALE_MAP, REPORTS), {(spot["kind"], spot["where"]) for spot in detail["blindSpots"]})
         self.assertEqual([ROUTES], moved["stale"]["files"])
+
+    def test_stale_marca_no_detalhe_a_borda_cujo_trecho_mudou_no_disco(self) -> None:
+        table = "web/src/features/reports/ReportTable.tsx"
+        with TemporaryDirectory() as root, TemporaryDirectory() as disk:
+            for item in _corpus():
+                target = Path(disk) / item["path"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(item["text"], encoding="utf-8", newline="")
+            rag.sync(root, PROJECT, _corpus())
+            wanted = _by_path(capabilities.capabilities(root, PROJECT))["/relatorios"]["entryPoint"]["id"]
+            file = Path(disk) / table
+            file.write_text(file.read_text(encoding="utf-8").replace("/relatorios/exportar", "/relatorios/enviar"), encoding="utf-8", newline="")
+            listed = capabilities.capabilities(root, PROJECT, root=disk)
+            detail = capabilities.capabilities(root, PROJECT, (), CapabilitiesOptions(entry_point=wanted), root=disk)
+        self.assertEqual([], listed["stale"]["files"])
+        self.assertEqual({"checked": True, "files": [table]}, detail["stale"])
 
 
 class NoProbability(unittest.TestCase):

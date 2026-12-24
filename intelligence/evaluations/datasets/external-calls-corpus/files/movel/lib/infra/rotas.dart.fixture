@@ -1,0 +1,4 @@
+class Rotas {
+  static const campanhas = "/api/campanhas";
+  static const mapa = "https://mapas.exemplo.test/rota/v1";
+}

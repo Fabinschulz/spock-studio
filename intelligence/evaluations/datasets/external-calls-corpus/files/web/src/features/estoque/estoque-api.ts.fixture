@@ -1,0 +1,11 @@
+import { api } from '@/shared/api/http';
+
+const RECURSO = '/estoque';
+
+export async function listarEstoque() {
+  return api.get(RECURSO);
+}
+
+export async function baixar(id: string, quantidade: number) {
+  return api.post(`${RECURSO}/${id}/baixas`, { quantidade });
+}

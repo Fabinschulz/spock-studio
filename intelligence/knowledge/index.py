@@ -12,7 +12,7 @@ import traceback
 from datetime import datetime, timezone
 
 from knowledge import code_language as language_estimate
-from knowledge import graph_rows, metrics_rows, modules, store, surface_rows, timeline
+from knowledge import external_rows, graph_rows, metrics_rows, modules, store, surface_rows, timeline
 from knowledge.analysis import cache
 from knowledge.chunking import MAX_CHUNKS, chunk, language_of
 from knowledge.extract import extract, fingerprint
@@ -689,6 +689,7 @@ def _replace(
     graph_rows.write(conn, item["path"], language_of(item["path"]), module, relations, by_path, text, previous, recorder)
     metrics_rows.write(conn, item["path"], relations.metrics)
     surface_rows.write(conn, item["path"], relations.surface)
+    external_rows.write(conn, item["path"], relations.external)
     return written
 
 
@@ -731,6 +732,7 @@ def _delete(conn: sqlite3.Connection, path: str, recorder: timeline.Recorder | N
     graph_rows.delete(conn, path)
     metrics_rows.delete(conn, path)
     surface_rows.delete(conn, path)
+    external_rows.delete(conn, path)
     conn.execute("DELETE FROM chunks WHERE path = ?", (path,))
     conn.execute("DELETE FROM documents WHERE path = ?", (path,))
     if recorder is not None:

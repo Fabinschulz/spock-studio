@@ -1,0 +1,19 @@
+namespace Loja.Api.Clientes;
+
+public sealed class CambioClient
+{
+    private readonly HttpClient _client;
+
+    public CambioClient(HttpClient client) => _client = client;
+
+    public async Task<HttpResponseMessage> Cotacao(string moeda, CancellationToken ct)
+    {
+        using var pedido = new HttpRequestMessage(HttpMethod.Get, $"https://cambio.exemplo.test/v1/cotacoes/{moeda}?base=BRL");
+        return await _client.SendAsync(pedido, ct);
+    }
+
+    public Task<HttpResponseMessage> Registrar(Evento evento, CancellationToken ct) =>
+        _client.PostAsync(new Uri("https://auditoria.exemplo.test/eventos"), JsonContent.Create(evento), ct);
+
+    public Task<HttpResponseMessage> Enviar(Uri destino, CancellationToken ct) => _client.PatchAsync(destino, null, ct);
+}

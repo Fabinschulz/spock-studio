@@ -165,7 +165,7 @@ public sealed class McpImpactEntryPointsTests : IDisposable
         // O que o levantamento não enxerga no projeto (quais frameworks têm leitor, bordas) fica dentro do campo, fora do orçamento de texto dos dependentes.
         var survey = Kinds(structured["entryPoints"]!);
         Assert.Contains("readers_only", survey);
-        Assert.Contains("boundaries_not_read", survey);
+        Assert.Contains("boundaries_by_file", survey);
         Assert.DoesNotContain("readers_only", kinds);
         Assert.Empty(survey.Intersect(EntryReachBlindSpots.Leading));
         var text = TextOf(result);

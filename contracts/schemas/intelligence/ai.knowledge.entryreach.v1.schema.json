@@ -617,19 +617,35 @@
           "additionalProperties": false
         },
         "boundaries": {
-          "description": "As bordas da capacidade (chamadas externas). Nesta versão nenhuma é extraída: read é falso e items vem vazio, o que não quer dizer capacidade sem borda.",
+          "description": "Quantas chamadas externas os arquivos do fecho escrevem, no total e pela faixa do arquivo que as escreve; unresolved são as que saem sem caminho. Só conta o que o leitor de bordas lê: total zero não quer dizer capacidade sem borda.",
           "type": "object",
           "required": [
-            "read",
-            "items"
+            "total",
+            "exclusive",
+            "shared",
+            "core",
+            "unresolved"
           ],
           "properties": {
-            "read": {
-              "const": false
+            "total": {
+              "type": "integer",
+              "minimum": 0
             },
-            "items": {
-              "type": "array",
-              "maxItems": 0
+            "exclusive": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "shared": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "core": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unresolved": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "additionalProperties": false

@@ -10,7 +10,9 @@
     "beyondCeiling": 0,
     "origins": 0,
     "byBasis": {},
-    "closuresCut": 0
+    "closuresCut": 0,
+    "boundaries": 0,
+    "boundariesReached": 0
   },
   "overlap": {
     "population": 0,
@@ -37,8 +39,23 @@
       "where": null
     },
     {
-      "kind": "boundaries_not_read",
-      "detail": "As bordas de uma capacidade (chamadas a serviços externos, dados, filas) ainda não são extraídas: a lista vem vazia em toda capacidade, e lista vazia não quer dizer capacidade sem borda.",
+      "kind": "boundaries_by_file",
+      "detail": "As bordas de uma capacidade são as chamadas externas escritas nos arquivos do fecho: a chamada que um arquivo escreve e esta tela não usa conta junto, e a que está atrás de uma relação que o mapa não tem não aparece. Total zero não quer dizer capacidade sem borda.",
+      "where": null
+    },
+    {
+      "kind": "boundary_readers_only",
+      "detail": "Só são lidas as chamadas HTTP escritas em TypeScript e JavaScript (fetch, axios e instâncias dele, invólucro com método de nome de verbo), em Dart (dio, pacote http, anotações do Retrofit, invólucro com url nomeado ou com path literal) e em C# (HttpClient e HttpRequestMessage). Acesso a dados (DbSet, SQL), filas, arquivos, GraphQL, gRPC, WebSocket e chamada remota por nome de operação não são lidos, e lista vazia não quer dizer projeto sem borda.",
+      "where": null
+    },
+    {
+      "kind": "boundary_client_sign",
+      "detail": "Uma chamada só entra quando algo no arquivo diz que quem a recebe é um cliente HTTP (o nome, o tipo declarado, a criação ou o import). Ficam de fora a função de invólucro com nome próprio, o método de invólucro sem nome de verbo que recebe o endereço sem nome, o hook de dados (useSWR, React Query), o cliente gerado, o Refit, o RestSharp, o HttpClient de dart:io, e a chamada em arquivo de teste ou gerado.",
+      "where": null
+    },
+    {
+      "kind": "boundary_server_unknown",
+      "detail": "O caminho relativo não diz o servidor: o endereço base vem da configuração do cliente ou do ambiente, que não são lidos. Duas chamadas com o mesmo caminho podem ir a servidores diferentes.",
       "where": null
     },
     {
@@ -57,6 +74,7 @@
     "Dois pontos de entrada com a mesma origem têm o mesmo fecho: nenhum arquivo dele é exclusivo de um dos dois, e sharedOrigin diz quantos dividem a origem.",
     "Os testes são os que dependem diretamente de um arquivo do fecho por relação que o índice afirma; teste que só exercita a tela pela interface não aparece.",
     "As regras de negócio do Registro não vêm daqui: quem as junta à capacidade é o motor.",
-    "stale confere a declaração do ponto de entrada e, no detalhe, o trecho de cada relação listada; o resto do fecho não é conferido com o disco."
+    "A borda tem a faixa do arquivo que a escreve: uma chamada num arquivo do núcleo comum aparece em quase toda capacidade e não distingue nenhuma.",
+    "stale confere a declaração do ponto de entrada e, no detalhe, o trecho de cada relação e de cada borda listada; o resto do fecho não é conferido com o disco."
   ]
 }

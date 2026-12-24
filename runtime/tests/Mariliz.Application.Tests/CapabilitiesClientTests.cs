@@ -40,6 +40,7 @@ public partial class CapabilitiesClientTests
         Assert.Equal(1, map.GraphRevision);
         Assert.Equal((6, 5, 5, 1, 0, 4, 0), (map.Counts.EntryPoints, map.Counts.Candidates, map.Counts.Selected, map.Counts.Skipped, map.Counts.BeyondCeiling,
             map.Counts.Origins, map.Counts.ClosuresCut));
+        Assert.Equal((4, 4), (map.Counts.Boundaries, map.Counts.BoundariesReached));
         Assert.Equal(5, map.Counts.ByBasis[CapabilityOriginBasis.Module]);
         Assert.Equal((5, 5, 11, 4, 6, 1), (map.Overlap.Population, map.Overlap.CoreAt, map.Overlap.Files, map.Overlap.Exclusive, map.Overlap.Shared, map.Overlap.Core));
         Assert.Equal(["web/src/shared/ui/Button.tsx"], map.Overlap.CoreSample);
@@ -54,17 +55,20 @@ public partial class CapabilitiesClientTests
         Assert.Equal((EntryPointKinds.Page, "web/src/app/routes.tsx", Reports), (reports.EntryPoint.Kind, reports.EntryPoint.File, reports.EntryPoint.Module));
         Assert.Equal(new CapabilityClosure(8, 3, 2, 5, 1, new ClosureStrengths(8, 0, 0), new CapabilityCut(0, CapabilityLimits.MaxFiles)), reports.Closure);
         Assert.Equal(new CapabilityTestCounts(3, 1, 1, 1), reports.Tests);
+        Assert.Equal(new CapabilityBoundaries(3, 1, 2, 0, 1), reports.Boundaries);
+        Assert.Equal(new CapabilityBoundaries(0, 0, 0, 0, 0), map.Items.Single(item => item.EntryPoint.Path == "/pedidos/:id").Boundaries);
         Assert.Equal(0, reports.SharedOrigin);
         Assert.Null(reports.Detail);
     }
 
     [Fact]
-    public async Task Toda_capacidade_e_candidata_e_a_borda_nao_lida_vem_dita()
+    public async Task Toda_capacidade_e_candidata_e_o_que_o_leitor_de_bordas_nao_le_vem_dito()
     {
         var map = await Ask(Engine(Fixture("valid", "lista")));
 
-        Assert.All(map!.Items, item => Assert.Equal((CapabilityStates.Candidate, false), (item.State, item.Boundaries.Read)));
-        Assert.Contains(map.BlindSpots, spot => spot.Kind == "boundaries_not_read");
+        Assert.All(map!.Items, item => Assert.Equal(CapabilityStates.Candidate, item.State));
+        Assert.Contains(map.BlindSpots, spot => spot.Kind == "boundaries_by_file");
+        Assert.Contains(map.BlindSpots, spot => spot.Kind == "boundary_readers_only");
         Assert.Contains(map.BlindSpots, spot => spot.Kind == "file_closure");
     }
 
@@ -108,6 +112,49 @@ public partial class CapabilitiesClientTests
     }
 
     [Fact]
+    public async Task Le_no_detalhe_as_bordas_com_a_faixa_do_arquivo_que_as_escreve()
+    {
+        var map = await AskOne(Engine(Fixture("valid", "detalhe")), ReportsId(), CapabilityLimits.MaxFiles);
+
+        var detail = Assert.Single(map!.Items).Detail!;
+        Assert.Equal(
+            [("POST", "/relatorios/exportar", ClosureBands.Exclusive, 1), ("GET", "/pedidos", ClosureBands.Shared, 2), ("GET", null, ClosureBands.Shared, 3)],
+            detail.Boundaries.Select(call => (call.Method, call.Path, call.Band, call.Distance)));
+        var export = detail.Boundaries[0];
+        Assert.Equal(("fetch", "web/src/features/reports/ReportTable.tsx", 4, 1, true, false), (export.Called, export.File, export.Line, export.Sites, export.Resolved, export.Partial));
+        Assert.Equal((null, null, null, 0), (export.Host, export.Base, export.Expression, export.Parameters));
+        Assert.Equal(new ReachEvidence("web/src/features/reports/ReportTable.tsx", 4, 4), export.Evidence.Single());
+        // Sem literal no endereço a chamada não some: sai sem caminho e com o que foi escrito.
+        Assert.Equal((false, "path"), (detail.Boundaries[2].Resolved, detail.Boundaries[2].Expression));
+        Assert.Equal((0, 200), (detail.BoundariesCut.Omitted, detail.BoundariesCut.Limit));
+    }
+
+    [Fact]
+    public async Task Borda_fora_do_contrato_recusa_a_resposta_toda()
+    {
+        static JsonObject First(JsonObject answer) => answer["capabilities"]![0]!["detail"]!["boundaries"]![0]!.AsObject();
+        var kind = Fixture("valid", "detalhe");
+        First(kind)["kind"] = "queue";
+        var band = Fixture("valid", "detalhe");
+        First(band)["band"] = "unique";
+        var both = Fixture("valid", "detalhe");
+        First(both)["expression"] = "endereco";
+        var neither = Fixture("valid", "detalhe");
+        First(neither)["path"] = null;
+        var line = Fixture("valid", "detalhe");
+        First(line)["line"] = 0;
+        var count = Fixture("valid", "lista");
+        count["capabilities"]![0]!["boundaries"]!.AsObject().Remove("unresolved");
+        var total = Fixture("valid", "lista");
+        total["counts"]!.AsObject().Remove("boundariesReached");
+        var cut = Fixture("valid", "detalhe");
+        cut["capabilities"]![0]!["detail"]!.AsObject().Remove("boundariesCut");
+
+        foreach (var answer in new[] { kind, band, both, neither, line, count, total, cut })
+            Assert.Null(await Ask(Engine(answer)));
+    }
+
+    [Fact]
     public async Task Lista_vazia_vem_sempre_com_os_pontos_cegos()
     {
         var map = await Ask(Engine(Fixture("valid", "sem-indice")));
@@ -117,14 +164,16 @@ public partial class CapabilitiesClientTests
         Assert.Null(map.GraphRevision);
         Assert.Equal((0, 0), (map.Counts.Candidates, map.Overlap.Files));
         Assert.Contains(map.BlindSpots, spot => spot.Kind == "not_indexed");
-        Assert.Contains(map.BlindSpots, spot => spot.Kind == "boundaries_not_read");
+        Assert.Contains(map.BlindSpots, spot => spot.Kind == "boundary_readers_only");
     }
 
     [Theory]
     [InlineData("sem-ponto-cego")]
     [InlineData("estado-aprovado")]
     [InlineData("faixa-fora-do-vocabulario")]
-    [InlineData("com-borda-lida")]
+    [InlineData("bordas-no-formato-antigo")]
+    [InlineData("borda-como-fato-extraido")]
+    [InlineData("borda-sem-caminho-dita-resolvida")]
     public async Task Resposta_que_o_contrato_recusa_nao_vira_lista(string name) =>
         Assert.Null(await Ask(Engine(Fixture("invalid", name))));
 

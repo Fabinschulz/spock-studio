@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 
 from knowledge.chunking import is_test_path, language_of
 from knowledge.code_metrics import FileMetrics
+from knowledge.external.records import FileCalls
 from knowledge.surface import FileSurface
 
 IMPORTS = "imports"
@@ -143,6 +144,8 @@ class Relations:
     # Os nós declarados e o que o leitor de superfície tirou do arquivo, de ``knowledge.extract.entry_points``. Fora da igualdade: as arestas já dizem o que foi declarado.
     nodes: list[DeclaredNode] = field(default_factory=list, compare=False)
     surface: FileSurface | None = field(default=None, compare=False)
+    # As chamadas externas que o leitor de bordas tirou do arquivo, de ``knowledge.extract.external_calls``. Fora da igualdade pelo mesmo motivo.
+    external: FileCalls | None = field(default=None, compare=False)
 
 
 def mark(relations: Relations, kind: str, target: str, start: int, end: int | None = None) -> None:

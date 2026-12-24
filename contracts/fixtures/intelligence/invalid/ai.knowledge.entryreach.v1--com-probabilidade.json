@@ -150,8 +150,11 @@
         }
       },
       "boundaries": {
-        "read": false,
-        "items": []
+        "total": 2,
+        "exclusive": 0,
+        "shared": 2,
+        "core": 0,
+        "unresolved": 1
       },
       "tests": {
         "total": 2,
@@ -209,8 +212,11 @@
         }
       },
       "boundaries": {
-        "read": false,
-        "items": []
+        "total": 2,
+        "exclusive": 0,
+        "shared": 2,
+        "core": 0,
+        "unresolved": 1
       },
       "tests": {
         "total": 2,
@@ -268,8 +274,11 @@
         }
       },
       "boundaries": {
-        "read": false,
-        "items": []
+        "total": 3,
+        "exclusive": 1,
+        "shared": 2,
+        "core": 0,
+        "unresolved": 1
       },
       "tests": {
         "total": 3,
@@ -298,18 +307,18 @@
       "where": null
     },
     {
-      "kind": "boundaries_not_read",
-      "detail": "As bordas de uma capacidade (chamadas a serviços externos, dados, filas) ainda não são extraídas: a lista vem vazia em toda capacidade, e lista vazia não quer dizer capacidade sem borda.",
+      "kind": "boundaries_by_file",
+      "detail": "As bordas de uma capacidade são as chamadas externas escritas nos arquivos do fecho: a chamada que um arquivo escreve e esta tela não usa conta junto, e a que está atrás de uma relação que o mapa não tem não aparece. Total zero não quer dizer capacidade sem borda.",
       "where": null
     },
     {
       "kind": "readers_only",
-      "detail": "Só são lidas as rotas de React Router (em objeto e em <Route>) e os endpoints de ASP.NET (Minimal API e controllers com atributo). O que outro framework declara não está na lista, e lista vazia não quer dizer projeto sem ponto de entrada.",
+      "detail": "Só são lidas as rotas de React Router (em objeto e em <Route>), os endpoints de ASP.NET (Minimal API e controllers com atributo), as rotas por arquivo do Next.js (app e pages) e as rotas do Flutter (rotas nomeadas, go_router, GetX e auto_route). O que outro framework declara não está na lista, e lista vazia não quer dizer projeto sem ponto de entrada.",
       "where": null
     },
     {
       "kind": "file_routes",
-      "detail": "Rota por arquivo (a pasta e o nome do arquivo são a rota, como em Next.js, Remix, Nuxt e SvelteKit) não é lida: nenhum leitor de hoje a deriva do caminho.",
+      "detail": "Rota por arquivo só é lida no Next.js, e só debaixo de uma pasta com next.config: a de Remix, Nuxt, SvelteKit e Expo Router não é lida. No Next.js ficam de fora o middleware (ou proxy), as Server Actions, os arquivos de metadados (sitemap, robots, imagens) e o que rewrites, redirects, basePath, pageExtensions e i18n do next.config mudam.",
       "where": null
     },
     {
@@ -320,6 +329,26 @@
     {
       "kind": "background_entries",
       "detail": "Job agendado, consumidor de fila, handler de evento e comando de terminal também são pontos de entrada e não são lidos.",
+      "where": null
+    },
+    {
+      "kind": "boundary_readers_only",
+      "detail": "Só são lidas as chamadas HTTP escritas em TypeScript e JavaScript (fetch, axios e instâncias dele, invólucro com método de nome de verbo), em Dart (dio, pacote http, anotações do Retrofit, invólucro com url nomeado ou com path literal) e em C# (HttpClient e HttpRequestMessage). Acesso a dados (DbSet, SQL), filas, arquivos, GraphQL, gRPC, WebSocket e chamada remota por nome de operação não são lidos, e lista vazia não quer dizer projeto sem borda.",
+      "where": null
+    },
+    {
+      "kind": "boundary_client_sign",
+      "detail": "Uma chamada só entra quando algo no arquivo diz que quem a recebe é um cliente HTTP (o nome, o tipo declarado, a criação ou o import). Ficam de fora a função de invólucro com nome próprio, o método de invólucro sem nome de verbo que recebe o endereço sem nome, o hook de dados (useSWR, React Query), o cliente gerado, o Refit, o RestSharp, o HttpClient de dart:io, e a chamada em arquivo de teste ou gerado.",
+      "where": null
+    },
+    {
+      "kind": "boundary_server_unknown",
+      "detail": "O caminho relativo não diz o servidor: o endereço base vem da configuração do cliente ou do ambiente, que não são lidos. Duas chamadas com o mesmo caminho podem ir a servidores diferentes.",
+      "where": null
+    },
+    {
+      "kind": "boundary_unresolved_paths",
+      "detail": "1 chamada(s) externa(s) têm o caminho recebido de fora, devolvido por função ou por constante que o índice não resolve: saem com a expressão escrita, sem caminho.",
       "where": null
     },
     {

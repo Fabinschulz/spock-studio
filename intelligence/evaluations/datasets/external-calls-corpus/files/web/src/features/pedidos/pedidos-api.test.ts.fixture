@@ -1,0 +1,5 @@
+import { api } from '@/shared/api/http';
+
+it('lista', async () => {
+  await api.get('/pedidos/de-teste');
+});

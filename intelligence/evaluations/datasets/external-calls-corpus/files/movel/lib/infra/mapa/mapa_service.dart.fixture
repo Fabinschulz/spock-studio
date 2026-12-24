@@ -1,0 +1,18 @@
+import 'package:http/http.dart' as http;
+
+import '../rotas.dart';
+
+class MapaService {
+  final http.Client client = http.Client();
+
+  Future<http.Response> rota(String pontos) => http.get(
+    Uri.parse('https://rotas.exemplo.test/route/v1/driving/$pontos?overview=full'),
+  );
+
+  Future<http.Response> mapa() => client.get(Uri.parse(Rotas.mapa));
+
+  Future<http.Response> clima(String cidade) =>
+      http.get(Uri.https('clima.exemplo.test', '/v2/agora', {'cidade': cidade}));
+
+  Future<http.Response> envio(Uri destino) => http.post(destino);
+}

@@ -1,0 +1,13 @@
+part of 'estoque_api.dart';
+
+class _EstoqueApi implements EstoqueApi {
+  _EstoqueApi(this._dio);
+
+  final Dio _dio;
+
+  @override
+  Future<List<Item>> listar() async {
+    final resultado = await _dio.get('/estoque');
+    return resultado.data;
+  }
+}

@@ -1,0 +1,17 @@
+import 'package:dio/dio.dart';
+
+class Api {
+  final Dio _dio = Dio();
+  final String _base;
+
+  Api(this._base);
+
+  Future<Response> get({required String url, Map<String, String>? params}) =>
+      _dio.get('$_base$url', queryParameters: params);
+
+  Future<Response> post({required String url, Object? data}) => _dio.post('$_base$url', data: data);
+
+  Future<Response> remove({required String url}) => _dio.delete('$_base$url');
+
+  Future<Response> renovar() => _dio.post('$_base/sessao/renovar');
+}

@@ -55,7 +55,7 @@ from knowledge.surface.records import (
     SurfaceMap,
     Written,
 )
-from knowledge.surface.source import CSHARP, DART, JS, Source, normalize
+from knowledge.surface.source import CSHARP, DART, JS, normalize, shared_source
 
 __all__ = [
     "ASPNET_CONTROLLER", "ASPNET_MINIMAL", "AUTO_ROUTE", "BY_FILE", "CONSTANT", "ENDPOINT", "FLUTTER_NAVIGATOR", "GETX", "GO_ROUTER", "LAYOUT", "LITERAL",
@@ -105,7 +105,7 @@ def read(path: str, text: str) -> FileSurface | None:
         handler = nextjs.is_route_handler(path)
         if not (routes or handler or "const" in text):
             return found
-        source = Source(path, text, flavor)
+        source = shared_source(path, text, flavor)
         found.constants = constants.javascript(source)
         if routes:
             react_router.declare(source, found.declarations)
@@ -114,13 +114,13 @@ def read(path: str, text: str) -> FileSurface | None:
     elif flavor == DART:
         routes = flutter.SIGNS.search(text) is not None
         if routes or constants.DART_SIGN.search(text):
-            source = Source(path, text, flavor)
+            source = shared_source(path, text, flavor)
             found.constants = constants.dart(source)
             if routes:
                 flutter.declare(source, found.declarations)
                 found.screens = flutter.screens(source)
     elif ".Map" in text or "Controller" in text:
-        aspnet.declare(Source(path, text, flavor), found.declarations)
+        aspnet.declare(shared_source(path, text, flavor), found.declarations)
     return found
 
 

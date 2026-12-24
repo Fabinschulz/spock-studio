@@ -1,0 +1,10 @@
+import useSWR from 'swr';
+import { useQuery } from '@tanstack/react-query';
+
+import { listar } from '../pedidos/pedidos-api';
+
+export function Indicadores() {
+  const { data } = useSWR('/indicadores', buscar);
+  const pedidos = useQuery({ queryKey: ['/pedidos'], queryFn: () => listar() });
+  return <Painel dados={data} pedidos={pedidos.data} />;
+}

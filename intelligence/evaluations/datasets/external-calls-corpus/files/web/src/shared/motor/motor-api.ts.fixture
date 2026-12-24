@@ -1,0 +1,10 @@
+import type { MotorClient } from "./cliente";
+
+// O motor local atende por nome de operação: o primeiro argumento é o nome, não um caminho.
+export function criarMotorApi(client: MotorClient) {
+  return {
+    listar: () => client.request("pedido.listar", {}),
+    cancelar: (id: string) => client.request("pedido.cancelar", { id }),
+    saude: () => client.request("/motor/saude"),
+  };
+}

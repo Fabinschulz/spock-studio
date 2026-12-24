@@ -50,8 +50,11 @@
         }
       },
       "boundaries": {
-        "read": false,
-        "items": []
+        "total": 3,
+        "exclusive": 1,
+        "shared": 2,
+        "core": 0,
+        "unresolved": 1
       },
       "tests": {
         "total": 3,
@@ -200,6 +203,90 @@
         "testsCut": {
           "omitted": 0,
           "limit": 200
+        },
+        "boundaries": [
+          {
+            "id": "external_api:web/src/features/reports/ReportTable.tsx#xa:POST /relatorios/exportar",
+            "kind": "http",
+            "method": "POST",
+            "called": "fetch",
+            "host": null,
+            "path": "/relatorios/exportar",
+            "resolved": true,
+            "partial": false,
+            "base": null,
+            "parameters": 0,
+            "expression": null,
+            "file": "web/src/features/reports/ReportTable.tsx",
+            "line": 4,
+            "sites": 1,
+            "confidence": "inferred",
+            "evidence": [
+              {
+                "file": "web/src/features/reports/ReportTable.tsx",
+                "startLine": 4,
+                "endLine": 4
+              }
+            ],
+            "band": "exclusive",
+            "distance": 1
+          },
+          {
+            "id": "external_api:web/src/features/orders/OrderList.tsx#xa:GET /pedidos",
+            "kind": "http",
+            "method": "GET",
+            "called": "get",
+            "host": null,
+            "path": "/pedidos",
+            "resolved": true,
+            "partial": false,
+            "base": null,
+            "parameters": 0,
+            "expression": null,
+            "file": "web/src/features/orders/OrderList.tsx",
+            "line": 4,
+            "sites": 1,
+            "confidence": "inferred",
+            "evidence": [
+              {
+                "file": "web/src/features/orders/OrderList.tsx",
+                "startLine": 4,
+                "endLine": 4
+              }
+            ],
+            "band": "shared",
+            "distance": 2
+          },
+          {
+            "id": "external_api:web/src/shared/api/client.ts#xa:GET {path}",
+            "kind": "http",
+            "method": "GET",
+            "called": "fetch",
+            "host": null,
+            "path": null,
+            "resolved": false,
+            "partial": false,
+            "base": null,
+            "parameters": 0,
+            "expression": "path",
+            "file": "web/src/shared/api/client.ts",
+            "line": 2,
+            "sites": 1,
+            "confidence": "inferred",
+            "evidence": [
+              {
+                "file": "web/src/shared/api/client.ts",
+                "startLine": 2,
+                "endLine": 2
+              }
+            ],
+            "band": "shared",
+            "distance": 3
+          }
+        ],
+        "boundariesCut": {
+          "omitted": 0,
+          "limit": 200
         }
       }
     }
@@ -214,7 +301,9 @@
     "byBasis": {
       "module": 5
     },
-    "closuresCut": 0
+    "closuresCut": 0,
+    "boundaries": 4,
+    "boundariesReached": 4
   },
   "overlap": {
     "population": 5,
@@ -238,8 +327,8 @@
       "where": null
     },
     {
-      "kind": "boundaries_not_read",
-      "detail": "As bordas de uma capacidade (chamadas a serviços externos, dados, filas) ainda não são extraídas: a lista vem vazia em toda capacidade, e lista vazia não quer dizer capacidade sem borda.",
+      "kind": "boundaries_by_file",
+      "detail": "As bordas de uma capacidade são as chamadas externas escritas nos arquivos do fecho: a chamada que um arquivo escreve e esta tela não usa conta junto, e a que está atrás de uma relação que o mapa não tem não aparece. Total zero não quer dizer capacidade sem borda.",
       "where": null
     },
     {
@@ -260,6 +349,26 @@
     {
       "kind": "background_entries",
       "detail": "Job agendado, consumidor de fila, handler de evento e comando de terminal também são pontos de entrada e não são lidos.",
+      "where": null
+    },
+    {
+      "kind": "boundary_readers_only",
+      "detail": "Só são lidas as chamadas HTTP escritas em TypeScript e JavaScript (fetch, axios e instâncias dele, invólucro com método de nome de verbo), em Dart (dio, pacote http, anotações do Retrofit, invólucro com url nomeado ou com path literal) e em C# (HttpClient e HttpRequestMessage). Acesso a dados (DbSet, SQL), filas, arquivos, GraphQL, gRPC, WebSocket e chamada remota por nome de operação não são lidos, e lista vazia não quer dizer projeto sem borda.",
+      "where": null
+    },
+    {
+      "kind": "boundary_client_sign",
+      "detail": "Uma chamada só entra quando algo no arquivo diz que quem a recebe é um cliente HTTP (o nome, o tipo declarado, a criação ou o import). Ficam de fora a função de invólucro com nome próprio, o método de invólucro sem nome de verbo que recebe o endereço sem nome, o hook de dados (useSWR, React Query), o cliente gerado, o Refit, o RestSharp, o HttpClient de dart:io, e a chamada em arquivo de teste ou gerado.",
+      "where": null
+    },
+    {
+      "kind": "boundary_server_unknown",
+      "detail": "O caminho relativo não diz o servidor: o endereço base vem da configuração do cliente ou do ambiente, que não são lidos. Duas chamadas com o mesmo caminho podem ir a servidores diferentes.",
+      "where": null
+    },
+    {
+      "kind": "boundary_unresolved_paths",
+      "detail": "1 chamada(s) externa(s) têm o caminho recebido de fora, devolvido por função ou por constante que o índice não resolve: saem com a expressão escrita, sem caminho.",
       "where": null
     },
     {
@@ -313,6 +422,7 @@
     "Dois pontos de entrada com a mesma origem têm o mesmo fecho: nenhum arquivo dele é exclusivo de um dos dois, e sharedOrigin diz quantos dividem a origem.",
     "Os testes são os que dependem diretamente de um arquivo do fecho por relação que o índice afirma; teste que só exercita a tela pela interface não aparece.",
     "As regras de negócio do Registro não vêm daqui: quem as junta à capacidade é o motor.",
-    "stale confere a declaração do ponto de entrada e, no detalhe, o trecho de cada relação listada; o resto do fecho não é conferido com o disco."
+    "A borda tem a faixa do arquivo que a escreve: uma chamada num arquivo do núcleo comum aparece em quase toda capacidade e não distingue nenhuma.",
+    "stale confere a declaração do ponto de entrada e, no detalhe, o trecho de cada relação e de cada borda listada; o resto do fecho não é conferido com o disco."
   ]
 }

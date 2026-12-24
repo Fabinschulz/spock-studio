@@ -1,0 +1,6 @@
+import { api } from '@/shared/api/http';
+import { RECURSO } from '../clientes/clientes-api';
+
+export async function clientesDoRelatorio() {
+  return api.get(RECURSO);
+}

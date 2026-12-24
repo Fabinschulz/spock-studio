@@ -1,0 +1,15 @@
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
+export function Rodape() {
+  const router = useRouter();
+  return (
+    <footer>
+      <a href="https://docs.exemplo.test/ajuda">Ajuda</a>
+      <img src="https://cdn.exemplo.test/logo.png" alt="" />
+      <Link href="/clientes">Clientes</Link>
+      <button onClick={() => router.push('/pedidos')}>Pedidos</button>
+      <button onClick={() => window.open('https://status.exemplo.test')}>Status</button>
+    </footer>
+  );
+}

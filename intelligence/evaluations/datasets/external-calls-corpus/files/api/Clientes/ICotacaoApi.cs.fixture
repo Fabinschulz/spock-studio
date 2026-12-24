@@ -1,0 +1,9 @@
+using Refit;
+
+namespace Loja.Api.Clientes;
+
+public interface ICotacaoApi
+{
+    [Get("/cotacoes/{moeda}")]
+    Task<Cotacao> Obter(string moeda);
+}

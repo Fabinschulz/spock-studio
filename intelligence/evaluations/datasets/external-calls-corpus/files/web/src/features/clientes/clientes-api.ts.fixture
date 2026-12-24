@@ -1,0 +1,7 @@
+import { api } from '@/shared/api/http';
+
+export const RECURSO = '/clientes';
+
+export async function listarClientes() {
+  return api.get(RECURSO);
+}

@@ -19,12 +19,13 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from knowledge import activity, graph, graph_rows, metrics_rows, modules, store, surface_rows
+from knowledge import activity, external_rows, graph, graph_rows, metrics_rows, modules, store, surface_rows
 from knowledge.analysis import cache, strength
 from knowledge.analysis.records import Commit, Edge, Evidence, FileFacts, ProjectGraph
 from knowledge.chunking import is_test_path
 from knowledge.code_metrics import FileMetrics
-from knowledge.extract import entry_points, fingerprint
+from knowledge.external import FileCalls
+from knowledge.extract import entry_points, external_calls, fingerprint
 from knowledge.index import ACTIVITY_PREFIX, TOUCHES, VIOLATES
 from knowledge.structure import MAPPED_LANGUAGES
 from knowledge.surface import FileSurface
@@ -168,22 +169,33 @@ class Slice:
         """O que cada arquivo declara de ponto de entrada e as constantes de texto dele, como a camada gravou (``knowledge.extract.entry_points``)."""
         return surface_rows.read_all(self._conn)
 
+    def externals(self) -> list[FileCalls]:
+        """As chamadas externas que cada arquivo escreve e as constantes de texto de C#, como a camada gravou (``knowledge.extract.external_calls``)."""
+        return external_rows.read_all(self._conn)
+
     def exposed(self, files: list[str]) -> dict[tuple[str, str], tuple[str, Evidence | None]]:
         """Por ``(arquivo, chave)``, a classe e o primeiro trecho de cada aresta ``exposes`` dos arquivos pedidos."""
+        return self._declared(files, entry_points.EXPOSES)
+
+    def called(self, files: list[str]) -> dict[tuple[str, str], tuple[str, Evidence | None]]:
+        """Como ``exposed``, para a aresta ``calls_external``."""
+        return self._declared(files, external_calls.CALLS_EXTERNAL)
+
+    def _declared(self, files: list[str], kind: str) -> dict[tuple[str, str], tuple[str, Evidence | None]]:
         found: dict[tuple[str, str], tuple[str, Evidence | None]] = {}
         ids: dict[str, str] = {}
         for start in range(0, len(files), _BATCH):
             batch = files[start : start + _BATCH]
             marks = ",".join("?" * len(batch))
             rows = self._conn.execute(
-                f"SELECT owner_file, target_key, confidence, id FROM graph_edges WHERE owner_file IN ({marks}) AND kind = ?", (*batch, entry_points.EXPOSES)
+                f"SELECT owner_file, target_key, confidence, id FROM graph_edges WHERE owner_file IN ({marks}) AND kind = ?", (*batch, kind)
             )
             for file, key, confidence, identifier in rows:
                 found[file, key] = (confidence, None)
                 ids[identifier] = file
         spans = self._spans(ids)
         for (file, key), (confidence, _) in list(found.items()):
-            found[file, key] = (confidence, spans.get(graph_rows.edge_id(entry_points.EXPOSES, graph_rows.file_id(file), key)))
+            found[file, key] = (confidence, spans.get(graph_rows.edge_id(kind, graph_rows.file_id(file), key)))
         return found
 
     def tested(self) -> dict[str, tuple[str, ...]]:

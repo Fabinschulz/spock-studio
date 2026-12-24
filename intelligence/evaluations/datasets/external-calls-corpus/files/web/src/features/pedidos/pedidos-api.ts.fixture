@@ -1,0 +1,68 @@
+import axios from 'axios';
+
+import { api } from '@/shared/api/http';
+import { ROTAS_API } from '@/shared/api/rotas';
+
+// api.get('/antigo/pedidos') saiu na versão 2.
+/* fetch('/legado/pedidos') também. */
+const ajuda = "use api.get('/exemplo') para testar";
+
+export async function listar(sinal?: AbortSignal) {
+  const resposta = await api.get<Pedido[]>('/pedidos', { signal: sinal });
+  return resposta.data;
+}
+
+export async function obter(id: string) {
+  return (await api.get<Pedido>(`/pedidos/${id}`)).data;
+}
+
+export async function criar(corpo: NovoPedido) {
+  return api.post('/pedidos', corpo);
+}
+
+export async function trocarItem(id: string, itemId: string, corpo: Item) {
+  return api.put<Item>(
+    `/pedidos/${id}/itens/${itemId}`,
+    corpo,
+  );
+}
+
+export async function cancelar(id: string) {
+  await api.delete(`/pedidos/${id}`);
+}
+
+export async function buscar(termo: string) {
+  return api.get(`/pedidos/busca?termo=${termo}&pagina=1`);
+}
+
+export async function resumo() {
+  return api.get(ROTAS_API.pedidos.resumo);
+}
+
+export async function exportar(formato: string) {
+  return api.get(montarCaminho(formato));
+}
+
+export async function anexo(id: string, nome: string) {
+  return api.get(`/pedidos/${id}/anexos/` + nome);
+}
+
+export async function mudarStatus(id: string, status: string) {
+  return axios({ method: 'patch', url: `/pedidos/${id}/status`, data: { status } });
+}
+
+export async function criarLote(dados: NovoPedido[]) {
+  return api.request({ url: '/pedidos/lote', method: 'POST', data: dados });
+}
+
+export async function urgentes() {
+  return requisitar<Pedido[]>('/pedidos/urgentes');
+}
+
+export async function atrasados() {
+  return request<Pedido[]>('/pedidos/atrasados', { method: 'GET' });
+}
+
+export function pagina(busca: URLSearchParams, cache: Map<string, Pedido[]>) {
+  return cache.get('/pedidos') ?? busca.get('pagina') ?? ajuda;
+}

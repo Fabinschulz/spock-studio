@@ -1,0 +1,9 @@
+import express from 'express';
+
+import { versao } from './versao';
+
+const servidor = express();
+const app = express();
+
+servidor.get('/saude', (pedido, resposta) => resposta.send('ok'));
+app.get('/versao', versao);

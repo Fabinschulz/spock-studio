@@ -1,0 +1,36 @@
+import '../api/api.dart';
+import '../rotas.dart';
+
+class PedidosRemote {
+  final Api _api;
+
+  PedidosRemote(this._api);
+
+  // _api.get(url: "/api/pedidos/antigo") saiu na versão 2.
+  Future<Response> listar(Map<String, String> filtro) => _api.get(url: "/api/pedidos/listar", params: filtro);
+
+  Future<Response> detalhe(String id) => _api.get(
+    url: "/api/pedidos/detalhe?idPedido=$id",
+  );
+
+  Future<Response> item(String id, int numero) => _api.get(url: "/api/pedidos/$id/itens/${numero}");
+
+  Future<Response> criar(Map<String, dynamic> corpo) => _api.post(url: "/api/pedidos", data: corpo);
+
+  Future<Response> apagar(String id) => _api.remove(url: "/api/pedidos/$id");
+
+  Future<Response> porTipo(bool interno) => _api.get(
+    url: interno ? "/api/pedidos/internos" : "/api/pedidos/externos",
+  );
+
+  Future<Response> resumo() => _api.get(url: "api/pedidos/resumo");
+
+  Future<Response> porEndereco(String endereco) => _api.get(url: endereco);
+
+  Future<Response> campanhas() => _api.get(url: Rotas.campanhas);
+
+  Future<Response> filtrado(String filtro) => _api.get(
+    url: "/api/pedidos/odata",
+    params: {"\$filter": "id eq $filtro"},
+  );
+}

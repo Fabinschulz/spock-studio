@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mariliz.dev/schemas/intelligence/ai.knowledge.capabilities.v1.schema.json",
   "title": "Inteligência → motor: as capacidades candidatas do projeto (graph.capabilities da resposta da busca)",
-  "description": "O que a operação capabilities de ai.knowledge.search.v1 devolve em graph.capabilities: para cada ponto de entrada que renderiza ou responde algo, o fecho dele (o arquivo de origem e tudo de que ele depende, por arquivo), as bordas e os testes que tocam o fecho. Toda capacidade é derivada do índice e candidata: state é sempre candidate e nada aqui a aprova. As faixas exclusive, shared e core contam em quantos pontos de entrada um arquivo aparece. As bordas ainda não são extraídas: boundaries.read é falso e a lista vem vazia, o que não quer dizer capacidade sem borda. blindSpots nunca vem vazio. Nenhum campo é probabilidade, nota ou percentual de migração. Somente leitura.",
+  "description": "O que a operação capabilities de ai.knowledge.search.v1 devolve em graph.capabilities: para cada ponto de entrada que renderiza ou responde algo, o fecho dele (o arquivo de origem e tudo de que ele depende, por arquivo), as bordas e os testes que tocam o fecho. Toda capacidade é derivada do índice e candidata: state é sempre candidate e nada aqui a aprova. As faixas exclusive, shared e core contam em quantos pontos de entrada um arquivo aparece. As bordas são as chamadas HTTP externas escritas nos arquivos do fecho, com a faixa do arquivo que as escreve: boundaries traz as contagens e detail.boundaries a lista. Só entram as chamadas que o leitor de bordas lê, e total zero não quer dizer capacidade sem borda. blindSpots nunca vem vazio. Nenhum campo é probabilidade, nota ou percentual de migração. Somente leitura.",
   "type": "object",
   "required": ["schema", "graphRevision", "capabilities", "counts", "overlap", "cut", "blindSpots", "stale", "limitations"],
   "properties": {
@@ -19,9 +19,9 @@
       "items": { "$ref": "#/$defs/capability" }
     },
     "counts": {
-      "description": "Contagens do levantamento inteiro. entryPoints é o que o índice declara; candidates é quantos viraram capacidade; skipped é quantos não viram por tipo (redirecionamento); beyondCeiling é quantos ficaram além do teto do levantamento; selected é quantos o pedido escolheu antes do corte; origins é quantos arquivos de origem distintos há.",
+      "description": "Contagens do levantamento inteiro. entryPoints é o que o índice declara; candidates é quantos viraram capacidade; skipped é quantos não viram por tipo (redirecionamento); beyondCeiling é quantos ficaram além do teto do levantamento; selected é quantos o pedido escolheu antes do corte; origins é quantos arquivos de origem distintos há; boundaries é quantas chamadas externas o índice lê no projeto e boundariesReached quantas estão em arquivo de algum fecho.",
       "type": "object",
-      "required": ["entryPoints", "candidates", "selected", "skipped", "beyondCeiling", "origins", "byBasis", "closuresCut"],
+      "required": ["entryPoints", "candidates", "selected", "skipped", "beyondCeiling", "origins", "byBasis", "closuresCut", "boundaries", "boundariesReached"],
       "properties": {
         "entryPoints": { "type": "integer", "minimum": 0 },
         "candidates": { "type": "integer", "minimum": 0 },
@@ -34,7 +34,9 @@
           "propertyNames": { "enum": ["module", "declaring-file"] },
           "additionalProperties": { "type": "integer", "minimum": 1 }
         },
-        "closuresCut": { "type": "integer", "minimum": 0 }
+        "closuresCut": { "type": "integer", "minimum": 0 },
+        "boundaries": { "type": "integer", "minimum": 0 },
+        "boundariesReached": { "type": "integer", "minimum": 0 }
       },
       "additionalProperties": false
     },
@@ -62,7 +64,7 @@
       "items": { "$ref": "#/$defs/blindSpot" }
     },
     "stale": {
-      "description": "checked diz se a pasta do projeto veio e o disco foi conferido; files são os arquivos cuja declaração (ou, no detalhe, cuja relação listada) mudou depois da indexação.",
+      "description": "checked diz se a pasta do projeto veio e o disco foi conferido; files são os arquivos cuja declaração (ou, no detalhe, cuja relação ou borda listada) mudou depois da indexação.",
       "type": "object",
       "required": ["checked", "files"],
       "properties": {
@@ -171,6 +173,42 @@
       },
       "additionalProperties": false
     },
+    "boundary": {
+      "description": "Uma chamada HTTP externa escrita num arquivo do fecho. method é o verbo, nulo quando o método chamado não tem nome de verbo (called traz o nome escrito). path é o caminho sem a query, com o que é de execução entre chaves; host só vem na URL absoluta. Sem literal começando o caminho, resolved é falso e expression traz o que foi escrito. partial diz que o caminho continua um prefixo de execução (base). sites é quantas vezes o arquivo escreve a mesma chamada. band é a faixa do arquivo que a escreve e distance o salto dele desde a origem. A classe é sempre inferred: que o receptor é um cliente HTTP é dedução do leitor.",
+      "type": "object",
+      "required": ["id", "kind", "method", "called", "host", "path", "resolved", "partial", "base", "parameters", "expression", "file", "line", "sites", "confidence", "evidence", "band", "distance"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^external_api:.+#xa:.+$", "maxLength": 1000 },
+        "kind": { "const": "http" },
+        "method": { "type": ["string", "null"], "pattern": "^[A-Z]{1,16}$" },
+        "called": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "host": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 },
+        "path": { "type": ["string", "null"], "maxLength": 2000 },
+        "resolved": { "type": "boolean" },
+        "partial": { "type": "boolean" },
+        "base": { "type": ["string", "null"], "maxLength": 500 },
+        "parameters": { "type": "integer", "minimum": 0 },
+        "expression": { "type": ["string", "null"], "maxLength": 2000 },
+        "file": { "$ref": "#/$defs/file" },
+        "line": { "type": "integer", "minimum": 1 },
+        "sites": { "type": "integer", "minimum": 1 },
+        "confidence": { "const": "inferred" },
+        "evidence": { "type": "array", "maxItems": 1, "items": { "$ref": "#/$defs/span" } },
+        "band": { "$ref": "#/$defs/band" },
+        "distance": { "type": "integer", "minimum": 0, "maximum": 32 }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["resolved"], "properties": { "resolved": { "const": false } } },
+          "then": { "properties": { "path": { "type": "null" }, "expression": { "type": "string" } } }
+        },
+        {
+          "if": { "required": ["resolved"], "properties": { "resolved": { "const": true } } },
+          "then": { "properties": { "path": { "type": "string" }, "expression": { "type": "null" } } }
+        }
+      ],
+      "additionalProperties": false
+    },
     "capability": {
       "type": "object",
       "required": ["id", "state", "entryPoint", "origin", "sharedOrigin", "closure", "boundaries", "tests", "detail"],
@@ -214,12 +252,15 @@
           "additionalProperties": false
         },
         "boundaries": {
-          "description": "As bordas da capacidade (chamadas externas). Nesta versão nenhuma é extraída: read é falso e items vem vazio, o que não quer dizer capacidade sem borda.",
+          "description": "Quantas chamadas externas os arquivos do fecho escrevem, no total e pela faixa do arquivo que as escreve; unresolved são as que saem sem caminho. Só conta o que o leitor de bordas lê: total zero não quer dizer capacidade sem borda.",
           "type": "object",
-          "required": ["read", "items"],
+          "required": ["total", "exclusive", "shared", "core", "unresolved"],
           "properties": {
-            "read": { "const": false },
-            "items": { "type": "array", "maxItems": 0 }
+            "total": { "type": "integer", "minimum": 0 },
+            "exclusive": { "type": "integer", "minimum": 0 },
+            "shared": { "type": "integer", "minimum": 0 },
+            "core": { "type": "integer", "minimum": 0 },
+            "unresolved": { "type": "integer", "minimum": 0 }
           },
           "additionalProperties": false
         },
@@ -236,17 +277,19 @@
           "additionalProperties": false
         },
         "detail": {
-          "description": "Nulo na lista. Com capabilities.entryPoint: os arquivos do fecho na ordem da travessia (a origem primeiro) e os testes, cada lista com o seu corte.",
+          "description": "Nulo na lista. Com capabilities.entryPoint: os arquivos do fecho na ordem da travessia (a origem primeiro), os testes e as bordas (as dos arquivos próprios primeiro), cada lista com o seu corte.",
           "oneOf": [
             { "type": "null" },
             {
               "type": "object",
-              "required": ["members", "membersCut", "tests", "testsCut"],
+              "required": ["members", "membersCut", "tests", "testsCut", "boundaries", "boundariesCut"],
               "properties": {
                 "members": { "type": "array", "minItems": 1, "maxItems": 2000, "items": { "$ref": "#/$defs/member" } },
                 "membersCut": { "$ref": "#/$defs/cut" },
                 "tests": { "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/test" } },
-                "testsCut": { "$ref": "#/$defs/cut" }
+                "testsCut": { "$ref": "#/$defs/cut" },
+                "boundaries": { "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/boundary" } },
+                "boundariesCut": { "$ref": "#/$defs/cut" }
               },
               "additionalProperties": false
             }

@@ -1,0 +1,18 @@
+import 'package:dio/dio.dart';
+import 'package:retrofit/retrofit.dart';
+
+part 'estoque_api.g.dart';
+
+@RestApi()
+abstract class EstoqueApi {
+  factory EstoqueApi(Dio dio) = _EstoqueApi;
+
+  @GET('/estoque')
+  Future<List<Item>> listar();
+
+  @GET('/estoque/{id}')
+  Future<Item> obter(@Path('id') String id);
+
+  @POST('/estoque/{id}/baixas')
+  Future<void> baixar(@Path('id') String id, @Body() Baixa baixa);
+}

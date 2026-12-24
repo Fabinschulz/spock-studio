@@ -1,0 +1,6 @@
+export const ROTAS_API = {
+  pedidos: { resumo: '/pedidos/resumo' },
+  sessao: '/sessao',
+} as const;
+
+export const ORIGEM_MAPAS = 'https://mapas.exemplo.test';

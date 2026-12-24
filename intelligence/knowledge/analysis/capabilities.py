@@ -11,8 +11,9 @@ Redirecionamento não vira capacidade: ele não renderiza nada.
 (só este), ``core`` (nove em cada dez, ou mais: o que quase toda tela puxa) e ``shared`` (o resto). São contagens, nunca nota nem percentual: quanto do
 fecho é próprio de uma tela é o que decide se o fecho por arquivo serve para casar capacidades (a medida é de ``evaluations.closures``).
 
-**As bordas** (chamadas externas) ainda não são extraídas: ``boundaries.read`` é falso em toda capacidade e o ponto cego ``boundaries_not_read`` vem
-sempre. Lista vazia de bordas não quer dizer capacidade sem borda.
+**As bordas** de uma capacidade são as chamadas HTTP externas escritas nos arquivos do fecho (``knowledge.analysis.external_calls``), cada uma com a
+faixa do arquivo que a escreve. O fecho é por arquivo, então a chamada que o arquivo escreve e esta tela não usa conta junto. Total zero não quer dizer
+capacidade sem borda: o que o leitor de bordas não lê vem em ``blindSpots``, sempre.
 
 O levantamento do projeto inteiro (os fechos, as faixas e os testes) sai de ``Slice.results`` quando o índice já o guardou para a revisão do grafo; a
 lista, o detalhe de uma capacidade, ``stale`` e os pontos cegos que nascem do disco são refeitos a cada pergunta a partir dele.
@@ -25,7 +26,7 @@ from collections.abc import Iterable, Sequence
 
 from contracts.messages import CapabilitiesOptions
 from knowledge import surface
-from knowledge.analysis import blind_spots, closure, entry_points, freshness, strength
+from knowledge.analysis import blind_spots, closure, entry_points, external_calls, freshness, strength
 from knowledge.analysis import slice as graph_slice
 from knowledge.analysis.records import Edge
 
@@ -42,13 +43,15 @@ BANDS = (EXCLUSIVE, SHARED, CORE)
 # O núcleo comum: o arquivo está no fecho de nove em cada dez pontos de entrada, arredondado para cima.
 CORE_PER_TEN = 9
 
-# Quantos pontos de entrada viram capacidade, quantos testes o detalhe lista e quantos arquivos do núcleo a resposta mostra pelo nome.
+# Quantos pontos de entrada viram capacidade, quantos testes e quantas bordas o detalhe lista e quantos arquivos do núcleo a resposta mostra pelo nome.
 MAX_POPULATION = 2000
 MAX_TESTS = 200
+MAX_BOUNDARIES = 200
 MAX_CORE_SAMPLE = 20
 
 FILE_CLOSURE = "file_closure"
-BOUNDARIES_NOT_READ = "boundaries_not_read"
+BOUNDARIES_BY_FILE = "boundaries_by_file"
+BOUNDARIES_UNREACHED = "boundaries_unreached"
 REDIRECTS_SKIPPED = "redirects_skipped"
 DECLARING_FILE_ORIGIN = "declaring_file_origin"
 SHARED_ORIGIN = "shared_origin"
@@ -60,8 +63,8 @@ ENTRY_POINT_NOT_FOUND = "entry_point_not_found"
 _FIXED = (
     (FILE_CLOSURE, "O fecho é por arquivo: importar um arquivo traz tudo o que ele importa, inclusive o que a tela não usa (um arquivo que só reexporta outros leva "
                    "todos juntos). Não existe relação de chamada no mapa, então o fecho pode ser maior do que o que de fato executa."),
-    (BOUNDARIES_NOT_READ, "As bordas de uma capacidade (chamadas a serviços externos, dados, filas) ainda não são extraídas: a lista vem vazia em toda capacidade, "
-                          "e lista vazia não quer dizer capacidade sem borda."),
+    (BOUNDARIES_BY_FILE, "As bordas de uma capacidade são as chamadas externas escritas nos arquivos do fecho: a chamada que um arquivo escreve e esta tela não usa "
+                         "conta junto, e a que está atrás de uma relação que o mapa não tem não aparece. Total zero não quer dizer capacidade sem borda."),
 )
 _NOT_INDEXED = "O projeto ainda não foi indexado: nada foi lido."
 
@@ -71,13 +74,15 @@ LIMITATIONS = (
     "Dois pontos de entrada com a mesma origem têm o mesmo fecho: nenhum arquivo dele é exclusivo de um dos dois, e sharedOrigin diz quantos dividem a origem.",
     "Os testes são os que dependem diretamente de um arquivo do fecho por relação que o índice afirma; teste que só exercita a tela pela interface não aparece.",
     "As regras de negócio do Registro não vêm daqui: quem as junta à capacidade é o motor.",
-    "stale confere a declaração do ponto de entrada e, no detalhe, o trecho de cada relação listada; o resto do fecho não é conferido com o disco.",
+    "A borda tem a faixa do arquivo que a escreve: uma chamada num arquivo do núcleo comum aparece em quase toda capacidade e não distingue nenhuma.",
+    "stale confere a declaração do ponto de entrada e, no detalhe, o trecho de cada relação e de cada borda listada; o resto do fecho não é conferido com o disco.",
 )
 
 _STRENGTH_CODES = {strength.PROBABLE: 1, strength.POSSIBLE: 2}
 _STRENGTH_NAMES = {code: name for name, code in _STRENGTH_CODES.items()}
 # O que muda o levantamento além do índice: se uma destas regras mudar, o resultado guardado com a regra antiga não volta.
-_QUESTION = {"maxFiles": closure.MAX_FILES, "maxDepth": closure.MAX_DEPTH, "relations": list(closure.RELATIONS), "corePerTen": CORE_PER_TEN, "population": MAX_POPULATION}
+# ``boundaries`` sobe quando o que o levantamento guarda das bordas muda de forma.
+_QUESTION = {"maxFiles": closure.MAX_FILES, "maxDepth": closure.MAX_DEPTH, "relations": list(closure.RELATIONS), "corePerTen": CORE_PER_TEN, "population": MAX_POPULATION, "boundaries": 1}
 
 
 def capabilities(index_root: str, project_id: str, paths: tuple[str, ...] = (), options: CapabilitiesOptions | None = None, root: str = "") -> dict:
@@ -89,7 +94,7 @@ def capabilities(index_root: str, project_id: str, paths: tuple[str, ...] = (), 
     asked = options or CapabilitiesOptions()
     with graph_slice.open_slice(index_root, project_id) as found:
         if found is None:
-            spots = [blind_spots.BlindSpot(blind_spots.NOT_INDEXED, _NOT_INDEXED), *_fixed(), *blind_spots.from_disk((), False)]
+            spots = [blind_spots.BlindSpot(blind_spots.NOT_INDEXED, _NOT_INDEXED), *_fixed(), *external_calls.fixed(), *blind_spots.from_disk((), False)]
             return _shape(None, [], _counts(0, [], 0, []), _overlap([], [], 0), {"omitted": 0, "limit": asked.limit}, [_spot(spot) for spot in spots], (), False)
         survey = surveyed(found)
         if asked.entry_point:
@@ -106,7 +111,7 @@ def _survey(found: graph_slice.Slice) -> dict:
     """
     O levantamento do projeto inteiro, em JSON compacto: é o que o cache guarda. Os arquivos ficam numa tabela (``files``) e cada fecho os cita pela posição,
     na ordem da travessia, com o arquivo anterior de cada um (``via``) e a força só de quem não é ``strong`` (``weak``). Pontos de entrada com a mesma origem
-    dividem um fecho só.
+    dividem um fecho só. As bordas ficam só as dos arquivos que algum fecho alcança, cada uma com a posição do arquivo que a escreve.
     """
     known = entry_points.declared(found)
     entries, spans = entry_points.described(found, known.listed)
@@ -138,7 +143,13 @@ def _survey(found: graph_slice.Slice) -> dict:
         ambiguous=len({member.file for found_closure in walked.values() for member in found_closure.members if member.strength == strength.POSSIBLE}),
         outbound=True,
     )
-    spots = [*_fixed(), *known.spots, *blind_spots.from_graph(observed), *_observed(len(entries) - len(candidates), len(candidates) - len(population), origins, walked)]
+    called = external_calls.declared(found)
+    calls, call_spans = external_calls.described(found, called.listed)
+    reached_calls = [[position[call["file"]], call] for call in calls if call["file"] in position]
+    spots = [
+        *_fixed(), *known.spots, *called.spots, *blind_spots.from_graph(observed),
+        *_observed(len(entries) - len(candidates), len(candidates) - len(population), origins, walked), *_unreached(len(calls) - len(reached_calls)),
+    ]
     return {
         "graphRevision": found.revision,
         "files": files,
@@ -151,7 +162,16 @@ def _survey(found: graph_slice.Slice) -> dict:
         "candidates": len(candidates),
         "blindSpots": [_spot(spot) for spot in spots],
         "spans": spans,
+        "boundaries": reached_calls,
+        "boundariesDeclared": len(calls),
+        "boundarySpans": [span for span in call_spans if span[0] in position],
     }
+
+
+def _unreached(count: int) -> list[blind_spots.BlindSpot]:
+    if not count:
+        return []
+    return [blind_spots.BlindSpot(BOUNDARIES_UNREACHED, f"{count} chamada(s) externa(s) estão em arquivo que o fecho de nenhum ponto de entrada alcança: não aparecem em capacidade nenhuma.")]
 
 
 def _origin(entry: dict, known: frozenset[str]) -> tuple[str, str]:
@@ -215,6 +235,8 @@ def _one(found: graph_slice.Slice, survey: dict, asked: CapabilitiesOptions, roo
         missing = {"kind": ENTRY_POINT_NOT_FOUND, "detail": "O índice não tem capacidade para este ponto de entrada: o id não existe nesta revisão, é de um redirecionamento ou ficou além do teto do levantamento.", "where": asked.entry_point[:500]}
         return _answer(survey, [], [], cut, [], [missing], root)
     detail, spans = _detail(found, survey, item, asked.max_files)
+    called = {boundary["file"] for boundary in detail["boundaries"]}
+    spans = [*spans, *(span for span in survey["boundarySpans"] if span[0] in called)]
     return _answer(survey, [item], [{**summary(survey, item), "detail": detail}], cut, [*declarations(survey, [item]), *spans], [], root)
 
 
@@ -232,7 +254,7 @@ def declarations(survey: dict, items: Sequence[dict]) -> list[list]:
 def _answer(survey: dict, wanted: Sequence[dict], listed: list[dict], cut: dict, spans: list[list], extra: list[dict], root: str) -> dict:
     stale = freshness.stale_files(root, merged(spans)) if root else ()
     spots = [*survey["blindSpots"], *extra, *(_spot(spot) for spot in blind_spots.from_disk(stale, bool(root)))]
-    counts = _counts(survey["declared"], survey["items"], survey["candidates"], survey["closures"], len(wanted))
+    counts = _counts(survey["declared"], survey["items"], survey["candidates"], survey["closures"], len(wanted), survey["boundariesDeclared"], len(survey["boundaries"]))
     return _shape(survey["graphRevision"], listed, counts, _overlap(survey["files"], survey["owners"], len(survey["items"])), cut, spots, stale, bool(root))
 
 
@@ -254,6 +276,8 @@ def summary(survey: dict, item: dict) -> dict:
     inside = set(members)
     touching = Counter(_firmest(survey, touched, inside) for touched in survey["touched"] if not inside.isdisjoint(touched))
     entry = item["entryPoint"]
+    called = [(at, call) for at, call in survey["boundaries"] if at in inside]
+    reached = Counter(band_of(survey["owners"][at], len(survey["items"])) for at, _ in called)
     return {
         "id": "capability:" + entry["id"],
         "state": CANDIDATE,
@@ -267,7 +291,7 @@ def summary(survey: dict, item: dict) -> dict:
             "byStrength": {name: strengths.get(name, 0) for name in strength.STRENGTHS},
             "cut": {"omitted": stored["omitted"], "limit": closure.MAX_FILES},
         },
-        "boundaries": {"read": False, "items": []},
+        "boundaries": {"total": len(called), **{band: reached.get(band, 0) for band in BANDS}, "unresolved": sum(1 for _, call in called if not call["resolved"])},
         "tests": {"total": sum(touching.values()), **{band: touching.get(band, 0) for band in BANDS}},
         "detail": None,
     }
@@ -305,7 +329,7 @@ def distances_of(stored: dict) -> list[int]:
 
 
 def _detail(found: graph_slice.Slice, survey: dict, item: dict, max_files: int) -> tuple[dict, list[list]]:
-    """Os arquivos do fecho de uma capacidade (até ``max_files``) e os testes que o tocam, com o que conferir no disco para as relações listadas."""
+    """Os arquivos do fecho de uma capacidade (até ``max_files``), os testes que o tocam e as bordas que os arquivos dele escrevem, com o que conferir no disco para as relações listadas."""
     stored = survey["closures"][item["closure"]]
     files, population = survey["files"], len(survey["items"])
     members = stored["members"]
@@ -333,16 +357,21 @@ def _detail(found: graph_slice.Slice, survey: dict, item: dict, max_files: int) 
         for test, touched in zip(survey["tests"], survey["touched"], strict=True) if not inside.isdisjoint(touched)
     ]
     tests.sort(key=lambda test: (BANDS.index(test["band"]), -test["touches"], test["file"]))
+    hop = dict(zip(members, distances, strict=True))
+    called = [{**call, "band": band_of(survey["owners"][at], population), "distance": hop[at]} for at, call in survey["boundaries"] if at in inside]
+    called.sort(key=lambda call: (BANDS.index(call["band"]), call["distance"], call["file"], call["line"], call["id"]))
     detail = {
         "members": listed,
         "membersCut": {"omitted": len(members) - len(listed), "limit": max_files},
         "tests": tests[:MAX_TESTS],
         "testsCut": {"omitted": max(len(tests) - MAX_TESTS, 0), "limit": MAX_TESTS},
+        "boundaries": called[:MAX_BOUNDARIES],
+        "boundariesCut": {"omitted": max(len(called) - MAX_BOUNDARIES, 0), "limit": MAX_BOUNDARIES},
     }
     return detail, freshness.spans_of_evidence(evidence.values())
 
 
-def _counts(declared: int, items: Sequence[dict], candidates: int, closures: Sequence[dict], selected: int = 0) -> dict:
+def _counts(declared: int, items: Sequence[dict], candidates: int, closures: Sequence[dict], selected: int = 0, boundaries: int = 0, reached: int = 0) -> dict:
     return {
         "entryPoints": declared,
         "candidates": len(items),
@@ -352,6 +381,8 @@ def _counts(declared: int, items: Sequence[dict], candidates: int, closures: Seq
         "origins": len(closures),
         "byBasis": dict(sorted(Counter(item["basis"] for item in items).items())),
         "closuresCut": sum(1 for stored in closures if stored["omitted"]),
+        "boundaries": boundaries,
+        "boundariesReached": reached,
     }
 
 

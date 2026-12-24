@@ -88,6 +88,23 @@ class Source:
         ).strip()
 
 
+_last: tuple[str, str, str, Source] | None = None
+
+
+def shared_source(path: str, text: str, flavor: str) -> Source:
+    """
+    O texto mascarado de um arquivo, guardando só o último. As camadas de extração leem o mesmo arquivo uma depois da outra (pontos de entrada e
+    bordas), e mascarar é o que custa: a segunda reaproveita o que a primeira montou. Vale pelo mesmo objeto de texto, nunca por texto igual.
+    """
+    global _last
+    held = _last
+    if held is not None and held[1] is text and held[0] == path and held[2] == flavor:
+        return held[3]
+    source = Source(path, text, flavor)
+    _last = (path, text, flavor, source)
+    return source
+
+
 def _literal(raw: str) -> tuple[str, bool]:
     """O valor da string escrita e se ele tem trecho montado em tempo de execução (``${}`` ou ``{}`` interpolado)."""
     if raw.startswith('"""'):

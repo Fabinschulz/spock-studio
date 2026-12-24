@@ -80,7 +80,7 @@ public class CapabilityKnowledgeServiceTests
 
         Assert.Empty(found!.Rules);
         Assert.Contains(found.BlindSpots, spot => spot.Kind == CapabilityKnowledgeService.ApprovedRulesOnly);
-        Assert.Contains(found.BlindSpots, spot => spot.Kind == "boundaries_not_read");
+        Assert.Contains(found.BlindSpots, spot => spot.Kind == "boundaries_by_file");
         Assert.Contains(found.BlindSpots, spot => spot.Kind == "file_closure");
         Assert.DoesNotContain(found.BlindSpots, spot => spot.Kind is CapabilityKnowledgeService.ClosureIncomplete or CapabilityKnowledgeService.RulesUnavailable);
         Assert.False(found.Stale.Checked);

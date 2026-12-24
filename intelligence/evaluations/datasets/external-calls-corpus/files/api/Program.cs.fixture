@@ -1,0 +1,6 @@
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+app.MapGet("/estoque", (EstoqueClient cliente, CancellationToken ct) => cliente.Listar(ct));
+
+app.Run();
