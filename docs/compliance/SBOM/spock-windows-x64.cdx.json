@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:5e425f53-f303-41f4-b334-c6cbea7cb83f",
+  "serialNumber": "urn:uuid:d4b99819-a3b1-47cf-9c13-bf7595868810",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-16T19:12:56Z",
+    "timestamp": "2026-12-24T14:08:44Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -31695,15 +31695,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-YamlDotNet-18.1.0",
+      "bom-ref": "nuget-YamlDotNet-18.1.2",
       "name": "YamlDotNet",
-      "version": "18.1.0",
-      "purl": "pkg:nuget/YamlDotNet@18.1.0",
+      "version": "18.1.2",
+      "purl": "pkg:nuget/YamlDotNet@18.1.2",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "e4afbd2858364dd4e5ed55eff3c4338bfd25a8ae8916834fde546e2263d819157b2bf4189250f24eb8f8f80f8a0248b526c422eaa298fa10f263b77a591aa3af"
+          "content": "b4808ec80d9d7c7c5f6b3d7361442ea2cf7cf2c31493f10c8e667e051f7b63423abdd8f049d02c22264ce5ebfc69bc5873ef126de8f59980984f6277b2327df3"
         }
       ],
       "licenses": [
@@ -31748,7 +31748,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/yamldotnet/18.1.0"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/yamldotnet/18.1.2"
         },
         {
           "name": "spock:usage",
@@ -34385,7 +34385,7 @@
         "nuget-Sentry-6.13.0",
         "nuget-System.Formats.Cbor-11.0.1",
         "nuget-System.Security.Cryptography.ProtectedData-10.0.15",
-        "nuget-YamlDotNet-18.1.0",
+        "nuget-YamlDotNet-18.1.2",
         "pypi-langgraph-1.2.19",
         "pypi-langgraph-checkpoint-sqlite-3.1.3"
       ]
@@ -37844,7 +37844,7 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-YamlDotNet-18.1.0",
+      "ref": "nuget-YamlDotNet-18.1.2",
       "dependsOn": []
     },
     {

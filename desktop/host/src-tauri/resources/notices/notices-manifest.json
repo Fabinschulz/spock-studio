@@ -649,7 +649,7 @@
     "nuget:System.Memory.Data@10.0.3",
     "nuget:System.Security.Cryptography.Pkcs@9.0.21",
     "nuget:System.Security.Cryptography.ProtectedData@10.0.15",
-    "nuget:YamlDotNet@18.1.0",
+    "nuget:YamlDotNet@18.1.2",
     "pypi:PyYAML@6.0.3",
     "pypi:aiosqlite@0.22.1",
     "pypi:annotated-types@0.8.0",
