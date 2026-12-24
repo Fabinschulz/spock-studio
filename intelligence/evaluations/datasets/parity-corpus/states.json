@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "about": "Gabarito dos estados de paridade (entrega 5.8), sobre os dois pares sintéticos do casamento ('manifest.json', que não muda). Para cada par, o estado esperado de cada capacidade do legado sem declaração nenhuma e num cenário com declarações e fatos. Escrito antes de existir classificador. Uma capacidade é nomeada pelo tipo e pela rota, como no gabarito do casamento. Em 'expected', cada capacidade traz o estado, a validação (nula onde o estado não afirma presença no destino) e a classe de evidência que sustenta o estado.",
+  "pairs": [
+    {
+      "name": "fechos-que-separam",
+      "scenarios": [
+        {
+          "name": "como-esta",
+          "note": "Sem declaração e sem fato: só o que o casamento dá. A tela que virou duas sai implementada com os dois pares e nada faltando; nome e rota iguais com contratos diferentes é o conflito de evidências.",
+          "declarations": [],
+          "expected": {
+            "page /entrar": ["implemented", "not_validated", "contract"],
+            "page /painel": ["implemented", "not_validated", "contract"],
+            "page /painel/ajuda": ["implemented", "not_validated", "contract"],
+            "page /painel/pedidos": ["implemented", "not_validated", "contract"],
+            "page /painel/clientes": ["implemented", "not_validated", "contract"],
+            "page /painel/entregas": ["implemented", "not_validated", "contract"],
+            "page /painel/rotas": ["implemented", "not_validated", "contract"],
+            "page /painel/fiscal": ["needs_human_validation", null, "contract"],
+            "page /painel/financeiro": ["needs_human_validation", null, "contract"],
+            "page /painel/produtos": ["needs_human_validation", null, "contract"],
+            "page /painel/cupons": ["needs_human_validation", null, "text"],
+            "page /painel/estoque": ["needs_human_validation", null, "structure"],
+            "page /relatorios": ["needs_human_validation", null, "contract"],
+            "page /painel/auditoria": ["not_implemented", null, "none"]
+          },
+          "contested": [],
+          "missing": {},
+          "declarationCounts": { "received": 0, "applied": 0, "idle": 0, "overridden": 0, "orphaned": 0 },
+          "implementedWithoutTruePair": []
+        },
+        {
+          "name": "com-declaracoes-e-fatos",
+          "note": "Cobre os nove estados. A recusa de uma das duas telas contradiz a evidência (era 'matched') e deixa chamadas sem cobertura; a confirmação de um candidato sustenta por declaração; uma declaração aponta uma capacidade que não existe (órfã) e outra recusa um par que o casador nunca propôs (ociosa). Os cenários observados, a dependência e a regra são fatos de fixture: nenhum tem leitor.",
+          "declarations": [
+            { "verdict": "refuse", "legacy": "page /painel/pedidos", "modern": "page /pedidos/[id]" },
+            { "verdict": "replaced", "legacy": "page /relatorios", "modern": null },
+            { "verdict": "not_applicable", "legacy": "page /painel/financeiro", "modern": null },
+            { "verdict": "refuse", "legacy": "page /painel/cupons", "modern": "page /cupons" },
+            { "verdict": "confirm", "legacy": "page /painel/estoque", "modern": "page /inventario" },
+            { "verdict": "confirm", "legacy": "page /painel/antiga", "modern": "page /painel" },
+            { "verdict": "refuse", "legacy": "page /painel/auditoria", "modern": "page /assinaturas" }
+          ],
+          "observations": [
+            { "legacy": "page /entrar", "modern": "page /entrar", "passed": 2, "failed": 0 },
+            { "legacy": "page /painel", "modern": "page /painel", "passed": 1, "failed": 1 }
+          ],
+          "dependencies": [{ "capability": "page /painel/auditoria", "kind": "service", "name": "trilha de auditoria", "confidence": "inferred" }],
+          "rules": [{ "capability": "page /painel/clientes", "rule": "kn-0000000000a1" }],
+          "expected": {
+            "page /entrar": ["implemented", "validated", "behavior"],
+            "page /painel": ["different_behavior", null, "behavior"],
+            "page /painel/ajuda": ["implemented", "not_validated", "contract"],
+            "page /painel/pedidos": ["partial", "not_validated", "contract"],
+            "page /painel/clientes": ["rule_not_identified", null, "rule"],
+            "page /painel/entregas": ["implemented", "not_validated", "contract"],
+            "page /painel/rotas": ["implemented", "not_validated", "contract"],
+            "page /painel/fiscal": ["needs_human_validation", null, "contract"],
+            "page /painel/financeiro": ["not_applicable", null, "declaration"],
+            "page /painel/produtos": ["needs_human_validation", null, "contract"],
+            "page /painel/cupons": ["not_implemented", null, "declaration"],
+            "page /painel/estoque": ["implemented", "not_validated", "declaration"],
+            "page /relatorios": ["replaced", "not_validated", "declaration"],
+            "page /painel/auditoria": ["dependency_not_migrated", null, "data"]
+          },
+          "contested": ["page /painel/pedidos"],
+          "missing": { "page /painel/pedidos": 2 },
+          "declarationCounts": { "received": 7, "applied": 5, "idle": 1, "overridden": 0, "orphaned": 1 },
+          "orphans": [{ "legacy": "page /painel/antiga", "modern": "page /painel", "missing": ["legacy"] }]
+        }
+      ]
+    },
+    {
+      "name": "nucleo-comum",
+      "scenarios": [
+        {
+          "name": "como-esta",
+          "note": "O retrato do par real: o casamento sai só pela rota. Das quatro implementadas, uma é falsa e conhecida (rota igual, contratos diferentes, nada que compare as chamadas); duas capacidades com par verdadeiro saem como não implementadas, porque o casador não as alcança.",
+          "declarations": [],
+          "expected": {
+            "page /entrar": ["implemented", "not_validated", "contract"],
+            "page /painel": ["implemented", "not_validated", "contract"],
+            "page /painel/ajuda": ["implemented", "not_validated", "contract"],
+            "page /relatorios": ["implemented", "not_validated", "contract"],
+            "page /painel/pedidos": ["needs_human_validation", null, "text"],
+            "page /painel/clientes": ["not_implemented", null, "none"],
+            "page /painel/estoque": ["not_implemented", null, "none"]
+          },
+          "contested": [],
+          "missing": {},
+          "declarationCounts": { "received": 0, "applied": 0, "idle": 0, "overridden": 0, "orphaned": 0 },
+          "implementedWithoutTruePair": ["page /relatorios"]
+        },
+        {
+          "name": "com-as-declaracoes-da-pessoa",
+          "note": "O que a pessoa declararia conhecendo a verdade: recusa a casada falsa, confirma os dois candidatos pelo nome e confirma os dois pares que o casador não propôs. Nada é validado: não há comportamento observado.",
+          "declarations": [
+            { "verdict": "refuse", "legacy": "page /relatorios", "modern": "page /relatorios" },
+            { "verdict": "confirm", "legacy": "page /painel/pedidos", "modern": "page /pedidos" },
+            { "verdict": "confirm", "legacy": "page /painel/pedidos", "modern": "page /pedidos/[id]" },
+            { "verdict": "confirm", "legacy": "page /painel/clientes", "modern": "page /compradores" },
+            { "verdict": "confirm", "legacy": "page /painel/estoque", "modern": "page /inventario" }
+          ],
+          "expected": {
+            "page /entrar": ["implemented", "not_validated", "contract"],
+            "page /painel": ["implemented", "not_validated", "contract"],
+            "page /painel/ajuda": ["implemented", "not_validated", "contract"],
+            "page /relatorios": ["not_implemented", null, "declaration"],
+            "page /painel/pedidos": ["implemented", "not_validated", "declaration"],
+            "page /painel/clientes": ["implemented", "not_validated", "declaration"],
+            "page /painel/estoque": ["implemented", "not_validated", "declaration"]
+          },
+          "contested": ["page /relatorios"],
+          "missing": {},
+          "declarationCounts": { "received": 5, "applied": 5, "idle": 0, "overridden": 0, "orphaned": 0 },
+          "orphans": []
+        }
+      ]
+    }
+  ]
+}

@@ -1120,6 +1120,86 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     legado recebe do servidor em tempo de execução (parte da configuração dos formulários); se a edição do próprio cadastro no legado e a troca de senha no moderno são a
     mesma função (contadas em (d)); o verbo das outras 19 chamadas sem verbo do legado; o fecho por chamada de verdade (a simulação é por arquivo); e nada foi observado
     em execução, só o código.
+- **Entrega 5.8, levantamento por estado e tabela de decisão fixados antes do classificador (2026-12-24).** Este item entra num commit anterior ao de qualquer código de
+  classificação e ao de qualquer rodada no par real: a tabela e o gabarito não mudam depois de medir. O que já era conhecido do par quando a tabela foi escrita, para ficar
+  dito: os números da 5.7 e do levantamento das chamadas (2 `matched` só pela rota, uma delas falsa pelo rótulo; 3 `candidate` pelo nome; 9 capacidades do legado sem par).
+  - **Levantamento: que evidência o projeto produz hoje para cada estado do documento 5, seção 6.**
+
+    | Estado | O que existe hoje | O que não existe |
+    |---|---|---|
+    | Implementado | correspondência `matched` da 5.7 (rota; chamadas sem rival) e a confirmação da pessoa, desta entrega | comportamento observado: sem ele a validação é sempre "não validado" (5.11, DD-PBI-16) |
+    | Implementado parcialmente | as chamadas do legado que nenhuma correspondência que sustenta o estado cobre (`calls_only_legacy`) | parte do fecho além de chamada HTTP; o conjunto vem do fecho por arquivo e a lista guardada é cortada em 10 |
+    | Não implementado | capacidade do legado sem correspondência nenhuma, ou com todas recusadas pela pessoa | nada |
+    | Implementado com comportamento diferente | nada | divergência observada (teste, dados escritos, tratamento de erro): não há leitor |
+    | Substituído por outra solução | declaração da pessoa, desta entrega | nada |
+    | Dependência não migrada | nada | comparação de pacotes, serviços, tabelas e filas entre os dois lados: as bordas leem só chamada HTTP, e os manifestos são lidos por projeto, não comparados |
+    | Regra de negócio não identificada | as regras `business-rule` aprovadas do Registro, que o motor junta ao fecho de **uma** capacidade por vez (`CapabilityKnowledgeService`) | regra candidata tirada do código (5.16, DD-PBI-15) e o vínculo entre uma regra do legado e o que a cumpre no destino; com o fecho por arquivo, regra ancorada no núcleo pertence a todas as capacidades |
+    | Necessita validação humana | correspondências `conflicting`, `grouped` e `candidate` da 5.7 | nada |
+    | Não aplicável ao destino | declaração da pessoa, desta entrega | nada |
+
+    Três insumos, então, não têm leitor: comportamento observado, dependência ausente no destino e regra sem correspondente. O classificador recebe os três, a regra de cada um
+    é testada com evidência em fixture, e a resposta diz em `blindSpots` quando um deles não foi lido. **Com dado de verdade, hoje, só seis resultados são alcançados:**
+    implementado (não validado), parcial, não implementado, necessita validação humana e os dois que saem de declaração (substituído e não aplicável).
+  - **"Implementado, não validado" é o estado "implementado" com o qualificador de validação "não validado" (item 2 do pedido).** Os estados continuam nove. A validação
+    é um eixo próprio, com dois valores (`validated`, `not_validated`), e existe nos três estados que afirmam que a responsabilidade está no destino (implementado, parcial
+    e substituído); nos outros seis é nula. "Implementado e validado" do documento 5 passa a ser o estado "implementado" com a validação "validado". Motivo: os nove estados
+    dizem **o que existe** no destino e a validação diz **como se sabe**; um décimo estado "implementado, não validado" deixaria "parcial" e "substituído" sem poder dizer
+    se foram observados, ou obrigaria a multiplicar estados. O próprio documento 5 já escrevia a forma composta ("implementado, parcialmente validado"). O valor
+    "parcialmente validado" não entra: nenhuma evidência diz o que **faltou** observar; o item traz a contagem dos cenários observados. A resposta nunca traz o estado sem
+    a validação ao lado, e a distribuição conta os dois juntos.
+  - **Declaração.** Quatro veredictos: `confirm` e `refuse` sobre uma correspondência (uma capacidade do legado e uma do moderno), `replaced` e `not_applicable` sobre
+    uma capacidade do legado, os dois últimos com motivo obrigatório. O assunto é o **par de ids de capacidade**, não o id da correspondência: a pessoa pode confirmar um
+    par que o casador não achou, e a declaração não depende de o casador continuar achando. Vale a declaração mais nova de cada assunto. Entre a declaração sobre a
+    capacidade e uma confirmação posterior de correspondência da mesma capacidade, vale a mais nova.
+  - **Tabela de decisão, por capacidade do legado, na ordem (a primeira linha que vale decide).** "Sustenta" quer dizer: correspondência `matched` que a pessoa não
+    recusou, ou qualquer par que a pessoa confirmou.
+
+    | # | Condição | Estado | Validação | Sustentado por |
+    |---|---|---|---|---|
+    | 1 | declaração `not_applicable` em vigor | não aplicável ao destino | nula | declaração |
+    | 2 | declaração `replaced` em vigor | substituído por outra solução | não validado | declaração |
+    | 3 | alguma correspondência `conflicting` sem declaração | necessita validação humana | nula | contrato |
+    | 4 | há quem sustente e um cenário observado falhou num par que sustenta | implementado com comportamento diferente | nula | comportamento |
+    | 5 | há quem sustente e a capacidade tem regra aprovada sem correspondente no destino | regra de negócio não identificada | nula | regra |
+    | 6 | há quem sustente, todo par que sustenta tem chamadas que concordam, e sobra chamada do legado que nenhum deles cobre | implementado parcialmente, com a lista do que falta | validado só com cenário verde e nenhum vermelho | comportamento, contrato ou declaração |
+    | 7 | há quem sustente | implementado | idem | idem |
+    | 8 | ninguém sustenta e há dependência do legado ausente no destino | dependência não migrada | nula | dados |
+    | 9 | ninguém sustenta e sobra correspondência `grouped` ou `candidate` sem declaração | necessita validação humana | nula | contrato, estrutura ou texto, o mais forte que houver |
+    | 10 | nada disso | não implementado | nula | nenhum, ou declaração quando tudo foi recusado |
+
+    - **Classe `ambiguous` nunca sustenta um estado que afirma presença.** `grouped` é contrato, mas aponta um grupo e não um par: quem escolhe é a pessoa (linha 9).
+      Nome e forma só abrem candidato e também caem na linha 9. Só `matched` e a confirmação da pessoa sustentam.
+    - **A declaração vence a evidência e a evidência continua à vista.** Recusar uma `matched`, confirmar uma `conflicting`, ou declarar `replaced` ou `not_applicable`
+      numa capacidade que tem `matched` decide o estado, e o item sai marcado `contested`, com a evidência contrária listada. É o caso do par real: rota igual e função
+      diferente só a pessoa desfaz.
+    - **O que falta só é dito onde as chamadas foram comparadas e concordam** (iguais, contidas ou sobrepostas). Um par que sustenta sem isso (só pela rota, confirmado sem
+      correspondência do casador, ou confirmado com chamadas que não coincidem) não diz o que falta: o estado fica na linha 7 e a evidência contrária sai listada. A
+      confirmação da pessoa decide o **par**, não que ele está completo: um par confirmado com chamadas que concordam e sobra continua parcial.
+    - **Dependência ausente não rebaixa o que o contrato sustenta** (linha 8 só vale sem quem sustente): num par de tecnologias diferentes todo pacote do legado está
+      ausente no destino, e a regra contrária marcaria tudo. Com quem sustente, a dependência fica listada no item.
+    - **Sustentado por** é a "classe de evidência" do documento 5, seção 5.2 (comportamento, contrato, dados, estrutura, texto, declaração, mais regra e nenhum), uma por
+      item. Em 6 e 7: comportamento quando validado; senão contrato quando algum par que sustenta é `matched`; senão declaração.
+    - **Menor classe:** a de cada par que sustenta é a da correspondência `matched`, ou `approved` quando só a declaração o sustenta; a do item é a menor entre eles. Na
+      linha 3 é a da correspondência em conflito; na 9, `ambiguous`; em 1 e 2, `approved`; na 8, a da dependência; na 10, nenhuma (ou `approved` com tudo recusado).
+    - **Declaração cujo assunto sumiu.** Se uma das duas capacidades não existe mais na revisão lida, a declaração fica **órfã**: não decide estado nenhum, sai listada
+      com o lado que sumiu, e uma limitação diz quantas são. Não é apagada: se a capacidade voltar com o mesmo id, volta a valer. Se as duas capacidades existem e o
+      casador só deixou de propor o par, a confirmação continua valendo (o par sustenta por declaração) e a recusa fica sem efeito, contada como ociosa.
+    - **Nada disso é equivalência nem percentual.** Não há nota, pontuação nem "porcentagem migrada"; o relatório traz contagens por estado com a validação, por classe
+      de evidência e por menor classe.
+  - **Gabarito** (`evaluations/datasets/parity-corpus/states.json`, sobre os dois pares sintéticos da 5.7, que não mudam; escrito antes do classificador). Cada par tem o
+    estado esperado de cada capacidade do legado **sem declaração nenhuma** e num cenário **com declarações e fatos**, que juntos cobrem os nove estados e as armadilhas:
+    - **"Fechos que separam", como está (14 capacidades):** 7 implementadas e não validadas (entre elas a tela que virou duas, com os dois pares e nada faltando), 6 em
+      necessita validação humana (a de nome e rota iguais com contratos diferentes, que é o conflito de evidências; as duas do registro comum e a que virou três, que são
+      `grouped`; as duas que só têm candidato) e 1 não implementada.
+    - **"Fechos que separam", com declarações e fatos:** validado (cenário verde), comportamento diferente (cenário vermelho), parcial (a pessoa recusa uma das duas
+      telas, **contradizendo a evidência**, e sobram chamadas sem cobertura), regra não identificada, dependência não migrada, substituído, não aplicável, não
+      implementado por recusa, implementado só por declaração (um candidato confirmado), uma declaração órfã e uma ociosa.
+    - **"Núcleo comum", como está (7 capacidades):** 4 implementadas e não validadas só pela rota, **uma delas falsa e conhecida**; 1 em necessita validação humana (dois
+      candidatos pelo nome); 2 não implementadas, que na verdade têm par fora do alcance do casador. É o retrato do par real.
+    - **"Núcleo comum", com as declarações que a pessoa daria:** a falsa recusada (não implementada, `contested`), os dois candidatos confirmados e os dois pares fora do
+      alcance confirmados sem correspondência do casador (implementadas por declaração, classe `approved`).
+    - **Pisos, exatos:** o estado, a validação e o "sustentado por" de cada capacidade têm de sair como escritos; nenhuma capacidade do legado sem par verdadeiro pode
+      sair implementada sem declaração, além da falsa conhecida do "núcleo comum".
 
 ## Fase 6: Integração com agentes
 
