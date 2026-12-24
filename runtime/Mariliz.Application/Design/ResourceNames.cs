@@ -26,6 +26,30 @@ internal static class ResourceNames
         ["atencao"] = "attention", ["variacao"] = "variation", ["tipo"] = "type", ["valor"] = "value"
     };
 
+    // Do glossário, o que não serve de nome de tela: verbos, particípios e palavras que já são inglesas.
+    private static readonly HashSet<string> NotNames = new(StringComparer.Ordinal)
+    {
+        "vincular", "vinculado", "unlinked", "inventory", "sincronizar", "ativar", "desativar", "bloqueado", "importado"
+    };
+
+    /// <summary>Os substantivos em português (no singular, sem acento) que o glossário liga a um nome em inglês.</summary>
+    public static IReadOnlyList<string> PortugueseNouns(string english)
+    {
+        var word = Singular(english);
+        return [.. Glossary.Where(entry => entry.Value == word && entry.Key != word && !NotNames.Contains(entry.Key)).Select(entry => entry.Key)];
+    }
+
+    public static bool IsPortugueseWord(string singular) => Glossary.ContainsKey(singular) && !NotNames.Contains(singular);
+
+    /// <summary>O índice do nome igual (sem acento, caixa e plural), ou -1: para o que não pode ser adivinhado.</summary>
+    public static int Exact(string name, IReadOnlyList<string> names)
+    {
+        var key = Key(name);
+        for (var index = 0; key.Length > 0 && index < names.Count; index++)
+            if (Key(names[index]) == key) return index;
+        return -1;
+    }
+
     /// <summary>As palavras que contam de um nome: sem acento, caixa nem plural, sem as de ligação, e levadas ao idioma do glossário.</summary>
     public static IReadOnlyList<string> Words(string? text)
     {
@@ -79,7 +103,7 @@ internal static class ResourceNames
     private static string Key(string text) => string.Join('-', Slugs.Of(text).Split('-', StringSplitOptions.RemoveEmptyEntries).Select(Singular));
 
     // "oes" vira "ao" (pedidos de "relacoes"), "ais" vira "al", "ies" vira "y" (categories) e o "s" final cai; palavras curtas ficam como estão.
-    private static string Singular(string word)
+    internal static string Singular(string word)
     {
         if (word.Length <= 3) return word;
         if (word.EndsWith("oes", StringComparison.Ordinal)) return word[..^3] + "ao";

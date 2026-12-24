@@ -9,7 +9,10 @@ namespace Mariliz.Application.Design;
 /// </summary>
 public static class InterfaceLayoutAnalyzer
 {
-    private const string DefaultArea = "Principal";
+    /// <summary>O grupo do recurso que nenhum épico explica: o nome não diz nada e não aparece na tela.</summary>
+    internal const string DefaultArea = "Principal";
+
+    internal const string NamesQuestion = "names";
 
     public static InterfaceLayout Analyze(InterfaceSignals signals, DeclaredLayout? declared = null)
     {
@@ -19,11 +22,10 @@ public static class InterfaceLayoutAnalyzer
 
         var (kind, kindWhy) = Kind(signals, questions);
         var navigation = Navigation(signals, kind);
-        AskOpenQuestions(signals, kind, questions);
 
         var origin = InterfaceLayout.Recommended;
         var usable = declared is { Reason: { Length: > 0 } } ? declared : null;
-        if (declared is not null && usable is null)
+        if (declared is { Decides: true } && usable is null)
             divergences.Add("A decisão do desenho (tipo, navegação ou padrões) não traz o motivo, então não foi aplicada: a recomendação do Spock continua valendo. Escreva \"reason\" para registrá-la.");
         if (usable is not null)
         {
@@ -49,6 +51,9 @@ public static class InterfaceLayoutAnalyzer
             }
             resources = ApplyResourceChoices(resources, signals, usable, divergences, ref origin);
         }
+
+        resources = ApplyLabels(resources, declared, divergences);
+        AskOpenQuestions(signals, kind, resources, questions);
 
         // A estrutura de pastas do código sai do framework e dos recursos já decididos; a escolha de outro estilo só vale com o motivo.
         var framework = signals.UiFramework ?? (signals.SsrStack ? UiFrameworks.Next : UiFrameworks.React);
@@ -187,7 +192,7 @@ public static class InterfaceLayoutAnalyzer
 
         var area = string.IsNullOrWhiteSpace(resource.Area) ? null : resource.Area;
         var route = area is not null && Slugs.Of(area) != Slugs.Of(DefaultArea) && signals.Areas >= 2 ? $"/{Slugs.Of(area)}/{resource.Slug}" : $"/{resource.Slug}";
-        return new ResourceLayout(resource.Name, resource.Slug, area, list, filterForm, paginated, filterForm != FilterForms.None, create, edit, detail, resource.Delete, route, assumed, string.Join(" ", reasons), resource.Actions, resource.ImpactActions, resource.Workspace);
+        return new ResourceLayout(resource.Name, resource.Slug, area, list, filterForm, paginated, filterForm != FilterForms.None, create, edit, detail, resource.Delete, route, assumed, string.Join(" ", reasons), resource.Actions, resource.ImpactActions, resource.Workspace, resource.Label);
     }
 
     // As ações do contrato (POST/PUT/DELETE que não são cadastro): as de impacto, sem nada a preencher, confirmam numa janela; as que pedem dados seguem a regra de formulário.
@@ -208,7 +213,7 @@ public static class InterfaceLayoutAnalyzer
     private static List<ResourceLayout> ApplyResourceChoices(List<ResourceLayout> resources, InterfaceSignals signals, DeclaredLayout declared, List<string> divergences, ref string origin)
     {
         var result = new List<ResourceLayout>(resources);
-        foreach (var choice in declared.Resources)
+        foreach (var choice in declared.Resources.Where(choice => choice.ChoosesPattern))
         {
             var index = ResourceNames.Match(choice.Name, signals.Resources);
             if (index < 0 || index >= resources.Count)
@@ -241,6 +246,34 @@ public static class InterfaceLayoutAnalyzer
         return result;
     }
 
+    /// <summary>
+    /// Os nomes de tela informados no desenho ou pela pessoa, só no recurso de mesmo nome. Um nome que repete o de outra tela (ou "Início") é
+    /// recusado: dois destinos iguais no menu não dizem para onde levam.
+    /// </summary>
+    internal static List<ResourceLayout> ApplyLabels(List<ResourceLayout> resources, DeclaredLayout? declared, List<string> divergences)
+    {
+        var result = new List<ResourceLayout>(resources);
+        var names = result.Select(resource => resource.Name).ToList();
+        foreach (var choice in declared?.Resources.Where(choice => choice.Label is not null) ?? [])
+        {
+            var index = ResourceNames.Exact(choice.Name, names);
+            if (index < 0)
+                divergences.Add($"O nome de tela \"{choice.Label}\" foi dado a \"{choice.Name}\", que não é um recurso lido ({string.Join(", ", names)}): use em \"interfaceLayout.resources[].name\" o nome de um deles.");
+            else result[index] = result[index] with { Label = choice.Label };
+        }
+
+        var taken = new HashSet<string>(StringComparer.Ordinal) { "inicio" };
+        taken.UnionWith(result.Where(resource => resource.Label is null).Select(resource => Slugs.Of(resource.Name)));
+        for (var index = 0; index < result.Count; index++)
+        {
+            var resource = result[index];
+            if (resource.Label is not { } label || taken.Add(Slugs.Of(label))) continue;
+            divergences.Add($"{resource.Name}: o nome de tela \"{label}\" já é o de outro destino, então ficou o nome do recurso.");
+            result[index] = resource with { Label = null };
+        }
+        return result;
+    }
+
     private static string? Missing(string what, string? current, string? chosen) => current is null && chosen is not null ? what : null;
 
     private static ResourceLayout DeclaredOnly(DeclaredResource choice, string slug, string? reason) =>
@@ -260,7 +293,7 @@ public static class InterfaceLayoutAnalyzer
         return depth;
     }
 
-    private static void AskOpenQuestions(InterfaceSignals signals, string kind, List<LayoutQuestion> questions)
+    private static void AskOpenQuestions(InterfaceSignals signals, string kind, IReadOnlyList<ResourceLayout> resources, List<LayoutQuestion> questions)
     {
         if (signals.Resources.Count == 0)
         {
@@ -275,6 +308,14 @@ public static class InterfaceLayoutAnalyzer
         if (signals.IntegrationRoutes is { Count: > 0 } integrations)
             questions.Add(new("integration", $"O contrato tem rotas só de integração entre sistemas (sem chave de acesso e sem leitura): {string.Join(", ", integrations.Take(5))}{(integrations.Count > 5 ? " e outras" : "")}. Alguma delas precisa de tela?",
                 "Nenhuma tela para essas rotas: o painel não as chama."));
+
+        var unnamed = signals.Resources.Zip(resources)
+            .Where(pair => pair.First.Source == SignalSources.Contract && pair.First.Navigable && pair.Second.Label is null && !ResourceLabels.IsPortuguese(pair.First.Name))
+            .Select(pair => pair.First.Name).ToList();
+        if (unnamed.Count > 0)
+            questions.Add(new(NamesQuestion, $"Como a pessoa chama, em português, o que o contrato nomeia {string.Join(", ", unnamed.Take(8))}{(unnamed.Count > 8 ? " e outros" : "")}? O projeto não diz. " +
+                "Informe em \"interfaceLayout.resources[]\" da arquitetura, ou em \"layout.declared.resources\" de interface.json, o \"name\" do recurso e o \"label\" que aparece na tela.",
+                "O menu, a tela de partida e os títulos usam o nome do contrato."));
 
         var assumed = signals.Resources.Where(resource => resource.HasForm && resource.Fields is null).Select(resource => resource.Name).ToList();
         if (assumed.Count > 0 && !signals.ContractRead)

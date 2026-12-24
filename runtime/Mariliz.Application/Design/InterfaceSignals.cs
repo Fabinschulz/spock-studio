@@ -32,7 +32,8 @@ public sealed record ResourceSignal(
     int ImpactActions = 0,
     int ActionFields = 0,
     bool Workspace = false,
-    IReadOnlyList<string>? Aliases = null)
+    IReadOnlyList<string>? Aliases = null,
+    string? Label = null)
 {
     /// <summary>Criar, editar e apagar: o que a análise chama de CRUD completo.</summary>
     public bool FullCrud => Create && Update && Delete;

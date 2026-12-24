@@ -18,8 +18,10 @@ internal static class ScaffoldLayout
     /// <summary>Quantos destinos o esqueleto gera: mais que isso vira o backlog da pessoa, não um esqueleto com dezenas de arquivos.</summary>
     public const int MaxScreens = 30;
 
+    /// <param name="Resource">O nome do recurso no desenho, que liga a tela à navegação e à estrutura.</param>
+    /// <param name="Label">O nome que a pessoa lê.</param>
     /// <param name="Import">O caminho de importação da tela com o alias @/: a pasta da feature (index.tsx) ou, no estilo por tipo, o arquivo da página.</param>
-    public sealed record Screen(string Label, string Route, string Slug, string Component, string File, string Import, string Guidance);
+    public sealed record Screen(string Resource, string Label, string Route, string Slug, string Component, string File, string Import, string Guidance);
 
     public static IReadOnlyList<Screen> Screens(InterfaceLayout layout)
     {
@@ -35,7 +37,7 @@ internal static class ScaffoldLayout
             var (file, import) = folder is not null
                 ? ($"{folder}/index.tsx", "@/" + folder[4..])
                 : ($"src/pages/{resource.Slug}/{resource.Slug}-page.tsx", $"@/pages/{resource.Slug}/{resource.Slug}-page");
-            screens.Add(new(resource.Name, resource.Route, resource.Slug, Pascal(resource.Slug) + "Page", file, import, InterfaceLayoutGuidance.Portuguese(resource)));
+            screens.Add(new(resource.Name, resource.Title, resource.Route, resource.Slug, Pascal(resource.Slug) + "Page", file, import, InterfaceLayoutGuidance.Portuguese(resource)));
         }
         return screens;
     }
@@ -94,21 +96,25 @@ internal static class ScaffoldLayout
 
     private static string Navigation(InterfaceLayout layout, IReadOnlyList<Screen> screens)
     {
-        var icons = screens.Zip(ExperienceRules.NavigationIcons([.. screens.Select(screen => screen.Label)])).ToDictionary(pair => pair.First.Route, pair => pair.Second, StringComparer.Ordinal);
+        // O assunto do ícone pode estar no nome de tela ou no do contrato.
+        var icons = screens.Zip(ExperienceRules.NavigationIcons([.. screens.Select(screen => screen.Label == screen.Resource ? screen.Label : $"{screen.Label} {screen.Resource}")])).ToDictionary(pair => pair.First.Route, pair => pair.Second, StringComparer.Ordinal);
         var text = new StringBuilder();
         text.Append("// Gerado pelo Spock da análise do formato da interface (.spock/arquitetura/interface.json). Uma entrada por destino: o App registra as mesmas rotas.\n");
         text.Append("// Para um destino novo, acrescente a entrada aqui e a rota no App; o menu, o breadcrumb e o teste de rotas seguem sozinhos.\n");
         text.Insert(0, $"import {{ {string.Join(", ", icons.Values.Append(ExperienceRules.HomeIcon).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))} }} from '@mariliz/ui-kit'\nimport type {{ ComponentType }} from 'react'\n\n");
         text.Append("// O ícone ajuda a achar o destino: um por assunto, sempre ao lado do nome.\n");
         text.Append("export interface NavigationItem {\n  label: string\n  href: string\n  icon: ComponentType\n}\n\n");
-        text.Append("export interface NavigationGroup {\n  title: string\n  path?: string\n  items: NavigationItem[]\n}\n\n");
+        text.Append("// Grupo sem título: destinos sem um assunto em comum a nomear.\n");
+        text.Append("export interface NavigationGroup {\n  title?: string\n  path?: string\n  items: NavigationItem[]\n}\n\n");
         text.Append($"export const homeItem: NavigationItem = {{ label: \"Início\", href: \"/\", icon: {ExperienceRules.HomeIcon} }}\n\n");
         text.Append("export const navigation: NavigationGroup[] = [\n");
-        foreach (var area in layout.Navigation.Areas)
+        // O grupo sem título vem primeiro: depois de um título, ele pareceria parte do grupo anterior.
+        foreach (var area in layout.Navigation.Areas.OrderBy(area => area.Name == InterfaceLayoutAnalyzer.DefaultArea ? 0 : 1))
         {
-            var items = area.Items.Select(name => screens.FirstOrDefault(screen => string.Equals(screen.Label, name, StringComparison.OrdinalIgnoreCase))).OfType<Screen>().ToList();
+            var items = area.Items.Select(name => screens.FirstOrDefault(screen => string.Equals(screen.Resource, name, StringComparison.OrdinalIgnoreCase))).OfType<Screen>().ToList();
             if (items.Count == 0) continue;
-            text.Append("  {\n    title: ").Append(Literal(area.Name)).Append(",\n");
+            text.Append("  {\n");
+            if (area.Name != InterfaceLayoutAnalyzer.DefaultArea) text.Append("    title: ").Append(Literal(area.Name)).Append(",\n");
             if (AreaPath(items) is { } path) text.Append("    path: ").Append(Literal(path)).Append(",\n");
             text.Append("    items: [\n");
             foreach (var item in items) text.Append("      { label: ").Append(Literal(item.Label)).Append(", href: ").Append(Literal(item.Route)).Append(", icon: ").Append(icons[item.Route]).Append(" },\n");

@@ -85,9 +85,19 @@ internal static partial class InterfaceChecks
             foreach (var field in new[] { "create", "edit", "detail" })
                 if (Text(resource, field) is { Length: > 0 } pattern && !InteractionPatterns.All.Contains(pattern, StringComparer.OrdinalIgnoreCase))
                     problems.Add($"\"interfaceLayout.resources.{field}\" é {string.Join(", ", InteractionPatterns.All)}");
-        if (Text(declared, "reason").Length == 0) problems.Add("\"interfaceLayout.reason\" precisa dizer por que a decisão difere da recomendação do escopo");
+        if (Objects(declared, "resources").Any(resource => Text(resource, "label").Length > 0 && ResourceLabels.Clean(Text(resource, "label")) is null))
+            problems.Add($"\"interfaceLayout.resources.label\" tem até {ResourceLabels.MaxLength} caracteres");
+        if (Text(declared, "reason").Length == 0 && DesignDecision(declared)) problems.Add("\"interfaceLayout.reason\" precisa dizer por que a decisão difere da recomendação do escopo");
         return new IdeaCheck("interface-layout", "Uma decisão de formato da interface diferente da recomendação traz valores conhecidos e o motivo", problems.Count == 0,
             problems.Count == 0 ? null : string.Join("; ", problems));
+    }
+
+    // Só nomes de tela não é decisão de formato e não pede motivo; o que não for só isso (mesmo vazio ou desconhecido) continua pedindo.
+    private static bool DesignDecision(JsonObject declared)
+    {
+        var resources = Objects(declared, "resources").ToList();
+        return resources.Count == 0 || Text(declared, "kind").Length > 0 || Text(declared, "navigation").Length > 0 || Text(declared, "structure").Length > 0
+            || resources.Any(resource => Text(resource, "label").Length == 0 || new[] { "create", "edit", "detail" }.Any(field => Text(resource, field).Length > 0));
     }
 
     private static bool UsesReact(JsonObject architecture) =>

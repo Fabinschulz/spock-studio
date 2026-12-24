@@ -219,6 +219,7 @@ export const interfaceAnalysisView = z.object({
     .array(
       z.object({
         name: text,
+        label: optionalText,
         route: text,
         area: optionalText,
         list: text,
