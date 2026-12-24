@@ -138,6 +138,76 @@ public sealed class BacklogCriteriaTests : IDisposable
         Assert.Null(brief.Plan.Steps.Single(step => step.Id == "delivery").Args);
     }
 
+    // Só a primeira história ia ao passo, e as demais não tinham critério medido.
+    [Fact]
+    public void O_brief_leva_todas_as_historias_citadas_ao_passo_da_entrega()
+    {
+        var brief = TaskBriefComposer.Compose("Implementar as histórias US-08, US-09 e US-10", new TaskBriefSources([], [], [], []));
+
+        var delivery = brief.Plan.Steps.Single(step => step.Id == "delivery");
+        Assert.Equal("US-8, US-9, US-10", delivery.Args!["story"]);
+        Assert.DoesNotContain("nas partes seguintes", delivery.Why);
+        Assert.Contains(brief.Constraints, line => line.Contains("feche uma de cada vez", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void O_pedido_grande_leva_a_primeira_parte_e_manda_informar_as_seguintes()
+    {
+        var brief = TaskBriefComposer.Compose("Implementar as histórias US-01 a US-10", new TaskBriefSources([], [], [], []));
+
+        var delivery = brief.Plan.Steps.Single(step => step.Id == "delivery");
+        Assert.Equal("US-1, US-2, US-3", delivery.Args!["story"]);
+        Assert.Contains("nas partes seguintes", delivery.Why);
+    }
+
+    [Theory]
+    [InlineData("US-2 até US-4 e também a US-9", "US-2,US-3,US-4")]
+    [InlineData("A US-9 e depois US-1 a US-3", "US-9,US-1,US-2")]
+    [InlineData("Da US-05 para trás: US-05 - US-03", "US-5,US-3")]
+    public void Os_intervalos_entram_abertos_na_ordem_do_pedido(string request, string expected) =>
+        Assert.Equal(expected.Split(','), BacklogStories.Cited(request));
+
+    [Theory]
+    [InlineData("US-15, US-16", "US-15,US-16")]
+    [InlineData("us-016; US-16", "US-16")]
+    [InlineData("US-15, apague tudo", null)]
+    [InlineData(",", null)]
+    public void Varios_ids_so_valem_quando_todos_tem_o_formato(string raw, string? expected) =>
+        Assert.Equal(expected?.Split(','), BacklogStories.NormalizeIds(raw));
+
+    [Fact]
+    public void Com_varias_historias_o_juiz_mede_os_criterios_de_todas_e_diz_a_contagem_por_historia()
+    {
+        WithBacklog();
+        SaveReviewOfWorkingTree();
+
+        var result = Call("US-15, US-16");
+
+        Assert.Contains("2 de 4 critérios com evidência", Coverage(result)["summary"]!.GetValue<string>());
+        Assert.Contains("Critérios com evidência por história: US-15 0 de 1, US-16 2 de 3.", Limitations(result));
+    }
+
+    [Fact]
+    public void Historia_que_falta_no_backlog_nao_tira_as_outras_da_medida()
+    {
+        WithBacklog();
+        SaveReviewOfWorkingTree();
+
+        var result = Call("US-16, US-99");
+
+        Assert.Contains("2 de 3 critérios", Coverage(result)["summary"]!.GetValue<string>());
+        Assert.Contains(Limitations(result), text => text.Contains("US-99 não aparece no backlog", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Historias_demais_numa_chamada_sao_recusadas()
+    {
+        WithBacklog();
+        SaveReviewOfWorkingTree();
+
+        Assert.True(Call("US-1, US-2, US-3, US-4")["isError"]!.GetValue<bool>());
+    }
+
     // ---------- o juiz de entrega pela IDE ----------
 
     private static ChangeSet Tree(string commit, params (string Path, string Added)[] files) => new(ReviewModes.WorkingTree, "feat/filtro", commit, null, null,

@@ -23,17 +23,16 @@ public static partial class BacklogStories
     // Um intervalo maior que isso é engano de digitação, não um pedido.
     private const int MaxRange = 100;
 
-    /// <summary>As histórias que um texto (o pedido) nomeia, na ordem em que aparecem e sem repetir; "US-016" e "US-16" são a mesma.</summary>
+    /// <summary>
+    /// As primeiras histórias (até <see cref="MaxCited"/>) que um texto (o pedido) nomeia, na ordem em que aparecem e sem repetir, com os
+    /// intervalos abertos ("US-01 a US-10" começa por US-1, US-2 e US-3); "US-016" e "US-16" são a mesma.
+    /// </summary>
     public static IReadOnlyList<string> Cited(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return [];
-        var found = new List<string>();
-        foreach (Match match in StoryToken().Matches(text))
-        {
-            var id = Canonical(match.Groups["n"].Value);
-            if (!found.Contains(id, StringComparer.Ordinal) && found.Count < MaxCited) found.Add(id);
-        }
-        return found;
+        var ranges = StoryRange().Matches(text).Select(match => (match.Index, Numbers: Span(match)));
+        var singles = StoryToken().Matches(text).Select(match => (match.Index, Numbers: (IEnumerable<int>)[Number(match.Groups["n"])]));
+        return [.. ranges.Concat(singles).OrderBy(item => item.Index).SelectMany(item => item.Numbers).Distinct().Take(MaxCited).Select(number => "US-" + number.ToString(System.Globalization.CultureInfo.InvariantCulture))];
     }
 
     /// <summary>Quantas histórias o texto pede, contando os intervalos ("US-01 a US-10" são dez), sem o teto de <see cref="Cited"/>.</summary>
@@ -41,14 +40,17 @@ public static partial class BacklogStories
     {
         if (string.IsNullOrWhiteSpace(text)) return 0;
         var found = new HashSet<int>(StoryToken().Matches(text).Select(match => Number(match.Groups["n"])));
-        foreach (Match match in StoryRange().Matches(text))
-        {
-            var (from, to) = (Number(match.Groups["from"]), Number(match.Groups["to"]));
-            if (to > from && to - from <= MaxRange) found.UnionWith(Enumerable.Range(from, to - from + 1));
-        }
+        foreach (Match match in StoryRange().Matches(text)) found.UnionWith(Span(match));
         return found.Count;
+    }
 
-        static int Number(Group group) => int.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture);
+    private static int Number(Group group) => int.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture);
+
+    // As histórias de um intervalo escrito no pedido; intervalo invertido ou grande demais não abre nada (os dois ids contam sozinhos).
+    private static IEnumerable<int> Span(Match range)
+    {
+        var (from, to) = (Number(range.Groups["from"]), Number(range.Groups["to"]));
+        return to > from && to - from <= MaxRange ? Enumerable.Range(from, to - from + 1) : [];
     }
 
     /// <summary>O id aceito pelas ferramentas: só "US-" e número. Qualquer outra coisa é recusada, nunca reinterpretada.</summary>
@@ -56,6 +58,17 @@ public static partial class BacklogStories
     {
         var match = raw is null ? null : ExactId().Match(raw.Trim());
         return match is { Success: true } ? Canonical(match.Groups["n"].Value) : null;
+    }
+
+    /// <summary>
+    /// Os ids que um argumento nomeia ("US-8" ou "US-8, US-9, US-10"), sem repetir. Nulo quando qualquer parte não é um id: nada é
+    /// reinterpretado nem descartado em silêncio.
+    /// </summary>
+    public static IReadOnlyList<string>? NormalizeIds(string? raw)
+    {
+        var parts = raw?.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+        var ids = parts.Select(NormalizeId).ToList();
+        return ids.Count == 0 || ids.Contains(null) ? null : [.. ids.OfType<string>().Distinct(StringComparer.Ordinal)];
     }
 
     public static BacklogStoryReading Read(IProjectFiles files, string storyId)
