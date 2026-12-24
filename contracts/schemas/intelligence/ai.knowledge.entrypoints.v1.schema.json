@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mariliz.dev/schemas/intelligence/ai.knowledge.entrypoints.v1.schema.json",
   "title": "Inteligência → motor: os pontos de entrada do projeto (graph.entryPoints da resposta da busca)",
-  "description": "O que a operação entryPoints de ai.knowledge.search.v1 devolve em graph.entryPoints: as telas, as rotas e os endpoints que o código declara, lidos do índice. Cada item é uma declaração escrita (nunca uma suposição): quando só executando se sabe o caminho, resolved é falso, path é nulo e expression traz o texto escrito. blindSpots diz o que nenhum leitor de hoje lê e nunca vem vazio: lista sem item não quer dizer projeto sem ponto de entrada. Nenhum campo é probabilidade ou nota. Somente leitura.",
+  "description": "O que a operação entryPoints de ai.knowledge.search.v1 devolve em graph.entryPoints: as telas, as rotas e os endpoints que o código declara, lidos do índice. Cada item é uma declaração escrita ou, na rota por arquivo do Next.js, o lugar do arquivo na pasta de rotas (confidence inferred), nunca uma suposição: quando só executando se sabe o caminho, resolved é falso, path é nulo e expression traz o texto escrito. blindSpots diz o que nenhum leitor de hoje lê e nunca vem vazio: lista sem item não quer dizer projeto sem ponto de entrada. Nenhum campo é probabilidade ou nota. Somente leitura.",
   "type": "object",
   "required": ["schema", "graphRevision", "entryPoints", "counts", "readers", "cut", "blindSpots", "stale", "limitations"],
   "properties": {
@@ -93,10 +93,10 @@
       "type": "object",
       "required": ["id", "kind", "framework", "method", "path", "resolved", "expression", "file", "line", "component", "module", "target", "partial", "confidence", "evidence"],
       "properties": {
-        "id": { "description": "O id do nó entry_point no grafo.", "type": "string", "pattern": "^entry_point:.+#ep:.+$", "maxLength": 1000 },
+        "id": { "description": "O id do nó entry_point no grafo. A rota por arquivo do Next.js não tem nó: o id dela é montado do arquivo e do caminho, no mesmo formato.", "type": "string", "pattern": "^entry_point:.+#ep:.+$", "maxLength": 1000 },
         "kind": { "description": "Hoje: page, redirect, layout ou endpoint.", "$ref": "#/$defs/name" },
-        "framework": { "description": "Hoje: react-router, aspnet-minimal ou aspnet-controller.", "$ref": "#/$defs/name" },
-        "method": { "description": "O verbo HTTP de um endpoint; nulo numa tela.", "type": ["string", "null"], "pattern": "^[A-Z]{1,16}$" },
+        "framework": { "description": "Hoje: react-router, aspnet-minimal, aspnet-controller, nextjs-app, nextjs-pages, flutter-navigator, go-router, getx ou auto-route.", "$ref": "#/$defs/name" },
+        "method": { "description": "O verbo HTTP de um endpoint; nulo numa tela e no endpoint cujo arquivo não declara o verbo (pages/api do Next.js).", "type": ["string", "null"], "pattern": "^[A-Z]{1,16}$" },
         "path": { "description": "O caminho inteiro; nulo quando não resolvido.", "type": ["string", "null"], "maxLength": 2000 },
         "resolved": { "type": "boolean" },
         "expression": { "description": "O texto escrito no lugar do caminho, quando não resolvido.", "type": ["string", "null"], "maxLength": 2000 },
@@ -106,7 +106,7 @@
         "module": { "description": "O arquivo do projeto de onde o componente vem, ou o especificador escrito quando nenhum arquivo o resolve.", "type": ["string", "null"], "maxLength": 500 },
         "target": { "description": "O destino de um redirecionamento.", "type": ["string", "null"], "maxLength": 2000 },
         "partial": { "description": "O leitor não achou um prefixo (grupo recebido por parâmetro, rota do controller ausente): o caminho pode estar incompleto.", "type": "boolean" },
-        "confidence": { "description": "A classe da aresta exposes no índice.", "enum": ["extracted", "inferred", "declared"] },
+        "confidence": { "description": "A classe da aresta exposes no índice; inferred na rota por arquivo do Next.js, que sai do caminho do arquivo e não tem aresta.", "enum": ["extracted", "inferred", "declared"] },
         "evidence": {
           "description": "Onde a declaração está (arquivo e linhas, nunca o trecho).",
           "type": "array",

@@ -211,8 +211,8 @@ class Operation(unittest.TestCase):
 
     def test_framework_e_linguagem_sem_leitor_viram_ponto_cego_e_nunca_lista_vazia_sem_aviso(self) -> None:
         sources = [
-            source("site/next.config.mjs", "export default {};\n"),
-            source("site/app/pedidos/page.tsx", "export default function Page() {\n  return null;\n}\n"),
+            source("site/remix.config.js", "module.exports = {};\n"),
+            source("site/app/routes/pedidos.tsx", "export default function Page() {\n  return null;\n}\n"),
             source("servico/manage.py", "import sys\n"),
             source("servico/views.py", "def pedidos(request):\n    return None\n"),
             source("worker/main.go", "package main\n"),
@@ -223,7 +223,7 @@ class Operation(unittest.TestCase):
             answer = entry_points.entry_points(root, PROJECT)
         self.assertEqual([], answer["entryPoints"])
         spots = {(spot["kind"], spot["where"]) for spot in answer["blindSpots"]}
-        self.assertIn((entry_points.FRAMEWORK_WITHOUT_READER, "site/next.config.mjs"), spots)
+        self.assertIn((entry_points.FRAMEWORK_WITHOUT_READER, "site/remix.config.js"), spots)
         self.assertIn((entry_points.FRAMEWORK_WITHOUT_READER, "servico/manage.py"), spots)
         self.assertIn((entry_points.LANGUAGE_WITHOUT_READER, "python"), spots)
         self.assertIn((entry_points.LANGUAGE_WITHOUT_READER, "go"), spots)
@@ -307,7 +307,7 @@ class Contract(unittest.TestCase):
 
     def test_a_fixture_valida_e_o_que_a_operacao_escreve_para_o_corpus(self) -> None:
         schema = json.loads((CONTRACTS / "schemas" / "intelligence" / "ai.knowledge.entrypoints.v1.schema.json").read_text(encoding="utf-8"))
-        fixture = json.loads((CONTRACTS / "fixtures" / "intelligence" / "valid" / "ai.knowledge.entrypoints.v1--react-e-aspnet.json").read_text(encoding="utf-8"))
+        fixture = json.loads((CONTRACTS / "fixtures" / "intelligence" / "valid" / "ai.knowledge.entrypoints.v1--gabarito.json").read_text(encoding="utf-8"))
         # Diferença aqui quer dizer que o leitor mudou: regrave com ``python intelligence/evaluations/entry_points.py --fixture``.
         self.assertEqual(fixture, gauge.answer_for(corpus_sources(gauge._CORPUS)))
         self.assertEqual([], support_schema.errors(schema, fixture))

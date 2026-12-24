@@ -26,6 +26,7 @@ import posixpath
 import re
 
 from knowledge import structure
+from knowledge.dart_lexer import read_string, skip_block, word_before
 from knowledge.structure import IMPORTS, Relations
 
 _EXTENSION = ".dart"
@@ -122,74 +123,15 @@ def _mask(text: str) -> tuple[str, list[str], list[int]]:
             i = size if end < 0 else end
             out.append(" ")
         elif text.startswith("/*", i):
-            i = _skip_block(text, i)
+            i = skip_block(text, i)
             out.append(" ")
-        elif char in "'\"" or (char == "r" and i + 1 < size and text[i + 1] in "'\"" and not _word_before(text, i)):
+        elif char in "'\"" or (char == "r" and i + 1 < size and text[i + 1] in "'\"" and not word_before(text, i)):
             raw = char == "r"
             offsets.append(i)
-            value, i = _read_string(text, i + 1 if raw else i, raw)
+            value, i = read_string(text, i + 1 if raw else i, raw)
             literals.append(value)
             out.append(f'"{len(literals) - 1}"')
         else:
             out.append(char)
             i += 1
     return "".join(out), literals, offsets
-
-
-def _word_before(text: str, index: int) -> bool:
-    return index > 0 and (text[index - 1].isalnum() or text[index - 1] in "_$")
-
-
-def _skip_block(text: str, start: int) -> int:
-    """Comentário de bloco: em Dart ele aninha, então ``/* a /* b */ c */`` é um comentário só."""
-    depth = 0
-    i = start
-    while i < len(text):
-        if text.startswith("/*", i):
-            depth += 1
-            i += 2
-        elif text.startswith("*/", i):
-            depth -= 1
-            i += 2
-            if depth == 0:
-                return i
-        else:
-            i += 1
-    return len(text)
-
-
-def _read_string(text: str, start: int, raw: bool) -> tuple[str, int]:
-    quote = text[start]
-    delimiter = quote * 3 if text.startswith(quote * 3, start) else quote
-    i = start + len(delimiter)
-    begin = i
-    while i < len(text):
-        if text.startswith(delimiter, i):
-            return text[begin:i], i + len(delimiter)
-        char = text[i]
-        if not raw and char == "\\":
-            i += 2
-        elif not raw and char == "$" and text.startswith("{", i + 1):
-            i = _skip_interpolation(text, i + 2)
-        elif char == "\n" and len(delimiter) == 1:
-            # String simples não passa de linha: a que ficou aberta termina ali, e o resto do arquivo segue lido.
-            return text[begin:i], i
-        else:
-            i += 1
-    return text[begin:], len(text)
-
-
-def _skip_interpolation(text: str, start: int) -> int:
-    """O código dentro de ``${ ... }`` pode ter chaves e outras strings; devolve a posição depois da chave que fecha."""
-    depth = 1
-    i = start
-    while i < len(text) and depth:
-        char = text[i]
-        if char in "'\"" or (char == "r" and text[i + 1 : i + 2] in ("'", '"') and not _word_before(text, i)):
-            raw = char == "r"
-            _, i = _read_string(text, i + 1 if raw else i, raw)
-            continue
-        depth += char == "{"
-        depth -= char == "}"
-        i += 1
-    return i

@@ -1,0 +1,10 @@
+import 'package:auto_route/auto_route.dart';
+import 'package:flutter/widgets.dart';
+
+@RoutePage()
+class EntradaPage extends StatelessWidget {
+  const EntradaPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}

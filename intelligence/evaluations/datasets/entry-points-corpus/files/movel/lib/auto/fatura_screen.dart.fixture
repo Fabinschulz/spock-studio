@@ -1,0 +1,12 @@
+import 'package:auto_route/auto_route.dart';
+import 'package:flutter/widgets.dart';
+
+@RoutePage()
+class FaturaScreen extends StatelessWidget {
+  const FaturaScreen({super.key, @PathParam('id') required this.id});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => Text(id);
+}
