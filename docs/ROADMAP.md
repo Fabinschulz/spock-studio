@@ -468,7 +468,8 @@ limite de gasto, ou uma pessoa na frente da tela:
   - *Tabela:* linha com a altura do conteúdo pelo tema; `usePhoneColumns` deixa no celular só as colunas que cabem; a regra do
     Harness, o brief e o pedido dizem o mesmo.
   - *`DG-005`:* os critérios de backlog são prosa e nenhum teste era ligado a eles. Agora `US-8 CA2` no nome de um teste dá
-    evidência ao segundo critério da US-8 (`requirements-coverage/2`), e a resposta diz quais posições faltam.
+    evidência ao segundo critério da US-8 (`requirements-coverage/2`), e a resposta diz quais posições faltam. O dono aceitou
+    em 2026-12-24 que essa marca conte, sabendo que ela é declaração de quem escreveu o teste.
 - **Conferido:** numa cópia descartável da tela da prova, com as mudanças do modelo aplicadas à mão, o `check:visual` sai de
   100 problemas em 44 telas para nenhum em 46 (o detalhe do pedido passa a abrir no celular). Um esqueleto gerado de novo,
   com nome de produto de 31 caracteres, compila, passa no lint, nos 62 testes e na conferência (26 telas, nenhum problema).
