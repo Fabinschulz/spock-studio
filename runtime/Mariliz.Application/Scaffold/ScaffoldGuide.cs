@@ -14,7 +14,8 @@ internal static class ScaffoldGuide
     private static readonly string TestRule =
         "- Os testes do frontend rodam com `npm run test` (Vitest, jsdom e Testing Library, já nos passos). Mantenha os testes do plano e acrescente\n" +
         "  os da funcionalidade que vier depois, cada um no lugar da regra abaixo. Não apague teste para o build passar.\n" +
-        "- " + Design.SourceLayoutRules.PortugueseLine + "\n";
+        "- " + Design.SourceLayoutRules.PortugueseLine + "\n" +
+        "- Dado ausente na tela, no formatador e no teste é \"Sem dado\", nunca travessão nem meia-risca (nem sozinho, nem como separador).\n";
 
     private const string KitRule =
         "- A interface usa o @mariliz/ui-kit (decisão de design system do projeto): telas com Button, TextFormField, SelectFormField, EmptyState, LoadingState,\n" +
@@ -22,7 +23,8 @@ internal static class ScaffoldGuide
         "  O tema que a pessoa escolheu fica só em src/shared/ui/theme.ts: nenhuma cor escrita fora dele. Toda tela nasce do modelo de página em src/shared/ui/page\n" +
         "  (PageContainer, PageHeader, ControlRow e Section), sem espaçamento próprio. O Provider já está no src/shared/ui/app-provider.tsx; formulários\n" +
         "  usam FormProvider com zodResolver; links e abas navegam por href. Toda tela que busca dados trata carregando, vazio e erro, e todo teste de tela\n" +
-        "  inclui a verificação de acessibilidade (src/test/axe.ts). Não desligue o Provider nem troque a fonte.\n";
+        "  inclui a verificação de acessibilidade (src/test/axe.ts). Não desligue o Provider nem troque a fonte. O \"Sem dado\" é o NO_DATA do modelo\n" +
+        "  de página, e o src/shared/ui/theme.test.ts reprova os dois traços em src/.\n";
 
     private static string AuthRule(FrontendAuth auth) => auth.Kind switch
     {

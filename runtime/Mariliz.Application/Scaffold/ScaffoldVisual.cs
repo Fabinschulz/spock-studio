@@ -3,8 +3,8 @@ using Mariliz.Application.Design;
 
 namespace Mariliz.Application.Scaffold;
 
-// A conferência visual que vai junto do projeto (npm run check:visual): abre cada tela num navegador, em largura de celular e de computador, nos dois
-// temas, e reprova corte, aperto, sobreposição e rolagem horizontal. Vai no projeto porque o navegador da avaliação do Spock é opcional, fica fora do
+// A conferência visual que vai junto do projeto (npm run check:visual): abre cada tela num navegador, em largura de celular e de computador (nos dois
+// temas) e numa intermediária, e reprova corte, aperto, sobreposição, altura desigual, travessão no lugar de dado e rolagem horizontal. Vai no projeto porque o navegador da avaliação do Spock é opcional, fica fora do
 // instalador e precisa do app já no ar; aqui o próprio script sobe o app, responde a API com dados de exemplo e usa o navegador da máquina.
 internal static class ScaffoldVisual
 {
@@ -24,8 +24,8 @@ internal static class ScaffoldVisual
     /// <param name="keyGate">O app pede a chave de acesso: a conferência passa pela tela de acesso antes de cada tela.</param>
     public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout? layout, bool keyGate = false) =>
     [
-        (CheckFile, "Gravar a conferência visual: cada tela em celular e computador, nos dois temas", Check),
-        (MeasureFile, "Gravar as medições da conferência visual: corte, aperto, sobreposição e rolagem", Measure),
+        (CheckFile, "Gravar a conferência visual: cada tela em celular, janela intermediária e computador", Check),
+        (MeasureFile, "Gravar as medições da conferência visual: corte, aperto, sobreposição, altura, travessão e rolagem", Measure),
         (ScreensFile, "Gravar o que a conferência visual abre, com os dados de exemplo da API", Screens(layout, keyGate))
     ];
 
@@ -79,8 +79,8 @@ internal static class ScaffoldVisual
     }
 
     private const string Check = """
-        // Conferência visual: abre cada tela num navegador de verdade, em largura de celular e de computador, no tema claro e no escuro, e reprova
-        // corte, aperto, sobreposição e rolagem horizontal. Uso: npm run check:visual (ou, só as telas cujo nome tem um trecho: npm run check:visual -- vagas).
+        // Conferência visual: abre cada tela num navegador de verdade, em largura de celular e de computador (no tema claro e no escuro) e numa
+        // intermediária, e reprova corte, aperto, sobreposição, campo e botão de alturas diferentes, travessão no lugar de dado e rolagem horizontal. Uso: npm run check:visual (ou, só as telas cujo nome tem um trecho: npm run check:visual -- vagas).
         // As capturas ficam em visual-report/, fora do git.
         import { mkdir, rm, writeFile } from 'node:fs/promises'
         import { chromium } from 'playwright-core'
@@ -91,6 +91,8 @@ internal static class ScaffoldVisual
         const viewports = [
           { id: 'celular', width: 390, height: 844 },
           { id: 'computador', width: 1366, height: 820 },
+          // Janela pela metade do monitor, com o menu ao lado: onde abas e filtros apertam. O tema não muda o layout, um basta.
+          { id: 'intermediaria', width: 1000, height: 820, themes: ['light'] },
         ]
         const themes = ['light', 'dark']
         const report = 'visual-report'
@@ -208,7 +210,7 @@ internal static class ScaffoldVisual
 
           // Poucas abas de cada vez: cabe no tempo sem afogar a máquina.
           const queue = viewports.flatMap((viewport) =>
-            themes.flatMap((theme) => all.filter((screen) => !screen.only || screen.only === viewport.id).map((screen) => [viewport, theme, screen])),
+            (viewport.themes ?? themes).flatMap((theme) => all.filter((screen) => !screen.only || screen.only === viewport.id).map((screen) => [viewport, theme, screen])),
           )
           await Promise.all(
             Array.from({ length: PARALLEL }, async () => {
@@ -285,6 +287,8 @@ internal static class ScaffoldVisual
           for (const element of document.body.querySelectorAll('*')) {
             if (!visible(element) || element.closest('svg')) continue
             if (![...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim())) continue
+            // Dado ausente é "Sem dado": um texto que é só travessão ou meia-risca não diz nada.
+            if (/^[\u2012-\u2015]+$/.test(element.textContent.trim())) problems.push(`${name(element.parentElement)}: só um traço no lugar do dado; escreva "Sem dado"`)
             const style = getComputedStyle(element)
             const clippedX = /(hidden|clip)/.test(style.overflowX) && element.scrollWidth > element.clientWidth + 1
             const clippedY = /(hidden|clip)/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 3
@@ -299,6 +303,17 @@ internal static class ScaffoldVisual
             for (const table of document.querySelectorAll('.MuiDataGrid-virtualScroller, .MuiTableContainer-root'))
               if (visible(table) && table.scrollWidth > table.clientWidth + 1) problems.push('tabela com rolagem horizontal no computador')
 
+          // Aba cortada pela faixa de rolagem sem uma seta que a alcance.
+          for (const tabs of document.querySelectorAll('.MuiTabs-root')) {
+            const scroller = tabs.querySelector('.MuiTabs-scroller')
+            if (!scroller || !visible(scroller) || [...tabs.querySelectorAll('.MuiTabScrollButton-root:not(.Mui-disabled)')].some(visible)) continue
+            const frame = scroller.getBoundingClientRect()
+            for (const tab of tabs.querySelectorAll('[role="tab"]')) {
+              const box = tab.getBoundingClientRect()
+              if (box.left < frame.left - 1 || box.right > frame.right + 1) problems.push(`${name(tab)}: aba cortada, sem seta para alcançar`)
+            }
+          }
+
           // Sobreposição entre controles da mesma camada (página, janela ou gaveta).
           const layer = (element) => element.closest('[role="dialog"], .MuiDrawer-paper, .MuiPopover-paper') ?? document.body
           const controls = [...document.querySelectorAll('a[href], button, input, select, textarea, [role="button"], [role="checkbox"], [role="combobox"]')].filter(visible)
@@ -312,6 +327,27 @@ internal static class ScaffoldVisual
               const across = Math.min(one.right, two.right) - Math.max(one.left, two.left)
               const down = Math.min(one.bottom, two.bottom) - Math.max(one.top, two.top)
               if (across > 2 && down > 2) problems.push(`${name(a)} e ${name(b)}: um por cima do outro`)
+            }
+
+          // Campo e botão lado a lado têm a mesma altura. O que cresce pelo conteúdo (várias linhas, etiquetas) e a tabela ficam de fora.
+          const boxes = [...document.querySelectorAll('.MuiInputBase-root, .MuiButton-root')].filter(
+            (control) => visible(control) && !control.matches('.MuiInputBase-multiline') && !control.querySelector('.MuiChip-root') && !control.closest('.MuiDataGrid-root'),
+          )
+          const isField = (control) => control.matches('.MuiInputBase-root')
+          const title = (control) => {
+            if (!isField(control)) return name(control)
+            const label = control.closest('.MuiFormControl-root')?.querySelector('label')?.textContent ?? control.querySelector('input')?.getAttribute('aria-label') ?? ''
+            return `campo "${label.replace(/\s+/g, ' ').trim().slice(0, 40)}"`
+          }
+          for (let first = 0; first < boxes.length; first++)
+            for (let second = first + 1; second < boxes.length; second++) {
+              const [a, b] = [boxes[first], boxes[second]]
+              if ((!isField(a) && !isField(b)) || a.contains(b) || b.contains(a) || layer(a) !== layer(b)) continue
+              const [one, two] = [a.getBoundingClientRect(), b.getBoundingClientRect()]
+              const gap = Math.max(two.left - one.right, one.left - two.right)
+              const shared = Math.min(one.bottom, two.bottom) - Math.max(one.top, two.top)
+              if (gap < 0 || gap > 48 || shared < Math.min(one.height, two.height) / 2 || Math.abs(one.height - two.height) <= 2) continue
+              problems.push(`${title(a)} com ${Math.round(one.height)}px e ${title(b)} com ${Math.round(two.height)}px na mesma linha`)
             }
 
           return [...new Set(problems)]

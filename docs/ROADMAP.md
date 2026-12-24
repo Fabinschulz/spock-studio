@@ -480,6 +480,33 @@ limite de gasto, ou uma pessoa na frente da tela:
   - **História de fundação não avisada:** um pedido de histórias de um épico não diz que dependem de outra ainda não feita (a
     tela criou o próprio campo de tenant). O backlog não declara dependência entre histórias.
 
+### Lacunas vistas na quarta criação do zero (2026-12-24)
+
+- **Origem:** o mesmo painel. Build, lint, testes e `check:visual` saíram limpos, e três defeitos ficaram para o olho.
+- **Feito:**
+  - *Altura dos campos:* o `SelectField` do kit ficava com 56px ao lado do campo de texto de 40px; o `TextField` com `select`
+    e o `AutocompleteField`, com 52px. O tema do esqueleto iguala os três à altura do botão, sem a prop `size`.
+  - *Abas em janela intermediária:* a última aba saía cortada, sem seta. O tema reduz o respiro lateral de cada aba de 64px
+    para 24px e devolve a seta a partir de 600px quando não couber.
+  - *Dado ausente:* a regra do Harness, o brief e o roteiro do esqueleto mandam escrever "Sem dado", sem travessão nem
+    meia-risca. O modelo de página exporta `NO_DATA`, o `theme.test.ts` reprova os dois traços em `src/` e o nome do produto
+    entra com hífen.
+  - *Conferência visual:* abre também uma janela de 1000px (tema claro) e reprova campo e botão de alturas diferentes na mesma
+    linha, aba cortada sem seta e texto que é só um traço.
+- **Conferido:** esqueleto gerado pelo motor a partir do desenho da prova, com build, lint, 72 testes e `check:visual` em 37
+  telas sem problema. Numa cópia da tela de pedidos da prova, a conferência nova com o tema antigo reprova os três defeitos
+  (37 problemas em 52 telas, com um dado de exemplo nulo); com o tema novo sobram só os 15 do travessão escrito na tela.
+- **Falta:**
+  - **No `@mariliz/ui-kit`** (outro repositório): o `SelectField` seguir o `size` padrão do tema; o `TabBar` não esconder as
+    setas a partir de 600px e não dar 64px de lado a cada aba. O tema do esqueleto contorna os dois.
+  - **Aba selecionada com muitas abas ou rótulos longos:** quando ainda não cabe, a seta aparece, mas a aba aberta pode
+    nascer cortada na borda até a pessoa rolar.
+  - **`SelectFormField` e `AutocompleteField` no `ControlRow`** encolhem até quase sumir: o modelo de página só dá largura ao
+    campo que é filho direto. A conferência acusa o rótulo cortado.
+  - **A conferência só vê o travessão que aparece** com os dados de exemplo; o que depende de dado ausente fica por conta do
+    teste que lê o `src/`.
+  - **Prova com agente real** destas correções, e projeto já criado não recebe o esqueleto de novo.
+
 ### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
 
 - **Feito (PR aberto, sem merge):** `management.pullrequest.detail` lê o PR no GitHub (só `GET`: commits, diff com limite,

@@ -101,10 +101,7 @@ internal static class ScaffoldKit
     public static string Theme(InterfaceTheme? chosen)
     {
         var theme = chosen ?? InterfaceTheme.From(new() { ["proposal"] = InterfaceThemes.Proposals[0].Id })!;
-        var sizes = theme.Density == ThemeDensities.Compact
-            ? "\n        MuiFormControl: { defaultProps: { size: 'small' } },"
-            : "";
-        var textSize = theme.Density == ThemeDensities.Compact ? "\n          defaultProps: { size: 'small' }," : "";
+        var fieldSize = theme.Density == ThemeDensities.Compact ? "\n          defaultProps: { size: 'small' }," : "";
         var origin = chosen is null
             ? "// A pessoa ainda não escolheu o tema no desenho: este é o padrão do kit. Peça a escolha em Da ideia ao projeto, etapa Arquitetura."
             : $"// Tema escolhido pela pessoa no desenho: {theme.Name} (.spock/arquitetura/interface.json, designSystem.theme).";
@@ -182,8 +179,30 @@ internal static class ScaffoldKit
                       styleOverrides: { root: { '&.Mui-focusVisible': { outline: `2px solid ${t.primary}`, outlineOffset: 2 } } },
                     },
                     // Sem o respiro vertical do kit o botão fica com a altura exata do campo, e um rótulo de duas linhas ainda cresce.
-                    MuiButton: { styleOverrides: { root: { '&.MuiButton-root': { minHeight: controlHeight, paddingTop: 0, paddingBottom: 0 } } } },{{sizes}}
-                    MuiTextField: {{{textSize}}
+                    MuiButton: { styleOverrides: { root: { '&.MuiButton-root': { minHeight: controlHeight, paddingTop: 0, paddingBottom: 0 } } } },
+                    // O SelectField do kit só reduz a altura com a prop size, e a busca soma o próprio respiro: o tema iguala os dois ao campo de texto.
+                    MuiFormControl: {{{fieldSize}}
+                      styleOverrides: {
+                        root: {
+                          '& .MuiInputBase-root .MuiSelect-select.MuiInputBase-input': { height: `${controlHeight}px !important`, boxSizing: 'border-box', paddingTop: 8, paddingBottom: 8 },
+                        },
+                      },
+                    },
+                    MuiAutocomplete: { styleOverrides: { root: { '& .MuiOutlinedInput-root.MuiInputBase-root': { paddingTop: 0, paddingBottom: 0 } } } },
+                    // O TabBar do kit dá 64px de cada lado a cada aba e esconde as setas a partir de 600px: numa janela estreita a última fica cortada, sem como chegar a ela.
+                    MuiTab: { styleOverrides: { root: { '&.MuiTab-root': { paddingLeft: 24, paddingRight: 24 } } } },
+                    MuiTabs: {
+                      styleOverrides: {
+                        root: {
+                          // A seta volta quando não couber, e a que não tem para onde ir não ocupa lugar. No celular vale o do kit.
+                          '@media (min-width:600px)': {
+                            '& .MuiTabs-scrollButtons.MuiTabScrollButton-root': { display: 'inline-flex' },
+                            '& .MuiTabs-scrollButtons.MuiTabScrollButton-root.Mui-disabled': { width: 0, overflow: 'hidden' },
+                          },
+                        },
+                      },
+                    },
+                    MuiTextField: {{{fieldSize}}
                       styleOverrides: {
                         root: {
                           // O campo do kit tem altura própria: o seletor mais específico o iguala ao botão (texto de várias linhas fica de fora).
@@ -267,6 +286,16 @@ internal static class ScaffoldKit
           })
         })
 
+        describe('dado ausente', () => {
+          // Na tela, no formatador e no teste o que falta é "Sem dado" (NO_DATA, do modelo de página).
+          it('nenhum arquivo usa travessão nem meia-risca', () => {
+            const offenders = Object.entries(sources)
+              .filter(([, source]) => /[\u2012-\u2015]/.test(source))
+              .map(([path]) => path)
+            expect(offenders).toEqual([])
+          })
+        })
+
         """;
 
     public const string Columns = """
@@ -323,6 +352,9 @@ internal static class ScaffoldKit
         import { controlHeight } from '@/shared/ui/theme'
 
         // O modelo de página: toda tela nasce destas peças, e a largura e o espaçamento saem só daqui.
+
+        /** O que a tela e o formatador escrevem quando o dado não existe: nunca travessão nem meia-risca. */
+        export const NO_DATA = 'Sem dado'
 
         /** Um campo sozinho esticado na tela inteira é difícil de ler. */
         export const FIELD_MAX_WIDTH = 400
