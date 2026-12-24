@@ -18,6 +18,7 @@ import {
 import { architectureStatusText } from '../../domain/workspace-status';
 import { useArchitecture, useModernization } from '../../hooks/use-architecture';
 import { ModernizationSection } from '../modernization/modernization-section';
+import { ParitySection } from '../parity/parity-section';
 import { AnalysisSection } from './architecture-analysis-section';
 import { AssessmentSection } from './architecture-assessment-section';
 
@@ -66,6 +67,7 @@ export function ArchitectureWorkspace({ client, project }: ArchitectureWorkspace
         {area === 'modernization' ? (
           <ModernizationSection client={client} projectId={project.projectId} modernization={modernization} />
         ) : null}
+        {area === 'parity' ? <ParitySection client={client} projectId={project.projectId} /> : null}
       </WorkspacePanel>
     </Workspace>
   );

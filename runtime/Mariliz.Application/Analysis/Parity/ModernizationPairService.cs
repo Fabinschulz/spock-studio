@@ -22,6 +22,9 @@ public sealed class ModernizationPairService(
 
     public IReadOnlyList<ModernizationPairView> List() => [.. store.List().OrderBy(pair => pair.CreatedAt).ThenBy(pair => pair.Id, StringComparer.Ordinal).Select(View)];
 
+    /// <summary>Os projetos autorizados, na ordem em que o Spock os lista: é de onde a pessoa escolhe os dois lados de um par novo.</summary>
+    public IReadOnlyList<PairCandidate> Candidates() => [.. workspace.Projects().Select(project => new PairCandidate(project.ProjectId, project.DisplayName))];
+
     public ModernizationPairView Create(string legacyProjectId, string modernProjectId)
     {
         if (legacyProjectId == modernProjectId)
