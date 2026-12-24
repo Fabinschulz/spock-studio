@@ -2,6 +2,9 @@
 
 > Data: 2026-12-19. Proposta; nada implementado. Convenções no [README](README.md). Depende do modelo do
 > [documento 4](04_KNOWLEDGE_GRAPH_SPEC.md).
+>
+> Ajuste de 2026-12-24 (entrega 5.8 do [documento 9](09_IMPLEMENTATION_ROADMAP.md)): as seções 5.2 e 6 passaram a tratar a validação como
+> qualificador do estado, e não como um estado à parte. O que mudou e o porquê estão na seção 6.
 
 ## 1. Ponto de partida **[F]**
 
@@ -70,7 +73,7 @@ O casamento é um **conjunto de evidências**, na ordem de força:
 
 | Evidência | Como se obtém | Peso para afirmar paridade |
 | --- | --- | --- |
-| **Comportamento observado** | testes de caracterização do legado reexecutados contra o moderno; entradas e saídas gravadas (golden) | **prova**: única que sustenta "implementado e validado" |
+| **Comportamento observado** | testes de caracterização do legado reexecutados contra o moderno; entradas e saídas gravadas (golden) | **prova**: única que dá a validação "validado" a um estado |
 | **Contrato equivalente** | rota, verbo, esquema de entrada e saída, nome de evento, tabela e colunas, endpoint externo chamado | forte: sustenta "implementado" sem validar o comportamento |
 | **Dados tocados** | mesmo conjunto de tabelas e colunas lidas e escritas, mesmas filas e serviços | média |
 | **Estrutura do fecho** | impressão digital do fecho (tipos de operação, bordas, ramos) normalizada | média; gera candidatos |
@@ -83,17 +86,17 @@ Regras duras:
 2. **O modelo de linguagem propõe correspondência e explica; a evidência decide.** O candidato do modelo não pontua como prova.
 3. **Cada correspondência guarda as evidências que a sustentam e as que a contradizem**, e a **menor classe** entre as usadas
    (como o "elo mais fraco" do caminho).
-4. Sem teste de caracterização, a melhor classe possível é "implementado, não validado": o relatório diz isso e **recomenda gerar
-   o teste** (esta é uma tarefa que o Spock já sabe orquestrar).
+4. Sem teste de caracterização, o melhor resultado possível é o estado "implementado" com a validação "não validado" (seção 6): o
+   relatório diz isso e **recomenda gerar o teste** (esta é uma tarefa que o Spock já sabe orquestrar).
 
 Exemplo do pedido:
 
 | Legado | Moderno | Evidências aceitas | Estado |
 | --- | --- | --- | --- |
-| módulo de autenticação (`Login`, `Sessao`) | `AuthenticationService` + provedor de identidade | rota de login e esquema de token comparados; fluxo de falha reexecutado; **sem** teste de expiração de sessão | implementado, **parcialmente validado**: falta comportamento de expiração |
+| módulo de autenticação (`Login`, `Sessao`) | `AuthenticationService` + provedor de identidade | rota de login e esquema de token comparados; fluxo de falha reexecutado; **sem** teste de expiração de sessão | **implementado**, validado no fluxo observado; a expiração de sessão não tem cenário e isso fica dito |
 | regras de autorização (`if` por perfil em 14 pontos) | políticas de autorização | candidato por estrutura do fecho; regras do legado listadas como candidatas à aprovação | **regra de negócio não identificada** até alguém aprovar o conjunto |
 | persistência de usuários (tabela `Usuarios`) | `UserRepository` | tabela e colunas escritas iguais; coluna `UltimoAcesso` não escrita no moderno | **comportamento diferente** |
-| integração com serviço externo X | `ExternalIdentityIntegration` | mesmo endpoint e esquema; tratamento de timeout diferente | implementado, comportamento diferente (timeout) |
+| integração com serviço externo X | `ExternalIdentityIntegration` | mesmo endpoint e esquema; tratamento de timeout diferente | **implementado com comportamento diferente** (timeout) |
 
 ## 6. Classificação de resultados (GAP Analysis)
 
@@ -101,19 +104,35 @@ Cada capacidade, dependência e regra do legado recebe **um** estado, com a evid
 
 | Estado | Critério mínimo de evidência |
 | --- | --- |
-| **Implementado e validado** | correspondência por contrato **e** teste de caracterização verde no moderno |
-| **Implementado parcialmente** | parte do fecho ou dos contratos sem correspondente (lista exata do que falta) |
-| **Não implementado** | nenhum candidato com evidência de contrato ou dados; capacidade do legado sem par |
+| **Implementado** | correspondência por contrato, ou correspondência confirmada pela pessoa. Sai sempre com a validação ao lado (abaixo) |
+| **Implementado parcialmente** | parte do fecho ou dos contratos sem correspondente (lista exata do que falta). Também sai com a validação |
+| **Não implementado** | capacidade do legado sem correspondência nenhuma, nem candidata; ou com todas recusadas pela pessoa |
 | **Implementado com comportamento diferente** | correspondência por contrato, divergência observada (teste, dados escritos, tratamento de erro) |
-| **Substituído por outra solução arquitetural** | a responsabilidade existe no destino por mecanismo diferente (por exemplo, regra no código virou política do provedor de identidade); exige declaração aprovada |
+| **Substituído por outra solução arquitetural** | a responsabilidade existe no destino por mecanismo diferente (por exemplo, regra no código virou política do provedor de identidade); exige declaração aprovada. Também sai com a validação |
 | **Dependência não migrada** | pacote, serviço externo, tabela ou fila usado pelo legado e ausente no destino |
 | **Regra de negócio não identificada** | fecho contém condições sem regra aprovada nem correspondente; ou regra documentada sem implementação achada |
-| **Necessita validação humana** | evidência só estrutural ou textual, ou evidências em conflito; nunca resolvido por modelo |
+| **Necessita validação humana** | evidência só estrutural ou textual, contrato que aponta um grupo e não um par (classe `ambiguous`), ou evidências em conflito; nunca resolvido por modelo |
 | **Não aplicável ao destino** | declarado (aprovado) com motivo; o relatório lista para revisão periódica |
 
-O **relatório de GAP** traz, por estado: quantidade, lista com evidência, risco (pela criticidade da capacidade, documento 6) e a
-ação recomendada. Não traz nota global de "porcentagem migrada" apresentada como verdade; traz a **distribuição por estado e por
-classe de evidência**, para que "80% implementado" não esconda que só 10% foi validado.
+**Validação: um qualificador, não um décimo estado.** Os nove estados dizem **o que existe** no destino; a validação diz **como se
+sabe**. Ela vale nos três estados que afirmam que a responsabilidade está no destino (implementado, implementado parcialmente e
+substituído por outra solução) e tem dois valores:
+
+| Validação | Critério |
+| --- | --- |
+| **Validado** | pelo menos um cenário de caracterização observado verde no moderno para a correspondência, e nenhum vermelho |
+| **Não validado** | nenhum comportamento observado |
+
+Nos outros seis estados não há validação. "Implementado e validado" é o estado "implementado" com a validação "validado"; o
+"implementado, não validado" da seção 5.2 é o mesmo estado com a validação "não validado". Um cenário vermelho não é um valor da
+validação: leva ao estado "implementado com comportamento diferente". Não existe "parcialmente validado": nenhuma evidência diz o que
+**faltou** observar; o item traz a contagem dos cenários observados e o leitor julga. Um estado à parte ("implementado, não
+validado") foi descartado porque deixaria "parcial" e "substituído" sem poder dizer se foram observados, ou obrigaria a multiplicar
+estados. **O estado nunca é mostrado sem a validação ao lado**, e toda contagem por estado traz os dois juntos.
+
+O **relatório de GAP** traz, por estado: quantidade (com a validação), lista com evidência, risco (pela criticidade da capacidade,
+documento 6) e a ação recomendada. Não traz nota global de "porcentagem migrada" apresentada como verdade; traz a **distribuição por
+estado e por classe de evidência**, para que "80% implementado" não esconda que só 10% foi validado.
 
 ## 7. Checkpoints técnicos na migração direta **[R]**
 

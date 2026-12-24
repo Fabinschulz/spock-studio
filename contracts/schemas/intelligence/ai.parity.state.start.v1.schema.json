@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/intelligence/ai.parity.state.start.v1.schema.json",
+  "title": "Motor → inteligência: os estados de paridade de um par de projetos",
+  "description": "O par (o projeto legado e o moderno, que o motor já conferiu como autorizados), a raiz onde o motor guarda os índices, as declarações da pessoa que valem hoje e os fatos lidos. Só lê: o casamento é calculado pelo pedido dele, e a declaração é guardada pelo motor, que a manda aqui. 'declarations' vêm na ordem em que foram gravadas, uma por assunto; o motivo que a pessoa escreveu não viaja. 'observations', 'dependencies' e 'rules' são opcionais: o campo ausente quer dizer que o fato não foi lido, e a resposta diz isso como ponto cego; a lista vazia quer dizer que foi lido e não há nenhum. O pedido nunca traz pasta de projeto nem texto de arquivo.",
+  "type": "object",
+  "required": [
+    "schema",
+    "parityId",
+    "pairId",
+    "action",
+    "knowledgeRoot",
+    "sides",
+    "declarations"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ai.parity.state.start.v1"
+    },
+    "parityId": {
+      "description": "O id deste pedido; a resposta o repete.",
+      "type": "string",
+      "pattern": "^pty-[0-9a-f]{12}$"
+    },
+    "pairId": {
+      "description": "O par de modernização que a pessoa criou no motor. O espaço de comparação é guardado por par.",
+      "type": "string",
+      "pattern": "^pair-[0-9a-f]{12}$"
+    },
+    "action": {
+      "enum": [
+        "read"
+      ]
+    },
+    "knowledgeRoot": {
+      "description": "A raiz dos índices, mantida pelo motor. O espaço de comparação fica nela, fora da pasta de qualquer projeto.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "sides": {
+      "description": "Os dois lados do par. Os dois projetos precisam ser diferentes: quem lê o pedido recusa um projeto comparado com ele mesmo.",
+      "type": "object",
+      "required": [
+        "legacy",
+        "modern"
+      ],
+      "properties": {
+        "legacy": {
+          "$ref": "#/$defs/side"
+        },
+        "modern": {
+          "$ref": "#/$defs/side"
+        }
+      },
+      "additionalProperties": false
+    },
+    "limit": {
+      "description": "Quantos itens a resposta lista em cada lista (capacidades do legado com o estado, e capacidades só do moderno). Sem ele, 200.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+    },
+    "declarations": {
+      "description": "As declarações em vigor. 'confirm' e 'refuse' são sobre um par de capacidades e trazem as duas; 'replaced' e 'not_applicable' são sobre a capacidade do legado e trazem 'modern' nulo. Quem lê o pedido recusa dois itens com o mesmo id ou o mesmo assunto.",
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "$ref": "#/$defs/declaration"
+      }
+    },
+    "observations": {
+      "description": "Os cenários de caracterização observados num par: quantos passaram e quantos falharam no moderno. Pelo menos um dos dois é maior que zero.",
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "required": [
+          "legacy",
+          "modern",
+          "passed",
+          "failed"
+        ],
+        "properties": {
+          "legacy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 700
+          },
+          "modern": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 700
+          },
+          "passed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "properties": {
+              "passed": {
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "properties": {
+              "failed": {
+                "minimum": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    "dependencies": {
+      "description": "As dependências que uma capacidade do legado usa e que o destino não tem, com a classe de confiança da leitura.",
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "required": [
+          "capability",
+          "kind",
+          "name",
+          "confidence"
+        ],
+        "properties": {
+          "capability": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 700
+          },
+          "kind": {
+            "enum": [
+              "package",
+              "service",
+              "table",
+              "queue"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "confidence": {
+            "enum": [
+              "resolved",
+              "approved",
+              "extracted",
+              "declared",
+              "inferred",
+              "ambiguous",
+              "broken"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "rules": {
+      "description": "As regras de negócio aprovadas de uma capacidade do legado que não têm correspondente no destino, pelo id do registro.",
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "required": [
+          "capability",
+          "rule"
+        ],
+        "properties": {
+          "capability": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 700
+          },
+          "rule": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "side": {
+      "type": "object",
+      "required": [
+        "projectId"
+      ],
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "pattern": "^p-[0-9a-f]{12}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "declaration": {
+      "type": "object",
+      "required": [
+        "id",
+        "verdict",
+        "legacy",
+        "modern"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^pdc-[0-9a-f]{12}$"
+        },
+        "verdict": {
+          "enum": [
+            "confirm",
+            "refuse",
+            "replaced",
+            "not_applicable"
+          ]
+        },
+        "legacy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 700
+        },
+        "modern": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 700
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "confirm",
+                  "refuse"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "modern": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "replaced",
+                  "not_applicable"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "modern": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

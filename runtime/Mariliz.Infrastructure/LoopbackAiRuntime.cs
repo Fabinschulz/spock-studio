@@ -11,7 +11,7 @@ using Mariliz.Application.Protocol;
 namespace Mariliz.Infrastructure;
 
 // A entrada padrão do filho fica fechada, para não herdar o canal do protocolo.
-public sealed class LoopbackAiRuntime : IAiRuntime, IInvestigationRuntime, IChangeImpactRuntime, IContextPreviewRuntime, IKnowledgeSearchRuntime, IKnowledgeIndexRuntime, ISurfaceRuntime, IParitySpaceRuntime, IParityMatchRuntime
+public sealed class LoopbackAiRuntime : IAiRuntime, IInvestigationRuntime, IChangeImpactRuntime, IContextPreviewRuntime, IKnowledgeSearchRuntime, IKnowledgeIndexRuntime, ISurfaceRuntime, IParitySpaceRuntime, IParityMatchRuntime, IParityStateRuntime
 {
     private const int MaxLine = 1_000_000;
 
@@ -170,6 +170,9 @@ public sealed class LoopbackAiRuntime : IAiRuntime, IInvestigationRuntime, IChan
 
     public Task<JsonObject> ParityMatchAsync(JsonObject request, CancellationToken ct) =>
         StreamAsync("v1/parity-matches", request, static _ => { }, ["ai.parity.match.ack.v1"], ct);
+
+    public Task<JsonObject> ParityStateAsync(JsonObject request, CancellationToken ct) =>
+        StreamAsync("v1/parity-states", request, static _ => { }, ["ai.parity.state.ack.v1"], ct);
 
     public async Task CancelAsync(string runId, string? projectId = null, string? executionRoot = null)
     {

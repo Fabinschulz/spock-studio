@@ -1,0 +1,23 @@
+{
+  "schema": "ai.parity.state.start.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "read",
+  "knowledgeRoot": "C:/dados/conhecimento",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa"
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb"
+    }
+  },
+  "declarations": [
+    {
+      "id": "dec-000000000001",
+      "verdict": "confirm",
+      "legacy": "capability:entry_point:lib/app_router.dart#ep:page /clientes",
+      "modern": "capability:entry_point:src/app/clientes/novo/page.tsx#ep:page /clientes/novo"
+    }
+  ]
+}

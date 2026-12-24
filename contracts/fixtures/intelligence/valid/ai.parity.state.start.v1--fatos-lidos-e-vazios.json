@@ -1,0 +1,19 @@
+{
+  "schema": "ai.parity.state.start.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "read",
+  "knowledgeRoot": "C:/dados/conhecimento",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa"
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb"
+    }
+  },
+  "declarations": [],
+  "observations": [],
+  "dependencies": [],
+  "rules": []
+}

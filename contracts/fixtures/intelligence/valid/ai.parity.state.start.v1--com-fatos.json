@@ -1,0 +1,51 @@
+{
+  "schema": "ai.parity.state.start.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "read",
+  "knowledgeRoot": "C:/dados/conhecimento",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa"
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb"
+    }
+  },
+  "declarations": [
+    {
+      "id": "pdc-000000000001",
+      "verdict": "confirm",
+      "legacy": "capability:entry_point:lib/app_router.dart#ep:page /relatorios",
+      "modern": "capability:entry_point:src/app/relatorios/page.tsx#ep:page /relatorios"
+    }
+  ],
+  "observations": [
+    {
+      "legacy": "capability:entry_point:lib/app_router.dart#ep:page /entrar",
+      "modern": "capability:entry_point:src/app/entrar/page.tsx#ep:page /entrar",
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "legacy": "capability:entry_point:lib/app_router.dart#ep:page /pedidos",
+      "modern": "capability:entry_point:src/app/encomendas/page.tsx#ep:page /encomendas",
+      "passed": 1,
+      "failed": 1
+    }
+  ],
+  "dependencies": [
+    {
+      "capability": "capability:entry_point:lib/app_router.dart#ep:page /clientes",
+      "kind": "service",
+      "name": "fila de cadastro",
+      "confidence": "inferred"
+    }
+  ],
+  "rules": [
+    {
+      "capability": "capability:entry_point:lib/app_router.dart#ep:page /relatorios",
+      "rule": "kn-0000000000a1"
+    }
+  ]
+}

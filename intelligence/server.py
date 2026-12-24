@@ -37,6 +37,7 @@ from workflows.impact.graph import run_impact  # noqa: E402
 from workflows.investigation.graph import run_investigation  # noqa: E402
 from workflows.parity.match import run_parity_match  # noqa: E402
 from workflows.parity.run import run_parity  # noqa: E402
+from workflows.parity.state import run_parity_state  # noqa: E402
 
 # O maior pedido é a sincronização do índice de um projeto grande: a lista inteira das fontes (até 10.000 arquivos, mais os documentos
 # que o motor monta) e até 1,5 milhão de caracteres de texto. O motor escreve \uXXXX para o que não é ASCII e para aspas e os sinais
@@ -153,6 +154,9 @@ def make_handler(token: str):
                     return
                 if path == "/v1/parity-matches":
                     self._stream(run_parity_match(payload))
+                    return
+                if path == "/v1/parity-states":
+                    self._stream(run_parity_state(payload))
                     return
                 action = _ACTION_ROUTE.match(path)
                 if action and action.group(1) == "resume":

@@ -87,6 +87,9 @@ public static class ProtocolMethods
     public const string ModernizationPairCreate = "modernization.pair.create";
     public const string ModernizationPairRemove = "modernization.pair.remove";
     public const string ModernizationPairState = "modernization.pair.state";
+    public const string ModernizationParityGet = "modernization.parity.get";
+    public const string ModernizationParityCompute = "modernization.parity.compute";
+    public const string ModernizationParityDeclare = "modernization.parity.declare";
     public const string DecisionList = "decision.list";
     public const string DecisionGet = "decision.get";
     public const string KnowledgeRegistryPropose = "knowledge.registry.propose";
@@ -413,6 +416,8 @@ public static class ProtocolMethods
         ManagementAsk, ManagementInvestigate, ManagementPortfolioAsk,
         // Perguntam ao runtime de IA pelo espaço de comparação do par (até 60 s quando o runtime ainda está subindo).
         ModernizationPairState, ModernizationPairRemove,
+        // Os três perguntam ao runtime de IA pelos estados do par; calcular ainda lê o levantamento inteiro dos dois índices.
+        ModernizationParityGet, ModernizationParityCompute, ModernizationParityDeclare,
         AiToolList, ContextReview, ContextPromptBrief, ContextTaskContext, ContextFocus,
         // Roda a CLI da ferramenta (no máximo 30 s, duas vezes) ou grava o JSON dela.
         IdeConfigure,
@@ -494,6 +499,9 @@ public static class ProtocolMethods
 
     // O par é criado e removido só pela pessoa. Nenhum destes entra no catálogo do Boot nem no MCP: a leitura da paridade pela IDE tem ferramenta própria, com o escopo do vínculo.
     public static readonly IReadOnlyList<string> ModernizationPairs = [ModernizationPairList, ModernizationPairCreate, ModernizationPairRemove, ModernizationPairState];
+
+    // A declaração sobre a paridade é da pessoa, na tela. Nenhum destes entra no catálogo do Boot nem no MCP: nenhum caminho de agente grava declaração.
+    public static readonly IReadOnlyList<string> ModernizationParity = [ModernizationParityGet, ModernizationParityCompute, ModernizationParityDeclare];
 
     public static readonly IReadOnlyList<string> Scaffold = [ProjectScaffold];
 

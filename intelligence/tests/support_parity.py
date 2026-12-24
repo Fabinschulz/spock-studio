@@ -138,3 +138,10 @@ def match_payload(root: str, action: str = "read", **changes) -> dict:
         "schema": "ai.parity.match.start.v1", "parityId": "pty-cccccccccccc", "pairId": PAIR, "action": action, "knowledgeRoot": root,
         "sides": {"legacy": {"projectId": OLD}, "modern": {"projectId": NEW}}, **changes,
     }
+
+
+def state_payload(root: str, declarations: list[dict] | None = None, **changes) -> dict:
+    return {
+        "schema": "ai.parity.state.start.v1", "parityId": "pty-cccccccccccc", "pairId": PAIR, "action": "read", "knowledgeRoot": root,
+        "sides": {"legacy": {"projectId": OLD}, "modern": {"projectId": NEW}}, "declarations": declarations or [], **changes,
+    }

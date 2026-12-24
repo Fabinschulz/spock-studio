@@ -1,0 +1,574 @@
+{
+  "schema": "ai.parity.state.ack.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "read",
+  "status": "completed",
+  "generatedAt": "2026-12-24T12:00:00.000+00:00",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa",
+      "index": "read",
+      "graphRevision": 1,
+      "schemaVersion": 12,
+      "files": 12
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb",
+      "index": "read",
+      "graphRevision": 1,
+      "schemaVersion": 12,
+      "files": 11
+    }
+  },
+  "space": {
+    "state": "ready",
+    "change": "none",
+    "createdAt": "2026-12-24T12:00:00.000+00:00",
+    "recorded": {
+      "legacy": 1,
+      "modern": 1
+    },
+    "stale": {
+      "checked": true,
+      "sides": []
+    }
+  },
+  "matching": {
+    "state": "ready",
+    "change": "none",
+    "computedAt": "2026-12-24T12:00:00.000+00:00",
+    "rules": 1
+  },
+  "rules": 1,
+  "summary": {
+    "capabilities": 4,
+    "byState": {
+      "implemented": {
+        "total": 2.5,
+        "validated": 0,
+        "notValidated": 2
+      },
+      "partial": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "not_implemented": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "different_behavior": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "replaced": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "dependency_not_migrated": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "rule_not_identified": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "needs_human_validation": {
+        "total": 2,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "not_applicable": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      }
+    },
+    "byEvidence": {
+      "behavior": 0,
+      "contract": 3,
+      "data": 0,
+      "structure": 0,
+      "text": 1,
+      "declaration": 0,
+      "rule": 0,
+      "none": 0
+    },
+    "byConfidence": {
+      "resolved": 0,
+      "approved": 0,
+      "extracted": 0,
+      "declared": 0,
+      "inferred": 3,
+      "ambiguous": 1,
+      "broken": 0,
+      "none": 0
+    },
+    "contested": 0,
+    "declarations": {
+      "received": 0,
+      "applied": 0,
+      "idle": 0,
+      "overridden": 0,
+      "orphaned": 0
+    },
+    "modernOnly": 1
+  },
+  "items": [
+    {
+      "capability": {
+        "id": "capability:entry_point:lib/app_router.dart#ep:page /entrar",
+        "kind": "page",
+        "method": null,
+        "path": "/entrar",
+        "route": "/entrar"
+      },
+      "state": "implemented",
+      "validation": "not_validated",
+      "reason": "sustained",
+      "confidence": "inferred",
+      "sustainedBy": "contract",
+      "contested": false,
+      "declaration": null,
+      "observed": {
+        "passed": 0,
+        "failed": 0
+      },
+      "counterparts": [
+        {
+          "modern": {
+            "id": "capability:entry_point:src/app/entrar/page.tsx#ep:page /entrar",
+            "kind": "page",
+            "method": null,
+            "path": "/entrar",
+            "route": "/entrar"
+          },
+          "correspondence": "cor-ce517dd89afc",
+          "kind": "matched",
+          "role": "sustains",
+          "confidence": "inferred",
+          "basis": [
+            "route",
+            "calls"
+          ],
+          "declaration": null,
+          "verdict": null,
+          "observed": null,
+          "evidence": {
+            "for": [
+              {
+                "kind": "route",
+                "finding": "route_equal",
+                "confidence": "inferred",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": "/entrar",
+                "modern": "/entrar",
+                "tokens": [],
+                "calls": [],
+                "omitted": 0
+              },
+              {
+                "kind": "calls",
+                "finding": "calls_same",
+                "confidence": "inferred",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": null,
+                "modern": null,
+                "tokens": [],
+                "calls": [
+                  {
+                    "method": "POST",
+                    "host": null,
+                    "path": "/api/sessao/entrar"
+                  }
+                ],
+                "omitted": 0
+              },
+              {
+                "kind": "name",
+                "finding": "name_similar",
+                "confidence": "ambiguous",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": null,
+                "modern": null,
+                "tokens": [
+                  "entrar"
+                ],
+                "calls": [],
+                "omitted": 0
+              }
+            ],
+            "against": []
+          },
+          "notCompared": []
+        }
+      ],
+      "missing": {
+        "calls": [],
+        "truncated": false
+      },
+      "dependencies": [],
+      "rules": []
+    },
+    {
+      "capability": {
+        "id": "capability:entry_point:lib/app_router.dart#ep:page /pedidos",
+        "kind": "page",
+        "method": null,
+        "path": "/pedidos",
+        "route": "/pedidos"
+      },
+      "state": "implemented",
+      "validation": "not_validated",
+      "reason": "sustained",
+      "confidence": "inferred",
+      "sustainedBy": "contract",
+      "contested": false,
+      "declaration": null,
+      "observed": {
+        "passed": 0,
+        "failed": 0
+      },
+      "counterparts": [
+        {
+          "modern": {
+            "id": "capability:entry_point:src/app/encomendas/page.tsx#ep:page /encomendas",
+            "kind": "page",
+            "method": null,
+            "path": "/encomendas",
+            "route": "/encomendas"
+          },
+          "correspondence": "cor-79da55bfe9ed",
+          "kind": "matched",
+          "role": "sustains",
+          "confidence": "inferred",
+          "basis": [
+            "calls"
+          ],
+          "declaration": null,
+          "verdict": null,
+          "observed": null,
+          "evidence": {
+            "for": [
+              {
+                "kind": "calls",
+                "finding": "calls_same",
+                "confidence": "inferred",
+                "count": 3,
+                "verbUnknown": 1,
+                "legacy": null,
+                "modern": null,
+                "tokens": [],
+                "calls": [
+                  {
+                    "method": "GET",
+                    "host": null,
+                    "path": "/api/pedidos"
+                  },
+                  {
+                    "method": "POST",
+                    "host": null,
+                    "path": "/api/pedidos"
+                  },
+                  {
+                    "method": "DELETE",
+                    "host": null,
+                    "path": "/api/pedidos/{}"
+                  }
+                ],
+                "omitted": 0
+              }
+            ],
+            "against": [
+              {
+                "kind": "route",
+                "finding": "route_differs",
+                "confidence": "inferred",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": "/pedidos",
+                "modern": "/encomendas",
+                "tokens": [],
+                "calls": [],
+                "omitted": 0
+              }
+            ]
+          },
+          "notCompared": []
+        }
+      ],
+      "missing": {
+        "calls": [],
+        "truncated": false
+      },
+      "dependencies": [],
+      "rules": []
+    },
+    {
+      "capability": {
+        "id": "capability:entry_point:lib/app_router.dart#ep:page /clientes",
+        "kind": "page",
+        "method": null,
+        "path": "/clientes",
+        "route": "/clientes"
+      },
+      "state": "needs_human_validation",
+      "validation": null,
+      "reason": "only_ambiguous",
+      "confidence": "ambiguous",
+      "sustainedBy": "text",
+      "contested": false,
+      "declaration": null,
+      "observed": {
+        "passed": 0,
+        "failed": 0
+      },
+      "counterparts": [
+        {
+          "modern": {
+            "id": "capability:entry_point:src/app/clientes/novo/page.tsx#ep:page /clientes/novo",
+            "kind": "page",
+            "method": null,
+            "path": "/clientes/novo",
+            "route": "/clientes/novo"
+          },
+          "correspondence": "cor-3b11e0fe729b",
+          "kind": "candidate",
+          "role": "open",
+          "confidence": "ambiguous",
+          "basis": [
+            "name"
+          ],
+          "declaration": null,
+          "verdict": null,
+          "observed": null,
+          "evidence": {
+            "for": [
+              {
+                "kind": "name",
+                "finding": "name_similar",
+                "confidence": "ambiguous",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": null,
+                "modern": null,
+                "tokens": [
+                  "cliente"
+                ],
+                "calls": [],
+                "omitted": 0
+              }
+            ],
+            "against": [
+              {
+                "kind": "route",
+                "finding": "route_differs",
+                "confidence": "inferred",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": "/clientes",
+                "modern": "/clientes/novo",
+                "tokens": [],
+                "calls": [],
+                "omitted": 0
+              }
+            ]
+          },
+          "notCompared": [
+            "calls_modern_empty"
+          ]
+        }
+      ],
+      "missing": {
+        "calls": [],
+        "truncated": false
+      },
+      "dependencies": [],
+      "rules": []
+    },
+    {
+      "capability": {
+        "id": "capability:entry_point:lib/app_router.dart#ep:page /relatorios",
+        "kind": "page",
+        "method": null,
+        "path": "/relatorios",
+        "route": "/relatorios"
+      },
+      "state": "needs_human_validation",
+      "validation": null,
+      "reason": "evidence_conflict",
+      "confidence": "inferred",
+      "sustainedBy": "contract",
+      "contested": false,
+      "declaration": null,
+      "observed": {
+        "passed": 0,
+        "failed": 0
+      },
+      "counterparts": [
+        {
+          "modern": {
+            "id": "capability:entry_point:src/app/relatorios/page.tsx#ep:page /relatorios",
+            "kind": "page",
+            "method": null,
+            "path": "/relatorios",
+            "route": "/relatorios"
+          },
+          "correspondence": "cor-4ab243cfc405",
+          "kind": "conflicting",
+          "role": "open",
+          "confidence": "inferred",
+          "basis": [
+            "route"
+          ],
+          "declaration": null,
+          "verdict": null,
+          "observed": null,
+          "evidence": {
+            "for": [
+              {
+                "kind": "route",
+                "finding": "route_equal",
+                "confidence": "inferred",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": "/relatorios",
+                "modern": "/relatorios",
+                "tokens": [],
+                "calls": [],
+                "omitted": 0
+              },
+              {
+                "kind": "name",
+                "finding": "name_similar",
+                "confidence": "ambiguous",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": null,
+                "modern": null,
+                "tokens": [
+                  "relatorio"
+                ],
+                "calls": [],
+                "omitted": 0
+              }
+            ],
+            "against": [
+              {
+                "kind": "calls",
+                "finding": "calls_disjoint",
+                "confidence": "inferred",
+                "count": 0,
+                "verbUnknown": 0,
+                "legacy": null,
+                "modern": null,
+                "tokens": [],
+                "calls": [],
+                "omitted": 0
+              }
+            ]
+          },
+          "notCompared": []
+        }
+      ],
+      "missing": {
+        "calls": [],
+        "truncated": false
+      },
+      "dependencies": [],
+      "rules": []
+    }
+  ],
+  "modernOnly": [
+    {
+      "id": "capability:entry_point:src/app/ajuda/page.tsx#ep:page /ajuda",
+      "kind": "page",
+      "method": null,
+      "path": "/ajuda",
+      "route": "/ajuda"
+    }
+  ],
+  "declarations": [],
+  "cut": {
+    "limit": 200,
+    "items": 0,
+    "modernOnly": 0
+  },
+  "blindSpots": [
+    {
+      "kind": "behavior_not_observed",
+      "detail": "Nenhum comportamento observado foi lido: não há execução de cenário de caracterização. Nenhum estado sai validado nem como comportamento diferente, e todo estado que afirma presença no destino sai como não validado.",
+      "where": null
+    },
+    {
+      "kind": "dependencies_not_read",
+      "detail": "As dependências do legado ausentes no destino (pacote, serviço, tabela, fila) não foram lidas: os dois lados não são comparados por dependência. Nenhuma capacidade sai como dependência não migrada.",
+      "where": null
+    },
+    {
+      "kind": "rules_not_read",
+      "detail": "As regras de negócio aprovadas sem correspondente no destino não foram lidas: não há vínculo entre a regra do legado e o que a cumpre no destino. Nenhuma capacidade sai como regra não identificada.",
+      "where": null
+    },
+    {
+      "kind": "missing_by_calls",
+      "detail": "O que falta num estado parcial é contado só pelas chamadas externas do legado que nenhum par que sustenta cobre. O conjunto vem do fecho por arquivo e cada par guarda até 10 chamadas: pode faltar mais do que o listado, e uma chamada que a tela só alcança pelo arquivo comum pode sair como falta sem ser.",
+      "where": null
+    },
+    {
+      "kind": "data_not_read",
+      "detail": "Dados tocados (tabela, coleção, armazenamento local) não têm leitor: nenhuma correspondência usa essa evidência.",
+      "where": null
+    },
+    {
+      "kind": "not_equivalence",
+      "detail": "Uma correspondência diz que o contrato coincide (a rota, as chamadas externas), não que as duas telas fazem a mesma coisa: nenhuma sai como equivalente, e o comportamento não foi comparado.",
+      "where": null
+    },
+    {
+      "kind": "calls_outside_core",
+      "detail": "O conjunto de chamadas de uma capacidade conta só as chamadas com caminho resolvido escritas fora do núcleo comum do lado: a chamada que quase toda tela alcança não distingue nenhuma e fica fora da conta.",
+      "where": null
+    },
+    {
+      "kind": "shape_not_fingerprint",
+      "detail": "A forma do conjunto de chamadas (verbo, número de segmentos e de parâmetros) é o que este índice dá de estrutura: não é a impressão digital do fecho, que pede tipos de operação e desvios, e só abre candidato.",
+      "where": null
+    },
+    {
+      "kind": "calls_unresolved",
+      "detail": "No projeto legado, 3 chamada(s) externa(s) não têm caminho resolvido e ficaram fora da conta: a tela que só chama assim não tem chamada que compare.",
+      "where": "legacy"
+    },
+    {
+      "kind": "calls_without_verb",
+      "detail": "No projeto legado, 1 chamada(s) do recorte são de método sem nome de verbo: foram comparadas só pelo caminho, e o verbo não foi conferido.",
+      "where": "legacy"
+    },
+    {
+      "kind": "survey_blind_spots",
+      "detail": "As capacidades do projeto legado vêm do levantamento do índice, que declara 16 ponto(s) cego(s) próprios (fecho por arquivo, leitores de rota e de chamada): valem para tudo o que foi comparado.",
+      "where": "legacy"
+    },
+    {
+      "kind": "survey_blind_spots",
+      "detail": "As capacidades do projeto moderno vêm do levantamento do índice, que declara 15 ponto(s) cego(s) próprios (fecho por arquivo, leitores de rota e de chamada): valem para tudo o que foi comparado.",
+      "where": "modern"
+    },
+    {
+      "kind": "revision_granularity",
+      "detail": "O espaço é invalidado pela revisão do grafo de cada índice, e ela só muda quando o grafo muda: uma edição que não altera nó nem relação do grafo não desatualiza o espaço.",
+      "where": null
+    }
+  ],
+  "limitations": []
+}

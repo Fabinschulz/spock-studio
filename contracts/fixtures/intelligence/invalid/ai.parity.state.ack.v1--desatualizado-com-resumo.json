@@ -1,0 +1,197 @@
+{
+  "schema": "ai.parity.state.ack.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "read",
+  "status": "completed_with_limitations",
+  "generatedAt": "2026-12-24T12:00:00.000+00:00",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa",
+      "index": "read",
+      "graphRevision": 2,
+      "schemaVersion": 12,
+      "files": 13
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb",
+      "index": "read",
+      "graphRevision": 1,
+      "schemaVersion": 12,
+      "files": 11
+    }
+  },
+  "space": {
+    "state": "stale",
+    "change": "none",
+    "createdAt": "2026-12-24T12:00:00.000+00:00",
+    "recorded": {
+      "legacy": 1,
+      "modern": 1
+    },
+    "stale": {
+      "checked": true,
+      "sides": [
+        "legacy"
+      ]
+    }
+  },
+  "matching": {
+    "state": "stale",
+    "change": "none",
+    "computedAt": "2026-12-24T12:00:00.000+00:00",
+    "rules": 1
+  },
+  "rules": 1,
+  "summary": {
+    "capabilities": 4,
+    "byState": {
+      "implemented": {
+        "total": 2,
+        "validated": 0,
+        "notValidated": 2
+      },
+      "partial": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "not_implemented": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "different_behavior": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "replaced": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "dependency_not_migrated": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "rule_not_identified": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "needs_human_validation": {
+        "total": 2,
+        "validated": 0,
+        "notValidated": 0
+      },
+      "not_applicable": {
+        "total": 0,
+        "validated": 0,
+        "notValidated": 0
+      }
+    },
+    "byEvidence": {
+      "behavior": 0,
+      "contract": 3,
+      "data": 0,
+      "structure": 0,
+      "text": 1,
+      "declaration": 0,
+      "rule": 0,
+      "none": 0
+    },
+    "byConfidence": {
+      "resolved": 0,
+      "approved": 0,
+      "extracted": 0,
+      "declared": 0,
+      "inferred": 3,
+      "ambiguous": 1,
+      "broken": 0,
+      "none": 0
+    },
+    "contested": 0,
+    "declarations": {
+      "received": 0,
+      "applied": 0,
+      "idle": 0,
+      "overridden": 0,
+      "orphaned": 0
+    },
+    "modernOnly": 1
+  },
+  "items": [],
+  "modernOnly": [],
+  "declarations": [],
+  "cut": {
+    "limit": 200,
+    "items": 0,
+    "modernOnly": 0
+  },
+  "blindSpots": [
+    {
+      "kind": "behavior_not_observed",
+      "detail": "Nenhum comportamento observado foi lido: não há execução de cenário de caracterização. Nenhum estado sai validado nem como comportamento diferente, e todo estado que afirma presença no destino sai como não validado.",
+      "where": null
+    },
+    {
+      "kind": "dependencies_not_read",
+      "detail": "As dependências do legado ausentes no destino (pacote, serviço, tabela, fila) não foram lidas: os dois lados não são comparados por dependência. Nenhuma capacidade sai como dependência não migrada.",
+      "where": null
+    },
+    {
+      "kind": "rules_not_read",
+      "detail": "As regras de negócio aprovadas sem correspondente no destino não foram lidas: não há vínculo entre a regra do legado e o que a cumpre no destino. Nenhuma capacidade sai como regra não identificada.",
+      "where": null
+    },
+    {
+      "kind": "missing_by_calls",
+      "detail": "O que falta num estado parcial é contado só pelas chamadas externas do legado que nenhum par que sustenta cobre. O conjunto vem do fecho por arquivo e cada par guarda até 10 chamadas: pode faltar mais do que o listado, e uma chamada que a tela só alcança pelo arquivo comum pode sair como falta sem ser.",
+      "where": null
+    },
+    {
+      "kind": "data_not_read",
+      "detail": "Dados tocados (tabela, coleção, armazenamento local) não têm leitor: nenhuma correspondência usa essa evidência.",
+      "where": null
+    },
+    {
+      "kind": "not_equivalence",
+      "detail": "Uma correspondência diz que o contrato coincide (a rota, as chamadas externas), não que as duas telas fazem a mesma coisa: nenhuma sai como equivalente, e o comportamento não foi comparado.",
+      "where": null
+    },
+    {
+      "kind": "calls_outside_core",
+      "detail": "O conjunto de chamadas de uma capacidade conta só as chamadas com caminho resolvido escritas fora do núcleo comum do lado: a chamada que quase toda tela alcança não distingue nenhuma e fica fora da conta.",
+      "where": null
+    },
+    {
+      "kind": "shape_not_fingerprint",
+      "detail": "A forma do conjunto de chamadas (verbo, número de segmentos e de parâmetros) é o que este índice dá de estrutura: não é a impressão digital do fecho, que pede tipos de operação e desvios, e só abre candidato.",
+      "where": null
+    },
+    {
+      "kind": "revision_granularity",
+      "detail": "O espaço é invalidado pela revisão do grafo de cada índice, e ela só muda quando o grafo muda: uma edição que não altera nó nem relação do grafo não desatualiza o espaço.",
+      "where": null
+    }
+  ],
+  "limitations": [
+    {
+      "code": "SPACE_STALE",
+      "message": "O espaço de comparação está desatualizado: a revisão do grafo mudou no projeto legado desde que ele foi aberto. O que ele guarda não vale mais até ser refeito.",
+      "side": null
+    },
+    {
+      "code": "MATCH_STALE",
+      "message": "O casamento guardado é de outra revisão do grafo ou de outra versão das regras: não vale mais e não foi listado. Calcular de novo o refaz.",
+      "side": null
+    },
+    {
+      "code": "STATES_NOT_CLASSIFIED",
+      "message": "Os estados de paridade não foram calculados: o casamento deste par não vale para as revisões lidas agora. Isso não quer dizer que nada foi migrado.",
+      "side": null
+    }
+  ]
+}

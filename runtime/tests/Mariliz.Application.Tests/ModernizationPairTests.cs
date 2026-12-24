@@ -41,7 +41,8 @@ public sealed class ModernizationPairTests : IDisposable
                 ParityActions.Drop => "apagado",
                 _ => "pronto"
             });
-        _service = new ModernizationPairService(_workspace, _store, _clock, new ParitySpaceClient(_runtime, DataDir), new ParityMatchClient(_runtime, DataDir));
+        _service = new ModernizationPairService(_workspace, _store, _clock, new ParitySpaceClient(_runtime, DataDir), new ParityMatchClient(_runtime, DataDir),
+            new FileParityDeclarationStore(DataDir));
         _session = new EngineSession("test", workspace: _workspace, modernizationPairs: _service);
     }
 

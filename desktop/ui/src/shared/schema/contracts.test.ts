@@ -124,6 +124,8 @@ import managementPortfolio from '@contracts/fixtures/management/portfolio.json';
 import destinationFixture from '@contracts/fixtures/engineering/modernization-destination.json';
 import destinationDecisions from '@contracts/fixtures/engineering/modernization-destination-decisions.json';
 import destinationRecord from '@contracts/fixtures/engineering/modernization-destination-record.json';
+import parityDeclareFixture from '@contracts/fixtures/engineering/modernization-parity-declare.json';
+import parityFixture from '@contracts/fixtures/engineering/modernization-parity.json';
 import decisionGet from '@contracts/fixtures/management/decision-get.json';
 import decisionList from '@contracts/fixtures/management/decision-list.json';
 import decisionRecord from '@contracts/fixtures/management/decision-record.json';
@@ -206,6 +208,9 @@ import {
   decisionGetSchema,
   modernizationDestinationRecordSchema,
   modernizationDestinationSchema,
+  modernizationParityDeclareSchema,
+  modernizationParitySchema,
+  PARITY_STATES,
   decisionListSchema,
   decisionRecordResultSchema,
   projectMilestonesSchema,
@@ -1306,6 +1311,66 @@ describe('contrato da decisão do destino da modernização (fixtures do motor)'
     const { decisions } = decisionListSchema.parse(decisionList);
     expect(decisions[0]).toMatchObject({ destination: null, supersedes: null, supersededBy: null });
     expect(decisionGetSchema.parse(decisionGet).decision).toMatchObject({ destination: null, supersedes: null });
+  });
+});
+
+describe('contrato dos estados de paridade do par (fixtures do motor)', () => {
+  it('a leitura traz o estado de cada capacidade do legado com a evidência e a validação ao lado', () => {
+    const { parity, declarations } = modernizationParitySchema.parse(parityFixture);
+    expect(declarations).toEqual([]);
+    expect(parity.items.map((item) => [item.capability.route, item.state, item.validation])).toEqual([
+      ['/entrar', 'implemented', 'not_validated'],
+      ['/pedidos', 'implemented', 'not_validated'],
+      ['/clientes', 'needs_human_validation', null],
+      ['/relatorios', 'needs_human_validation', null]
+    ]);
+    const [first] = parity.items;
+    expect(first!.sustainedBy).toBe('contract');
+    expect(first!.counterparts[0]).toMatchObject({ role: 'sustains', kind: 'matched', verdict: null });
+    expect(first!.counterparts[0]!.for.map((evidence) => evidence.finding)).toContain('calls_same');
+    expect(parity.blindSpots.map((spot) => spot.kind)).toContain('behavior_not_observed');
+  });
+
+  it('o resumo conta por estado, por evidência e por classe, sem total migrado nem percentual', () => {
+    const { parity } = modernizationParitySchema.parse(parityFixture);
+    const summary = parity.summary!;
+    expect(summary.byState.map((count) => count.state)).toEqual([...PARITY_STATES]);
+    expect(summary.byState.reduce((total, count) => total + count.total, 0)).toBe(summary.capabilities);
+    expect(summary.byEvidence.reduce((total, count) => total + count.count, 0)).toBe(summary.capabilities);
+    expect(summary.byConfidence.reduce((total, count) => total + count.count, 0)).toBe(summary.capabilities);
+    expect(summary.byState.every((count) => count.validated === 0)).toBe(true);
+    expect(Object.keys(summary).sort()).toEqual([
+      'byConfidence',
+      'byEvidence',
+      'byState',
+      'capabilities',
+      'contested',
+      'declarations',
+      'modernOnly'
+    ]);
+  });
+
+  it('a declaração devolve os estados, o id criado e a lista em que a substituída aponta para a nova', () => {
+    const parsed = modernizationParityDeclareSchema.parse(parityDeclareFixture);
+    expect(parsed.declarationId).toBe(parsed.declarations[0]!.id);
+    expect(parsed.redacted).toBe(false);
+    expect(parsed.declarations.map((item) => [item.verdict, item.author, item.inForce, item.supersededBy])).toEqual([
+      ['replaced', 'person', true, null],
+      ['confirm', 'person', true, null],
+      ['refuse', 'person', false, 'pdc-000000000002']
+    ]);
+    expect(parsed.declarations[0]!.reason).toBe('O relatório virou painel no produto novo.');
+    expect(parsed.declarations[1]!.supersedes).toBe('pdc-000000000001');
+    expect(parsed.parity.declarations.map((item) => item.id)).toEqual(['pdc-000000000002', 'pdc-000000000003']);
+  });
+
+  it('estado fora dos nove e veredicto fora dos quatro são desvio de contrato', () => {
+    const tenth = structuredClone(parityFixture) as { parity: { items: { state: string }[] } };
+    tenth.parity.items[0]!.state = 'implemented_not_validated';
+    const verdict = structuredClone(parityDeclareFixture) as { declarations: { verdict: string }[] };
+    verdict.declarations[0]!.verdict = 'validated';
+    expect(modernizationParitySchema.safeParse(tenth).success).toBe(false);
+    expect(modernizationParityDeclareSchema.safeParse(verdict).success).toBe(false);
   });
 });
 
