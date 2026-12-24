@@ -56,6 +56,8 @@ public static class McpToolGuide
         new("spock_brain_revision", McpGuideTier.Situational, "a revisão do índice e o que mudou nas relações desde `since`."),
         new("spock_brain_find_rule", McpGuideTier.Situational, "regra de negócio aprovada sobre um assunto (`query`), com âncora; candidata vem marcada."),
         new("spock_brain_knowledge", McpGuideTier.Situational, "conhecimento aprovado e decisões, por `topic`, `anchor` ou `states`."),
+        new("spock_brain_parity", McpGuideTier.Situational,
+            "modernização: a paridade do par (legado e moderno) por funcionalidade, com estado, evidência a favor e contra, declarações e pendências da pessoa. `not_implemented` é o casamento não achar par, não a falta; nada sai `validated` sem comportamento observado. Só lê: calcular, confirmar e recusar são da pessoa, na tela."),
         new("spock_architecture_state", McpGuideTier.Situational, "achados da análise de arquitetura, a avaliação gravada e as divergências."),
         new("spock_harness_evals", McpGuideTier.Situational, "resultado dos últimos evals do Harness; não roda."),
         new("spock_review_history", McpGuideTier.Situational, "últimas revisões: veredito, achados e juízes; não roda."),

@@ -1,0 +1,57 @@
+{
+  "projectId": "p-aaaaaaaaaaaa",
+  "name": "loja-legado",
+  "graphRevision": null,
+  "generatedAt": "2026-12-24T10:00:00Z",
+  "indexState": "unknown",
+  "confidence": null,
+  "evidence": [],
+  "blindSpots": [
+    {
+      "kind": "no_pair",
+      "detail": "Esta conexão não lê par de modernização nenhum deste projeto: a pessoa ainda não criou o par, o outro projeto está fora do escopo desta conexão ou não está mais aberto no Spock. Nada foi comparado, e isso não quer dizer que o projeto não tem funcionalidades.",
+      "where": null
+    }
+  ],
+  "cut": {
+    "byDepth": [],
+    "byTotal": 0,
+    "omitted": 0,
+    "byOutput": 0
+  },
+  "stale": {
+    "checked": false,
+    "files": []
+  },
+  "result": {
+    "pair": null,
+    "matching": {
+      "state": "no_pair",
+      "computedAt": null,
+      "staleSides": [],
+      "instruction": "Peça à pessoa para criar o par de modernização (projeto legado e projeto moderno) na tela do Spock, com os dois projetos abertos e no escopo desta conexão."
+    },
+    "summary": null,
+    "filters": {
+      "capability": null,
+      "states": [],
+      "limit": 20
+    },
+    "totals": {
+      "items": 0,
+      "pending": 0,
+      "declarations": 0,
+      "modernOnly": 0
+    },
+    "items": [],
+    "pending": [],
+    "declarations": [],
+    "modernOnly": [],
+    "limitations": [],
+    "withheld": 0,
+    "size": {
+      "textChars": 747,
+      "maxChars": 10000
+    }
+  }
+}
