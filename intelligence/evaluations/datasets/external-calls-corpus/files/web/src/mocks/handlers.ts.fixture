@@ -1,0 +1,6 @@
+import { http, HttpResponse } from 'msw';
+
+export const handlers = [
+  http.get('/pedidos', () => HttpResponse.json([])),
+  http.post('/pedidos', async ({ request }) => HttpResponse.json(await request.json())),
+];

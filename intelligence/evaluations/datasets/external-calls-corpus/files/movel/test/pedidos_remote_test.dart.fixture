@@ -1,0 +1,7 @@
+import 'package:test/test.dart';
+
+void main() {
+  test('lista', () async {
+    await api.get(url: "/api/pedidos/de-teste");
+  });
+}

@@ -1,0 +1,13 @@
+import 'package:dio/dio.dart';
+
+class SessaoRemote {
+  final Dio dio;
+
+  SessaoRemote(this.dio);
+
+  Future<Response> entrar(Map<String, String> corpo) => dio.post('/sessao', data: corpo);
+
+  Future<Response> sair() => dio.delete('/sessao');
+
+  Future<Response> foto(String id, String destino) => dio.download('/usuarios/$id/foto', destino);
+}

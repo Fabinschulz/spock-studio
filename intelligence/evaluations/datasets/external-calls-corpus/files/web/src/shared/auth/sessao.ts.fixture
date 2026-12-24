@@ -1,0 +1,19 @@
+import { ROTAS_API } from '@/shared/api/rotas';
+
+const RENOVAR = '/sessao/renovar';
+
+export async function entrar(corpo: Credenciais) {
+  return fetch('/sessao', { method: 'POST', body: JSON.stringify(corpo) });
+}
+
+export async function atual() {
+  return fetch(ROTAS_API.sessao);
+}
+
+export async function renovar() {
+  return fetch(RENOVAR, { method: 'POST' });
+}
+
+export async function sair(opcoes: RequestInit) {
+  return fetch(`${process.env.SESSAO_URL}/sessao/sair`, opcoes);
+}

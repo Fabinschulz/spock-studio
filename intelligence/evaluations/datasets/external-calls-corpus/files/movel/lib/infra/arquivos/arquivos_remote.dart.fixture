@@ -1,0 +1,8 @@
+import 'dart:io';
+
+class ArquivosRemote {
+  Future<HttpClientResponse> baixar() async {
+    final pedido = await HttpClient().getUrl(Uri.parse('https://arquivos.exemplo.test/relatorio.pdf'));
+    return pedido.close();
+  }
+}

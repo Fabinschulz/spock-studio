@@ -1,0 +1,8 @@
+import axios, { type AxiosInstance } from 'axios';
+
+export const api = axios.create({ baseURL: process.env.API_URL });
+
+export function comRepeticao(cliente: AxiosInstance) {
+  // Repete a chamada depois de renovar a sessão: o caminho vem da configuração que falhou.
+  cliente.interceptors.response.use(undefined, async (erro) => cliente.request(erro.config));
+}

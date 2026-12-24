@@ -1,0 +1,5 @@
+import '../../infra/api/api.dart';
+
+Future<void> conferir(Api api) async {
+  await api.get(url: "/api/conferencia/de-teste");
+}

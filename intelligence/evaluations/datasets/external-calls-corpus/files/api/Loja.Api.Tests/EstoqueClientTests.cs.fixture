@@ -1,0 +1,7 @@
+namespace Loja.Api.Tests;
+
+public sealed class EstoqueClientTests
+{
+    [Fact]
+    public async Task Lista() => await _http.GetAsync("/estoque/de-teste");
+}

@@ -1,0 +1,11 @@
+import axios from 'axios';
+
+import { ORIGEM_MAPAS } from '@/shared/api/rotas';
+
+export async function geocodificar(endereco: string) {
+  return axios.get(`${ORIGEM_MAPAS}/geocode/json?endereco=${endereco}`);
+}
+
+export async function moedas() {
+  return fetch('https://cotacao.exemplo.test/v1/moedas');
+}

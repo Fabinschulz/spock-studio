@@ -1,0 +1,33 @@
+using System.Net.Http.Json;
+
+namespace Loja.Api.Clientes;
+
+public sealed class EstoqueClient(HttpClient http, IDistributedCache cache, IRepositorio repositorio)
+{
+    private const string Saldos = "/estoque/saldos";
+
+    // http.GetAsync("/estoque/antigo") saiu na versão 2.
+    private const string Ajuda = "use http.GetAsync(\"/exemplo\") para testar";
+
+    public Task<HttpResponseMessage> Listar(CancellationToken ct) => http.GetAsync("/estoque", ct);
+
+    public Task<Item?> Obter(string id, CancellationToken ct) => http.GetFromJsonAsync<Item>($"/estoque/{id}", ct);
+
+    public Task<HttpResponseMessage> Baixar(string id, Baixa baixa, CancellationToken ct) =>
+        http.PostAsJsonAsync(
+            $"/estoque/{id}/baixas",
+            baixa,
+            ct);
+
+    public Task<HttpResponseMessage> Trocar(string id, Item item, CancellationToken ct) => http.PutAsJsonAsync("estoque/" + id, item, ct);
+
+    public Task<HttpResponseMessage> Apagar(string id, CancellationToken ct) => http.DeleteAsync($"/estoque/{id}", ct);
+
+    public Task<string> Saldo(CancellationToken ct) => http.GetStringAsync(Saldos, ct);
+
+    public Task<HttpResponseMessage> Chamar(string caminho, CancellationToken ct) => http.GetAsync(caminho, ct);
+
+    public Task<byte[]?> Guardado(CancellationToken ct) => cache.GetAsync("estoque:saldos", ct);
+
+    public Task<Item?> Local(Guid id, CancellationToken ct) => repositorio.GetAsync(id, ct);
+}

@@ -733,6 +733,43 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     de rota por arquivo, como Next.js, os pontos de entrada vêm da 5.2); o caminho com endpoint ASP.NET lido e o de origem pelo arquivo que declara só foram provados em
     teste, porque o Spock não tem endpoint lido; o teto de 40 pontos de entrada distintos e o corte por regra de conhecimento só foram exercitados com motor falso. Bordas
     (5.3), casamento (5.7), tela, ferramenta MCP nova e relação de chamada não entraram.
+- **Entrega 5.3, levantamento do par e pisos fixados antes da medida (2026-12-24).** Este item entra num commit anterior ao do leitor e ao de qualquer número; os pisos não
+  mudam depois de medir.
+  - **Levantamento no par real** (leitura somente, nada do par no repositório; contagem por busca de texto, antes de existir leitor):
+    - **Frontend legado (Flutter):** o cliente HTTP é o `dio` (e o pacote `http` em 2 lugares), atrás de **um invólucro próprio do projeto**: uma classe com os métodos `get`,
+      `post`, `put`, `remove` e `upload`, que recebem o caminho no argumento nomeado `url:`. São cerca de 130 chamadas ao invólucro, em 13 arquivos (67 `get`, 35 `post`, 15
+      `remove`, 9 `put`, 6 `upload`). O caminho é escrito como: literal (cerca de 80, sendo 10 sem a barra inicial e 4 com query literal); literal com interpolação **só na
+      query** (`"/a/b?id=$id"`, cerca de 36); interpolação ocupando um segmento (`"/a/b/$id"`, 8); escolha entre dois literais (`cond ? "/a" : "/b"`, 4); nome de parâmetro
+      recebido de fora (3); base de execução mais sufixo (`"${base}/a/b"`, 3); URL absoluta de terceiro (2, uma pelo invólucro e uma por `http.get(Uri.parse(...))`) e uma
+      constante de outra classe (`Classe.nome` dentro de `Uri.parse`). Dentro do próprio invólucro há perto de 10 chamadas ao `dio` com o caminho recebido por parâmetro, que
+      por natureza não têm caminho, e 3 com base mais sufixo. O projeto declara `retrofit` e **não o usa** (nenhuma anotação). Dois métodos do invólucro não têm nome de
+      verbo (`remove` e `upload`).
+    - **Frontend moderno (Next.js):** o cliente é o `axios`, por **duas instâncias** criadas com `axios.create` (o `baseURL` vem de variável de ambiente) e exportadas com
+      nome próprio. São 52 chamadas em 9 arquivos, todas `instância.verbo<T>(caminho, ...)` com o caminho no primeiro argumento: 29 literais e 23 em template com
+      interpolação ocupando um ou dois segmentos (`/a/${id}`), 5 delas com o argumento na linha seguinte. Mais 2 `fetch` (um com constante do projeto, um com base de
+      execução mais sufixo) e 2 `instância.request(config)` dentro de interceptadores, que repetem uma chamada e não têm caminho. Nenhum cliente gerado, GraphQL nem hook
+      de dados com URL na chave. No mesmo código há dezenas de `.get(` que não são HTTP (`Map`, `URLSearchParams`, cabeçalhos, cookies).
+    - **O que isso decide:** o leitor precisa (1) ler o caminho no argumento nomeado `url:` e aceitar método de invólucro sem nome de verbo, senão perde 21 chamadas do
+      legado; (2) cortar a query antes de julgar o caminho, senão um quarto do legado sai como não resolvido; (3) tratar a interpolação que ocupa um segmento como parâmetro
+      do caminho (`/a/{id}`), senão quase metade do moderno sai sem caminho; (4) separar `get` de HTTP de `get` de coleção pelo que é escrito no argumento, não pelo nome do
+      método.
+  - **Decisões de desenho tomadas com o levantamento:**
+    - **Parâmetro de caminho não é "caminho montado em tempo de execução".** `/a/${id}`, `"/a/$id"` e `$"/a/{id}"` saem resolvidos como `/a/{id}`, com o nome escrito entre
+      chaves e a contagem de parâmetros: o contrato que o backend expõe é esse. Não resolvido fica o que não tem um literal começando o caminho (parâmetro recebido de fora,
+      chamada de função, variável).
+    - **A query não faz parte do caminho:** tudo depois de `?` sai da identidade da borda.
+    - **Base de execução mais sufixo literal** sai com o caminho do sufixo e `partial` verdadeiro, com a base como foi escrita.
+    - **URL absoluta** sai com `host`: servidor de terceiro entra na lista e não se confunde com o backend do projeto. URL de terceiro fora de uma chamada (link, imagem)
+      não é borda.
+    - **Escolha entre dois literais** vira duas bordas, uma por alternativa.
+    - **Método sem nome de verbo** sai com `method` nulo e o nome chamado: nada é adivinhado (`remove` não vira `DELETE`).
+    - **Arquivo de teste e arquivo gerado não são lidos**, como no leitor de pontos de entrada.
+  - **Pisos do gabarito sintético** (`evaluations/datasets/external-calls-corpus/`, 58 chamadas esperadas em 3 famílias, 4 lacunas conhecidas e 20 armadilhas): por família,
+    recall 1,0 e precisão 1,0; caminho certo sobre o que o código permite saber de 0,95 em TypeScript (21 conhecíveis, 1 que o leitor declara não resolver: constante com o
+    mesmo nome em dois arquivos, importada de fora) e 1,0 em Dart e C#; recall contando as lacunas de 0,92 em TypeScript, 0,96 em Dart e 0,90 em C#.
+  - **Pisos no par real, conferido à mão** (a verdade é toda chamada HTTP escrita em arquivo de produção, fora de teste e de arquivo gerado, contada a partir do levantamento
+    por busca de texto e lida linha a linha): em cada lado, precisão de 0,95, recall de 0,90 e caminho certo em 0,90 das chamadas cujo caminho o código permite saber.
+    Abaixo disso a nota diz que não passou e por quê.
 
 ## Fase 6: Integração com agentes
 

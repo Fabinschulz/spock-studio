@@ -1,0 +1,8 @@
+import 'package:shelf/shelf.dart';
+import 'package:shelf_router/shelf_router.dart';
+
+Router montar() {
+  final roteador = Router();
+  roteador.get('/saude', (Request pedido) => Response.ok('ok'));
+  return roteador;
+}
