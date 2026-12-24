@@ -381,7 +381,7 @@ public sealed class ModernizationDestinationTests : IDisposable
         Golden("modernization-destination-decisions.json", Call("decision.list", new JsonObject { ["projectId"] = ProjectId })["result"]!, Normalize);
     }
 
-    private static void Golden(string file, JsonNode result, Func<string, string> normalize)
+    internal static void Golden(string file, JsonNode result, Func<string, string> normalize)
     {
         var text = normalize(result.ToJsonString(new System.Text.Json.JsonSerializerOptions
         {

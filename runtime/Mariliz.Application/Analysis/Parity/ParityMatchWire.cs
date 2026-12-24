@@ -14,21 +14,21 @@ internal static partial class ParityMatchWire
     public const string AckSchema = "ai.parity.match.ack.v1";
     public const int DefaultLimit = 200;
     public const int MaxLimit = 500;
-    private const int MaxSpots = 60;
-    private const int MaxLimitations = 30;
-    private const int MaxEvidence = 8;
-    private const int MaxListed = 10;
+    internal const int MaxSpots = 60;
+    internal const int MaxLimitations = 30;
+    internal const int MaxEvidence = 8;
+    internal const int MaxListed = 10;
 
     // Estes quatro valem para qualquer casamento: sem eles a resposta pareceria dizer que tudo foi comparado.
     internal static readonly string[] FixedBlindSpots = ["data_not_read", "not_equivalence", "calls_outside_core", "shape_not_fingerprint"];
 
-    private static readonly string[] Classes = ["resolved", "approved", "extracted", "declared", "inferred", "ambiguous", "broken"];
+    internal static readonly string[] Classes = ["resolved", "approved", "extracted", "declared", "inferred", "ambiguous", "broken"];
     private static readonly string[] Findings =
     [
         "route_equal", "route_differs", "calls_same", "calls_contained", "calls_overlap", "calls_partial", "calls_disjoint", "calls_only_legacy", "calls_only_modern",
         "shape_equal", "name_similar"
     ];
-    private static readonly string[] NotComparedReasons = ["route_layout", "route_unresolved", "calls_legacy_side", "calls_modern_side", "calls_legacy_empty", "calls_modern_empty"];
+    internal static readonly string[] NotComparedReasons = ["route_layout", "route_unresolved", "calls_legacy_side", "calls_modern_side", "calls_legacy_empty", "calls_modern_empty"];
     private static readonly string[] Completed =
     [
         "schema", "parityId", "pairId", "action", "status", "generatedAt", "sides", "space", "matching", "capabilities", "counts", "correspondences", "unmatched", "cut",
@@ -115,7 +115,7 @@ internal static partial class ParityMatchWire
             space.Limitations);
     }
 
-    private static ParityMatching Matching(JsonObject matching)
+    internal static ParityMatching Matching(JsonObject matching)
     {
         Only(matching, ["state", "change", "computedAt", "rules"]);
         var state = Wire.Closed(matching.Text("state"), ParityMatchStates.FromRuntime);
@@ -151,7 +151,7 @@ internal static partial class ParityMatchWire
             Wire.Count(rivals[ParityRoles.Legacy]), Wire.Count(rivals[ParityRoles.Modern]), Distinct(item["notCompared"], NotComparedReasons));
     }
 
-    private static ParityEvidence Evidence(JsonObject item)
+    internal static ParityEvidence Evidence(JsonObject item)
     {
         Only(item, ["kind", "finding", "confidence", "count", "verbUnknown", "legacy", "modern", "tokens", "calls", "omitted"]);
         return new ParityEvidence(
@@ -161,10 +161,10 @@ internal static partial class ParityMatchWire
             List(item, "calls", MaxListed).Select(Call).ToList(), Wire.Count(item["omitted"]));
     }
 
-    private static ParityCall Call(JsonObject call) =>
+    internal static ParityCall Call(JsonObject call) =>
         new(Optional(Exact(call, ["method", "host", "path"])["method"], 16), Optional(call["host"], 200), Wire.Clip(call.Text("path"), 500));
 
-    private static ParityCapabilityRef Capability(JsonObject capability)
+    internal static ParityCapabilityRef Capability(JsonObject capability)
     {
         Only(capability, ["id", "kind", "method", "path", "route"]);
         var id = Wire.Clip(capability.Text("id"), 700);
@@ -213,36 +213,36 @@ internal static partial class ParityMatchWire
             Wire.Count(cut["ceiling"]), Wire.Count(cut["beyondCeiling"]));
     }
 
-    private static List<string> Distinct(JsonNode? node, string[] allowed)
+    internal static List<string> Distinct(JsonNode? node, string[] allowed)
     {
         var items = Wire.Strings(node).Select(item => Wire.Closed(item, allowed)).ToList();
         return items.Distinct(StringComparer.Ordinal).Count() == items.Count ? items : throw Invalid();
     }
 
     // Lista acima do teto do contrato é resposta fora do contrato, não lista a cortar: cortar esconderia correspondência sem dizer.
-    private static List<JsonObject> List(JsonObject parent, string name, int max)
+    internal static List<JsonObject> List(JsonObject parent, string name, int max)
     {
         var items = parent[name] as JsonArray ?? throw Invalid();
         return items.Count <= max ? [.. items.Select(node => node as JsonObject ?? throw Invalid())] : throw Invalid();
     }
 
-    private static JsonObject? Nullable(JsonNode? node) => node is null ? null : node as JsonObject ?? throw Invalid();
+    internal static JsonObject? Nullable(JsonNode? node) => node is null ? null : node as JsonObject ?? throw Invalid();
 
-    private static string? Optional(JsonNode? node, int max) =>
+    internal static string? Optional(JsonNode? node, int max) =>
         node is null ? null : node is JsonValue value && value.TryGetValue<string>(out var text) ? Wire.Clip(text, max) : throw Invalid();
 
-    private static void Only(JsonObject item, string[] allowed)
+    internal static void Only(JsonObject item, string[] allowed)
     {
         if (item.Any(field => !allowed.Contains(field.Key))) throw Invalid();
     }
 
-    private static JsonObject Exact(JsonObject item, string[] allowed)
+    internal static JsonObject Exact(JsonObject item, string[] allowed)
     {
         Only(item, allowed);
         return item;
     }
 
-    private static EngineException Invalid() => EngineErrors.AiRuntimeInvalidResponse();
+    internal static EngineException Invalid() => EngineErrors.AiRuntimeInvalidResponse();
 
     [GeneratedRegex(@"^cor-[0-9a-f]{12}\z")]
     private static partial Regex IdPattern();

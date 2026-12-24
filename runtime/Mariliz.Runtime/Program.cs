@@ -326,6 +326,11 @@ var qaHandoff = new Mariliz.Application.Quality.Handoff.QaHandoffService(engine.
 // O acompanhamento do agente que trabalha na tarefa fora do aplicativo (Claude Code, IDE, Cursor, Codex): sinais, git da worktree e o PR da branch.
 var agentActivity = new Mariliz.Application.TaskEnvironments.AgentActivityService(taskEnvironments, engine.Runner, engine.FileSystem, engine.DataRoot, engine.Clock,
     Mariliz.Application.TaskEnvironments.AgentPullRequestSources.From(management, pullRequestOps));
+// As declarações da pessoa sobre a paridade ficam num armazenamento só: o serviço do par as apaga junto com o par, e o da paridade as grava.
+var parityDeclarations = new FileParityDeclarationStore(engine.DataRoot);
+var modernizationPairs = new Mariliz.Application.Analysis.Parity.ModernizationPairService(engine.Workspace, new FileModernizationPairStore(engine.DataRoot), engine.Clock,
+    new Mariliz.Application.Analysis.Parity.ParitySpaceClient(aiRuntime, engine.DataRoot), new Mariliz.Application.Analysis.Parity.ParityMatchClient(aiRuntime, engine.DataRoot),
+    parityDeclarations);
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, localModels: localModels, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
@@ -334,8 +339,9 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     knowledgeRepository: knowledgeRepository,
     sharedKnowledge: sharedKnowledge,
     modernization: new ModernizationService(engine.Workspace, engine.Files, engine.Clock, decisions, new FileModernizationApprovalStore(engine.DataRoot)),
-    modernizationPairs: new Mariliz.Application.Analysis.Parity.ModernizationPairService(engine.Workspace, new FileModernizationPairStore(engine.DataRoot), engine.Clock,
-        new Mariliz.Application.Analysis.Parity.ParitySpaceClient(aiRuntime, engine.DataRoot), new Mariliz.Application.Analysis.Parity.ParityMatchClient(aiRuntime, engine.DataRoot)),
+    modernizationPairs: modernizationPairs,
+    modernizationParity: new Mariliz.Application.Analysis.Parity.ModernizationParityService(
+        modernizationPairs, parityDeclarations, new Mariliz.Application.Analysis.Parity.ParityStateClient(aiRuntime, engine.DataRoot), engine.Clock),
     scaffold: new ScaffoldService(engine.Workspace, engine.Files, engine.Clock),
     reports: new ReportService(engine.Workspace, management, decisions, engine.Store, engine.Clock),
     profiles: profiles,

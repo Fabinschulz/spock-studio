@@ -18,6 +18,8 @@ import {
   mcpInventorySchema,
   modernizationDestinationRecordSchema,
   modernizationDestinationSchema,
+  modernizationParityDeclareSchema,
+  modernizationParitySchema,
   profileResultSchema,
   projectArchitectureSchema,
   projectKnowledgeSchema,
@@ -40,6 +42,8 @@ import {
   type KnowledgeSeries,
   type McpInventory,
   type ModernizationDestination,
+  type ModernizationParity,
+  type ParityVerdict,
   type ProjectArchitecture,
   type ProjectKnowledge,
   type ProjectModernization,
@@ -198,6 +202,34 @@ export function recordDestination(client: EngineClient, projectId: string, reque
     { projectId, ...request },
     modernizationDestinationRecordSchema
   );
+}
+
+/** Os estados de paridade de um par, o relatório e as declarações guardadas. Só lê: os estados são recalculados a cada leitura. */
+export function readParity(client: EngineClient, pairId: string, limit?: number): Promise<ModernizationParity> {
+  return client.request('modernization.parity.get', { pairId, ...(limit ? { limit } : {}) }, modernizationParitySchema);
+}
+
+/** Calcula o casamento do par e devolve os estados. Grava só no arquivo do par; só a pessoa pede. */
+export function computeParity(client: EngineClient, pairId: string, limit?: number): Promise<ModernizationParity> {
+  return client.request(
+    'modernization.parity.compute',
+    { pairId, ...(limit ? { limit } : {}) },
+    modernizationParitySchema
+  );
+}
+
+export interface ParityDeclarationRequest {
+  verdict: ParityVerdict;
+  legacyCapabilityId: string;
+  /** Só em confirmar e recusar, que são sobre um par de capacidades. */
+  modernCapabilityId: string | null;
+  /** Obrigatório em "substituído" e "não aplicável". */
+  reason: string | null;
+}
+
+/** Grava uma declaração nova da pessoa; a anterior do mesmo assunto continua guardada e passa a apontar para esta. */
+export function declareParity(client: EngineClient, pairId: string, request: ParityDeclarationRequest) {
+  return client.request('modernization.parity.declare', { pairId, ...request }, modernizationParityDeclareSchema);
 }
 
 export function readHarness(client: EngineClient, projectId: string): Promise<HarnessStatus> {

@@ -38,7 +38,7 @@ public static class MethodRoles
             ProtocolMethods.ManagementPullRequestDetail, ProtocolMethods.ManagementReport, ProtocolMethods.ManagementEvidence, ProtocolMethods.ManagementAsk,
             ProtocolMethods.ManagementInvestigate, ProtocolMethods.ManagementPortfolioEvidence, ProtocolMethods.ManagementPortfolioAsk,
             ProtocolMethods.DecisionList, ProtocolMethods.DecisionGet, ProtocolMethods.ModernizationPlan, ProtocolMethods.ModernizationDestinationGet,
-            ProtocolMethods.ModernizationPairList, ProtocolMethods.ModernizationPairState,
+            ProtocolMethods.ModernizationPairList, ProtocolMethods.ModernizationPairState, ProtocolMethods.ModernizationParityGet,
             ProtocolMethods.KnowledgeRegistryList, ProtocolMethods.KnowledgeRegistryGet, ProtocolMethods.KnowledgeRegistryRepository,
             ProtocolMethods.KnowledgeSharedCheck, ProtocolMethods.KnowledgeSharedList, ProtocolMethods.KnowledgeSharedGet, ProtocolMethods.KnowledgeSharedConsumption,
             ProtocolMethods.EngineeringProfile, ProtocolMethods.EngineeringAnalyze, ProtocolMethods.EngineeringKnowledge, ProtocolMethods.EngineeringKnowledgeRefresh,
@@ -89,6 +89,8 @@ public static class MethodRoles
             // O destino da modernização é escolha da pessoa, com justificativa: o agente lê a decisão, nunca a cria.
             ProtocolMethods.ModernizationDestinationRecord,
             ProtocolMethods.ModernizationPairCreate, ProtocolMethods.ModernizationPairRemove,
+            // O estado de paridade que a pessoa declara vence a evidência: o agente lê a declaração, nunca a grava nem dispara o cálculo.
+            ProtocolMethods.ModernizationParityCompute, ProtocolMethods.ModernizationParityDeclare,
             ProtocolMethods.KnowledgeRegistryPropose, ProtocolMethods.KnowledgeRegistryApprove, ProtocolMethods.KnowledgeRegistryReject,
             ProtocolMethods.KnowledgeRegistryInvalidate, ProtocolMethods.KnowledgeRegistryPublishPlan, ProtocolMethods.KnowledgeRegistryPublish,
             ProtocolMethods.KnowledgeRegistryUnpublish, ProtocolMethods.KnowledgeRegistryImport,
