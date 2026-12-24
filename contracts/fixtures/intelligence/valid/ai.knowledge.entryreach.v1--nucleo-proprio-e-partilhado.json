@@ -303,12 +303,12 @@
     },
     {
       "kind": "readers_only",
-      "detail": "Só são lidas as rotas de React Router (em objeto e em <Route>) e os endpoints de ASP.NET (Minimal API e controllers com atributo). O que outro framework declara não está na lista, e lista vazia não quer dizer projeto sem ponto de entrada.",
+      "detail": "Só são lidas as rotas de React Router (em objeto e em <Route>), os endpoints de ASP.NET (Minimal API e controllers com atributo), as rotas por arquivo do Next.js (app e pages) e as rotas do Flutter (rotas nomeadas, go_router, GetX e auto_route). O que outro framework declara não está na lista, e lista vazia não quer dizer projeto sem ponto de entrada.",
       "where": null
     },
     {
       "kind": "file_routes",
-      "detail": "Rota por arquivo (a pasta e o nome do arquivo são a rota, como em Next.js, Remix, Nuxt e SvelteKit) não é lida: nenhum leitor de hoje a deriva do caminho.",
+      "detail": "Rota por arquivo só é lida no Next.js, e só debaixo de uma pasta com next.config: a de Remix, Nuxt, SvelteKit e Expo Router não é lida. No Next.js ficam de fora o middleware (ou proxy), as Server Actions, os arquivos de metadados (sitemap, robots, imagens) e o que rewrites, redirects, basePath, pageExtensions e i18n do next.config mudam.",
       "where": null
     },
     {
