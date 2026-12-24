@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_parity.input.schema.json",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Nome ou id de um dos dois projetos do par, como em spock_list_projects. Sem ele, vale o projeto da pasta atual."
+    },
+    "pair": {
+      "type": "string",
+      "description": "O id do par (pair-), só quando o projeto está em mais de um."
+    },
+    "capability": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Texto que o id, o caminho ou a rota da funcionalidade precisa conter. Uma só funcionalidade sai com o detalhe inteiro."
+    },
+    "states": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "implemented",
+          "partial",
+          "not_implemented",
+          "different_behavior",
+          "replaced",
+          "dependency_not_migrated",
+          "rule_not_identified",
+          "needs_human_validation",
+          "not_applicable"
+        ]
+      },
+      "description": "Só as funcionalidades do legado nestes estados. Sem ele, todas."
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "description": "Quantas funcionalidades do legado listar (padrão 20)."
+    }
+  },
+  "additionalProperties": false
+}

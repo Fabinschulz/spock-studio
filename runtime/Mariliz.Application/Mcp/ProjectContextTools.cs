@@ -34,7 +34,8 @@ public sealed partial class ProjectContextTools(
     Registry.SharedKnowledgeAccess? shared = null,
     SearchExecutionRecorder? executions = null,
     Func<WorkspaceAuthorizer, ProjectIndexCheck>? indexCheck = null,
-    Analysis.IArchitectureReportStore? reports = null)
+    Analysis.IArchitectureReportStore? reports = null,
+    Func<WorkspaceAuthorizer, Analysis.Parity.ModernizationParityReader>? parity = null)
 {
     public const int DefaultBriefingChars = 6000;
     public const int MinChars = 1000;
@@ -130,7 +131,7 @@ public sealed partial class ProjectContextTools(
         OutputSchema: ProjectContextSchemas.Search(), Aliases: ["search_project"]);
 
     public static IReadOnlyList<McpToolInfo> Catalog { get; } =
-        [ContextBootstrapTool.Info, ListProjects, Briefing, Decisions, Search, ImpactTool.Info, BrainAttentionTools.Critical, BrainAttentionTools.Debt, BrainRelationTools.Dependencies, BrainRelationTools.Explain, BrainOverviewTools.Overview, BrainRevisionTool.Revision, BrainKnowledgeTools.FindRule, BrainKnowledgeTools.Knowledge, PromptBriefTool.Info, ArchitectureReferenceTool.Info, VersionCheckTool.Info, BootTool.Info];
+        [ContextBootstrapTool.Info, ListProjects, Briefing, Decisions, Search, ImpactTool.Info, BrainAttentionTools.Critical, BrainAttentionTools.Debt, BrainRelationTools.Dependencies, BrainRelationTools.Explain, BrainOverviewTools.Overview, BrainRevisionTool.Revision, BrainKnowledgeTools.FindRule, BrainKnowledgeTools.Knowledge, BrainParityTool.Info, PromptBriefTool.Info, ArchitectureReferenceTool.Info, VersionCheckTool.Info, BootTool.Info];
 
     // O bootstrap só existe com o Context Engine montado (o modo mcp do motor sempre monta).
     public IReadOnlyList<McpTool> Tools() =>
@@ -149,6 +150,7 @@ public sealed partial class ProjectContextTools(
         McpTool.Structured(BrainRevisionTool.Revision, RenderRevisionAsync),
         McpTool.Structured(BrainKnowledgeTools.FindRule, RenderFindRuleAsync),
         McpTool.Structured(BrainKnowledgeTools.Knowledge, RenderKnowledgeAsync),
+        McpTool.Structured(BrainParityTool.Info, RenderParityAsync),
         McpTool.Structured(PromptBriefTool.Info, RenderPromptBriefAsync),
         McpTool.Structured(ArchitectureReferenceTool.Info, call => Task.FromResult(RenderReference(call))),
         McpTool.Structured(VersionCheckTool.Info, call => Task.FromResult(RenderVersionCheck(call)))

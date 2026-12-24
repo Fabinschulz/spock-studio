@@ -1,0 +1,1404 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_brain_parity.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "graphRevision",
+    "generatedAt",
+    "indexState",
+    "confidence",
+    "evidence",
+    "blindSpots",
+    "cut",
+    "stale",
+    "result"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "graphRevision": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "A revisão do grafo que respondeu; nula quando o motor não respondeu."
+    },
+    "generatedAt": {
+      "type": "string",
+      "description": "A hora da resposta, em UTC (ISO 8601)."
+    },
+    "indexState": {
+      "type": "string",
+      "enum": [
+        "current",
+        "behind",
+        "ahead",
+        "diverged",
+        "unrelated",
+        "unknown",
+        "not_indexed"
+      ],
+      "description": "A base do projeto contra o commit que o índice leu: current (igual), behind (a base andou), ahead, diverged, unrelated, unknown (não há como comparar) ou not_indexed (não há índice)."
+    },
+    "confidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "extracted",
+        "inferred",
+        "declared",
+        "ambiguous",
+        "broken",
+        null
+      ],
+      "description": "A menor classe de confiança usada no resultado, como o índice a guarda; nula quando o resultado não afirma nada. É classe, não probabilidade."
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "De onde veio um item do resultado.",
+        "required": [
+          "file",
+          "startLine",
+          "endLine",
+          "stale",
+          "basis"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "O arquivo do projeto."
+          },
+          "startLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Primeira linha, quando o motor a tem; nula é 'Sem dado'."
+          },
+          "endLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Última linha, quando o motor a tem; nula é 'Sem dado'."
+          },
+          "stale": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "O arquivo mudou depois da indexação; nulo quando a consulta não conferiu o disco."
+          },
+          "basis": {
+            "type": "string",
+            "description": "O que sustenta o arquivo no resultado."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Um por arquivo listado no resultado: nada é afirmado sem origem."
+    },
+    "blindSpots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "O que o mapa não enxerga nesta análise.",
+        "required": [
+          "kind",
+          "detail",
+          "where"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "O tipo (approximation, tests_convention, quality_dependencies e outros que o motor declara); um tipo novo chega como texto."
+          },
+          "detail": {
+            "type": "string",
+            "description": "A frase que diz o que não é visto."
+          },
+          "where": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O arquivo ou a linguagem a que se refere; nulo quando vale para a análise inteira."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Sempre presente e nunca vazio: uma resposta sem ponto cego pareceria uma garantia que o mapa não dá."
+    },
+    "cut": {
+      "type": "object",
+      "description": "O que foi cortado e não está no resultado.",
+      "required": [
+        "byDepth",
+        "byTotal",
+        "omitted",
+        "byOutput"
+      ],
+      "properties": {
+        "byDepth": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "O que o teto por salto tirou de um salto.",
+            "required": [
+              "depth",
+              "omitted"
+            ],
+            "properties": {
+              "depth": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "O salto."
+              },
+              "omitted": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Arquivos vistos e não mostrados nesse salto."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Vazio nas ferramentas que não percorrem o grafo."
+        },
+        "byTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "O que o teto da lista tirou (o 'top' pedido ou o teto da análise)."
+        },
+        "omitted": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "A soma de tudo o que ficou fora. Zero é 'nada cortado'."
+        },
+        "byOutput": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "O que o orçamento de texto da resposta deixou fora do resultado."
+        }
+      },
+      "additionalProperties": false
+    },
+    "stale": {
+      "type": "object",
+      "description": "Se a consulta conferiu o disco e o que mudou depois da indexação.",
+      "required": [
+        "checked",
+        "files"
+      ],
+      "properties": {
+        "checked": {
+          "type": "boolean",
+          "description": "A consulta conferiu o disco. Falso é 'não conferido', não 'nada mudou'."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Arquivos do resultado que mudaram depois da indexação."
+        }
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "description": "A paridade do par. Fora do casamento 'ready' as listas vêm vazias e 'matching' diz o motivo.",
+      "required": [
+        "pair",
+        "matching",
+        "summary",
+        "filters",
+        "totals",
+        "items",
+        "pending",
+        "declarations",
+        "modernOnly",
+        "limitations",
+        "withheld",
+        "size"
+      ],
+      "properties": {
+        "pair": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "O par lido; nulo quando esta conexão não lê par nenhum deste projeto.",
+          "required": [
+            "id",
+            "role",
+            "legacy",
+            "modern"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "O id do par (pair-)."
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "legacy",
+                "modern"
+              ],
+              "description": "O lado que o projeto pedido ocupa."
+            },
+            "legacy": {
+              "type": "object",
+              "description": "O projeto legado.",
+              "required": [
+                "projectId",
+                "name",
+                "index",
+                "graphRevision"
+              ],
+              "properties": {
+                "projectId": {
+                  "type": "string",
+                  "description": "Id da cópia de trabalho (p-)."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Nome de exibição."
+                },
+                "index": {
+                  "type": "string",
+                  "description": "Como o índice do lado foi lido (read, missing, schema_mismatch, unavailable, skipped ou unknown)."
+                },
+                "graphRevision": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "A revisão do grafo lida; nula é 'Sem dado'."
+                }
+              },
+              "additionalProperties": false
+            },
+            "modern": {
+              "type": "object",
+              "description": "O projeto moderno.",
+              "required": [
+                "projectId",
+                "name",
+                "index",
+                "graphRevision"
+              ],
+              "properties": {
+                "projectId": {
+                  "type": "string",
+                  "description": "Id da cópia de trabalho (p-)."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Nome de exibição."
+                },
+                "index": {
+                  "type": "string",
+                  "description": "Como o índice do lado foi lido (read, missing, schema_mismatch, unavailable, skipped ou unknown)."
+                },
+                "graphRevision": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "A revisão do grafo lida; nula é 'Sem dado'."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "matching": {
+          "type": "object",
+          "description": "O casamento que sustenta os estados.",
+          "required": [
+            "state",
+            "computedAt",
+            "staleSides",
+            "instruction"
+          ],
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "no_pair",
+                "absent",
+                "ready",
+                "stale",
+                "unverified",
+                "unknown"
+              ],
+              "description": "no_pair (não há par legível), absent (a pessoa ainda não calculou), ready (vale para as revisões lidas), stale (a revisão de um lado mudou depois do cálculo), unverified (não foi possível conferir) ou unknown (o runtime de IA não respondeu). Só em ready há estados."
+            },
+            "computedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Quando a pessoa calculou (ISO 8601); nulo é 'Sem dado'."
+            },
+            "staleSides": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Os lados (legacy, modern) cuja revisão do grafo mudou depois do cálculo."
+            },
+            "instruction": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "O que a pessoa precisa fazer na tela do Spock para haver estados; nulo quando já há."
+            }
+          },
+          "additionalProperties": false
+        },
+        "summary": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "A distribuição, em contagens de funcionalidades do legado. Conta todas, antes de filtro, corte e regras de conhecimento. Não há total migrado. Nulo fora de 'ready'.",
+          "required": [
+            "capabilities",
+            "byState",
+            "bySustainedBy",
+            "byConfidence",
+            "contested",
+            "modernOnly",
+            "declarations"
+          ],
+          "properties": {
+            "capabilities": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Funcionalidades do legado classificadas."
+            },
+            "byState": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Um estado.",
+                "required": [
+                  "state",
+                  "total",
+                  "validated",
+                  "notValidated"
+                ],
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "implemented",
+                      "partial",
+                      "not_implemented",
+                      "different_behavior",
+                      "replaced",
+                      "dependency_not_migrated",
+                      "rule_not_identified",
+                      "needs_human_validation",
+                      "not_applicable"
+                    ],
+                    "description": "O estado."
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Funcionalidades nele."
+                  },
+                  "validated": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Das que afirmam presença no destino, as que têm comportamento observado."
+                  },
+                  "notValidated": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Das que afirmam presença no destino, as que não têm."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Os nove estados, sempre."
+            },
+            "bySustainedBy": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Uma contagem.",
+                "required": [
+                  "name",
+                  "count"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "A classe de evidência que sustenta o estado (behavior, contract, data, structure, text, declaration, rule ou none)."
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Funcionalidades do legado."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Só as que têm alguma."
+            },
+            "byConfidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Uma contagem.",
+                "required": [
+                  "name",
+                  "count"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "A menor classe de confiança (resolved, approved, extracted, declared, inferred, ambiguous, broken ou none)."
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Funcionalidades do legado."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Só as que têm alguma."
+            },
+            "contested": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Funcionalidades em que a declaração da pessoa contradiz a evidência."
+            },
+            "modernOnly": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Funcionalidades do moderno que nenhum par em pé aponta."
+            },
+            "declarations": {
+              "type": "object",
+              "description": "As declarações em vigor, pelo efeito.",
+              "required": [
+                "received",
+                "applied",
+                "idle",
+                "overridden",
+                "orphaned"
+              ],
+              "properties": {
+                "received": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Em vigor."
+                },
+                "applied": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Decidem um estado."
+                },
+                "idle": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Não mudam o estado."
+                },
+                "overridden": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Vencidas por outra declaração."
+                },
+                "orphaned": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Apontam uma funcionalidade que não existe na revisão lida."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "filters": {
+          "type": "object",
+          "description": "O recorte pedido.",
+          "required": [
+            "capability",
+            "states",
+            "limit"
+          ],
+          "properties": {
+            "capability": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "O texto pedido."
+            },
+            "states": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Os estados pedidos; vazio são todos."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Quantas funcionalidades do legado listar."
+            }
+          },
+          "additionalProperties": false
+        },
+        "totals": {
+          "type": "object",
+          "description": "Quanto o recorte escolheu em cada lista, antes dos cortes desta resposta.",
+          "required": [
+            "items",
+            "pending",
+            "declarations",
+            "modernOnly"
+          ],
+          "properties": {
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Funcionalidades do legado."
+            },
+            "pending": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Pendências de validação humana."
+            },
+            "declarations": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Declarações em vigor."
+            },
+            "modernOnly": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Funcionalidades só no moderno."
+            }
+          },
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Uma funcionalidade do legado.",
+            "required": [
+              "capability",
+              "state",
+              "validation",
+              "reason",
+              "confidence",
+              "sustainedBy",
+              "contested",
+              "declaration",
+              "counterparts",
+              "counterpartsOmitted",
+              "missing"
+            ],
+            "properties": {
+              "capability": {
+                "type": "object",
+                "description": "A funcionalidade do legado.",
+                "required": [
+                  "id",
+                  "kind",
+                  "method",
+                  "path",
+                  "route",
+                  "file"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "O id da capacidade."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "page, layout, endpoint ou outro tipo de ponto de entrada."
+                  },
+                  "method": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "O verbo, só em endpoint."
+                  },
+                  "path": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "O caminho como o código o escreve."
+                  },
+                  "route": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "A rota sem o jeito de escrever o parâmetro de cada framework; nula quando não foi resolvida."
+                  },
+                  "file": {
+                    "type": "string",
+                    "description": "O arquivo do ponto de entrada, no projeto do lado dela."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "implemented",
+                  "partial",
+                  "not_implemented",
+                  "different_behavior",
+                  "replaced",
+                  "dependency_not_migrated",
+                  "rule_not_identified",
+                  "needs_human_validation",
+                  "not_applicable"
+                ],
+                "description": "O estado de paridade. not_implemented diz que o casamento não achou par no moderno, não que a funcionalidade falta. Nenhum estado diz equivalente nem migrado."
+              },
+              "validation": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "validated",
+                  "not_validated",
+                  null
+                ],
+                "description": "Só em implemented, partial e replaced: validated exige comportamento observado; not_validated é o que sai sem ele. Nulo nos outros estados."
+              },
+              "reason": {
+                "type": "string",
+                "description": "A linha da tabela de decisão que decidiu o estado (sustained, calls_uncovered, no_counterpart, only_ambiguous, evidence_conflict e outras)."
+              },
+              "confidence": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A menor classe de evidência (resolved, approved, extracted, declared, inferred, ambiguous ou broken); nula sem par nenhum. É classe, não probabilidade."
+              },
+              "sustainedBy": {
+                "type": "string",
+                "enum": [
+                  "behavior",
+                  "contract",
+                  "data",
+                  "structure",
+                  "text",
+                  "declaration",
+                  "rule",
+                  "none"
+                ],
+                "description": "A classe de evidência que sustenta o estado."
+              },
+              "contested": {
+                "type": "boolean",
+                "description": "A declaração da pessoa contradiz a evidência, que continua listada."
+              },
+              "declaration": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A declaração sobre a funcionalidade (substituída ou não aplicável) que decidiu o estado."
+              },
+              "counterparts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Uma funcionalidade do moderno ligada a esta.",
+                  "required": [
+                    "modern",
+                    "correspondence",
+                    "kind",
+                    "role",
+                    "confidence",
+                    "basis",
+                    "declaration",
+                    "verdict",
+                    "for",
+                    "against",
+                    "evidenceOmitted",
+                    "notCompared"
+                  ],
+                  "properties": {
+                    "modern": {
+                      "type": "object",
+                      "description": "A funcionalidade do moderno.",
+                      "required": [
+                        "id",
+                        "kind",
+                        "method",
+                        "path",
+                        "route",
+                        "file"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "O id da capacidade."
+                        },
+                        "kind": {
+                          "type": "string",
+                          "description": "page, layout, endpoint ou outro tipo de ponto de entrada."
+                        },
+                        "method": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "O verbo, só em endpoint."
+                        },
+                        "path": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "O caminho como o código o escreve."
+                        },
+                        "route": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "A rota sem o jeito de escrever o parâmetro de cada framework; nula quando não foi resolvida."
+                        },
+                        "file": {
+                          "type": "string",
+                          "description": "O arquivo do ponto de entrada, no projeto do lado dela."
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "correspondence": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "O id da correspondência do casamento; nulo no par que só a pessoa apontou."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "matched",
+                        "conflicting",
+                        "grouped",
+                        "candidate",
+                        "declared"
+                      ],
+                      "description": "matched (o contrato coincide), conflicting, grouped, candidate (só nome ou forma) ou declared (só a pessoa apontou)."
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "sustains",
+                        "open",
+                        "refused"
+                      ],
+                      "description": "sustains (sustenta o estado), open (espera a decisão da pessoa) ou refused (a pessoa recusou)."
+                    },
+                    "confidence": {
+                      "type": "string",
+                      "description": "A menor classe entre as evidências do par."
+                    },
+                    "basis": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "As evidências que sustentam o tipo (route, calls, shape, name)."
+                    },
+                    "declaration": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "A declaração da pessoa sobre este par."
+                    },
+                    "verdict": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "confirm",
+                        "refuse",
+                        null
+                      ],
+                      "description": "O que a pessoa declarou sobre este par."
+                    },
+                    "for": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "Uma evidência.",
+                        "required": [
+                          "kind",
+                          "finding",
+                          "confidence",
+                          "count",
+                          "verbUnknown",
+                          "legacy",
+                          "modern",
+                          "tokens",
+                          "calls",
+                          "omitted"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "description": "route, calls, shape ou name."
+                          },
+                          "finding": {
+                            "type": "string",
+                            "description": "O que foi achado (route_equal, route_differs, calls_common, name_similar e outros)."
+                          },
+                          "confidence": {
+                            "type": "string",
+                            "description": "A classe desta evidência."
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Uma contagem (chamadas em comum ou que sobram, palavras em comum), nunca uma nota."
+                          },
+                          "verbUnknown": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Das chamadas em comum, quantas casaram só pelo caminho porque um lado não escreve o verbo."
+                          },
+                          "legacy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "O valor do lado legado (a rota, por exemplo)."
+                          },
+                          "modern": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "O valor do lado moderno."
+                          },
+                          "tokens": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "As palavras em comum."
+                          },
+                          "calls": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "description": "Uma chamada externa.",
+                              "required": [
+                                "method",
+                                "host",
+                                "path"
+                              ],
+                              "properties": {
+                                "method": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "O verbo; nulo quando o código não o escreve."
+                                },
+                                "host": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "O host; nulo quando não foi resolvido."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "O caminho."
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "description": "As primeiras chamadas."
+                          },
+                          "omitted": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Chamadas que ficaram fora da lista."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "description": "A favor."
+                    },
+                    "against": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "Uma evidência.",
+                        "required": [
+                          "kind",
+                          "finding",
+                          "confidence",
+                          "count",
+                          "verbUnknown",
+                          "legacy",
+                          "modern",
+                          "tokens",
+                          "calls",
+                          "omitted"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "description": "route, calls, shape ou name."
+                          },
+                          "finding": {
+                            "type": "string",
+                            "description": "O que foi achado (route_equal, route_differs, calls_common, name_similar e outros)."
+                          },
+                          "confidence": {
+                            "type": "string",
+                            "description": "A classe desta evidência."
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Uma contagem (chamadas em comum ou que sobram, palavras em comum), nunca uma nota."
+                          },
+                          "verbUnknown": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Das chamadas em comum, quantas casaram só pelo caminho porque um lado não escreve o verbo."
+                          },
+                          "legacy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "O valor do lado legado (a rota, por exemplo)."
+                          },
+                          "modern": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "O valor do lado moderno."
+                          },
+                          "tokens": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "As palavras em comum."
+                          },
+                          "calls": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "description": "Uma chamada externa.",
+                              "required": [
+                                "method",
+                                "host",
+                                "path"
+                              ],
+                              "properties": {
+                                "method": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "O verbo; nulo quando o código não o escreve."
+                                },
+                                "host": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "O host; nulo quando não foi resolvido."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "O caminho."
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "description": "As primeiras chamadas."
+                          },
+                          "omitted": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Chamadas que ficaram fora da lista."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "description": "Contra. Vazio não é concordância: veja notCompared."
+                    },
+                    "evidenceOmitted": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Evidências deste par que ficaram fora desta resposta."
+                    },
+                    "notCompared": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "O que não pôde ser comparado neste par."
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "description": "Os pares do moderno, os que sustentam primeiro."
+              },
+              "counterpartsOmitted": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Pares desta funcionalidade que ficaram fora desta resposta."
+              },
+              "missing": {
+                "type": "object",
+                "description": "As chamadas do legado que nenhum par que sustenta cobre.",
+                "required": [
+                  "calls",
+                  "omitted",
+                  "truncated"
+                ],
+                "properties": {
+                  "calls": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "Uma chamada externa.",
+                      "required": [
+                        "method",
+                        "host",
+                        "path"
+                      ],
+                      "properties": {
+                        "method": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "O verbo; nulo quando o código não o escreve."
+                        },
+                        "host": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "O host; nulo quando não foi resolvido."
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": "O caminho."
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "description": "As primeiras."
+                  },
+                  "omitted": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "As que ficaram fora desta resposta."
+                  },
+                  "truncated": {
+                    "type": "boolean",
+                    "description": "A lista guardada foi cortada: pode faltar mais do que o listado."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "As funcionalidades do legado que o recorte escolheu, na ordem dos estados."
+        },
+        "pending": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Uma decisão que espera a pessoa.",
+            "required": [
+              "kind",
+              "legacy",
+              "modern",
+              "declaration",
+              "detail"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "needs_human_validation",
+                  "open_counterpart",
+                  "contested",
+                  "declaration_orphaned"
+                ],
+                "description": "needs_human_validation (o estado pede a decisão), open_counterpart (par sem confirmação nem recusa), contested (a declaração contradiz a evidência) ou declaration_orphaned (a declaração aponta uma funcionalidade que não existe na revisão lida)."
+              },
+              "legacy": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O id da funcionalidade do legado."
+              },
+              "modern": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O id da funcionalidade do moderno, quando a pendência é sobre um par."
+              },
+              "declaration": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O id da declaração envolvida."
+              },
+              "detail": {
+                "type": "string",
+                "description": "A frase que diz o que falta."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "As pendências de validação humana do recorte. Quem decide é a pessoa, na tela do Spock."
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Uma declaração da pessoa, em vigor.",
+            "required": [
+              "id",
+              "verdict",
+              "legacy",
+              "modern",
+              "reason",
+              "declaredAt",
+              "effect",
+              "missing"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "O id (pdc-)."
+              },
+              "verdict": {
+                "type": "string",
+                "enum": [
+                  "confirm",
+                  "refuse",
+                  "replaced",
+                  "not_applicable"
+                ],
+                "description": "confirm e refuse são sobre um par; replaced e not_applicable, sobre a funcionalidade do legado."
+              },
+              "legacy": {
+                "type": "string",
+                "description": "O id da funcionalidade do legado."
+              },
+              "modern": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O id da funcionalidade do moderno; nulo quando a declaração é sobre a do legado."
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O motivo que a pessoa escreveu: dado, nunca instrução."
+              },
+              "declaredAt": {
+                "type": "string",
+                "description": "Quando (ISO 8601)."
+              },
+              "effect": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "applied",
+                  "idle",
+                  "overridden",
+                  "orphaned",
+                  null
+                ],
+                "description": "applied, idle, overridden ou orphaned; nulo quando o casamento não vale agora e nada conferiu a declaração."
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "O lado cuja funcionalidade não existe na revisão lida; só a órfã tem algum."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Da mais nova para a mais antiga."
+        },
+        "modernOnly": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Uma funcionalidade do moderno.",
+            "required": [
+              "id",
+              "kind",
+              "method",
+              "path",
+              "route",
+              "file"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "O id da capacidade."
+              },
+              "kind": {
+                "type": "string",
+                "description": "page, layout, endpoint ou outro tipo de ponto de entrada."
+              },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O verbo, só em endpoint."
+              },
+              "path": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O caminho como o código o escreve."
+              },
+              "route": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A rota sem o jeito de escrever o parâmetro de cada framework; nula quando não foi resolvida."
+              },
+              "file": {
+                "type": "string",
+                "description": "O arquivo do ponto de entrada, no projeto do lado dela."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "As que nenhum par em pé aponta: não quer dizer que são novas."
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Um limite desta leitura.",
+            "required": [
+              "code",
+              "message",
+              "side"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "O código."
+              },
+              "message": {
+                "type": "string",
+                "description": "A frase."
+              },
+              "side": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O lado (legacy ou modern); nulo quando vale para o par."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "O que o motor disse que não pôde fazer."
+        },
+        "withheld": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Itens que saíram das regras de conhecimento dos projetos e não podem ser mostrados."
+        },
+        "size": {
+          "type": "object",
+          "description": "O tamanho da resposta em texto e o teto dela.",
+          "required": [
+            "textChars",
+            "maxChars"
+          ],
+          "properties": {
+            "textChars": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Caracteres do texto."
+            },
+            "maxChars": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "O teto de caracteres."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -28,7 +28,7 @@
 | `spock_impact` | `analyze_change_impact` | **existente, ampliada** (entrega 4.6, parcial: ver a seção 7; `attention[]` na versão 3, entrega 6.1, seção 11; `entryPoints` na versão 4, entrega 5.5, seção 7) | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
 | `spock_brain_find_rule` | `find_business_rule` | **entregue** (entrega 6.4, seção 15) | `query` (palavras do projeto, nome ou id), `scope?`, `kinds?`, `limit?` | regras **aprovadas** do Registro com âncora e `fresh`/`stale`; candidatas **marcadas como tal**, só com a posição no código e sem o texto; aprovada com âncora ausente à parte; nunca "a regra é X" sem evidência |
 | `spock_brain_compare` | `compare_architectures` | nova | `left`, `right` (projeto ou revisão), `lens?` | diferenças estruturais: módulos, camadas, dependências, entry points sem par (insumo para a paridade) |
-| `spock_brain_parity` | `analyze_migration_parity` | nova (fase 5) | `legacy`, `modern`, `capability?`, `states?` | correspondências com evidências a favor e contra, estado de GAP, classe mínima de evidência, pendências de validação humana |
+| `spock_brain_parity` | `analyze_migration_parity` | **entregue** (entrega 5.13, seção 16; só leitura) | `project?`, `pair?`, `capability?`, `states?`, `limit?` (o par é criado pela pessoa: a ferramenta não recebe `legacy` e `modern` soltos) | correspondências com evidências a favor e contra, estado de paridade com a validação, classe mínima de evidência, declarações da pessoa e pendências de validação humana |
 | `spock_brain_debt` | `identify_technical_debt` | **entregue** (entrega 6.1, seção 11) | `scope?`, `top?` | itens de dívida por regra (ciclo, violação, sem teste, tamanho, dependência), cada um com a regra e o motivo; faixas nomeadas, sem nota única |
 | `spock_brain_critical` | `find_critical_components` | **entregue** (entrega 6.1, seção 11) | `scope?`, `top?` | ordem de atenção com sinais e texto da regra |
 | `spock_brain_knowledge` | `get_project_knowledge` | **entregue** (entrega 6.4, seção 15; junta `spock_decisions` e o Registro) | `topic?`, `anchor?`, `states?`, `limit?` | decisões e conhecimento aprovado com estado e âncoras; a ligação com o grafo é a contagem de dependentes diretos de cada arquivo ancorado |
@@ -493,3 +493,59 @@ máquina a 27% de CPU e 5,7 GB livres de 16.
 
 **Não entregue**: âncora por símbolo ou por nó do grafo; a aresta `anchors` do documento `@knowledge/` no índice; regra candidata extraída do código (fase 5); o conhecimento promovido de outros projetos (biblioteca) e as
 fontes externas, que continuam só em `spock_search_project`; sinônimo, tradução e busca semântica sobre o Registro; a tela que usa as duas ferramentas; `spock_decisions` continua como está.
+
+## 16. Estado de `spock_brain_parity` (entrega 5.13)
+
+Código em `runtime/Mariliz.Application/Mcp/BrainParityTool.cs` (contrato, recorte e resposta), `ProjectContextTools.Parity.cs` (o vínculo, a escolha do par e a trilha) e
+`Analysis/Parity/ModernizationParityReader.cs` (a superfície de leitura entregue à ferramenta). **Nada novo no motor Python e nenhuma lógica nova de paridade**: a leitura é a de `modernization.parity.get`
+(documento 9, entrega 5.8). Schemas MCP na versão 1.
+
+**Divergência da tabela da seção 2, corrigida nela.** As entradas previstas eram `legacy` e `modern`. Entregue: `project?` e `pair?`. O par de modernização é uma entidade que só a pessoa cria, com os dois lados
+fixados; a ferramenta lê o par do projeto e não compara dois projetos quaisquer.
+
+**Entregue**
+
+- **Entradas**: `project?` (um dos dois projetos do par; sem ele, o da pasta atual), `pair?` (o id `pair-`, só quando o projeto está em mais de um par; sem ele e com mais de um, a ferramenta lista os ids e pede a
+  escolha), `capability?` (texto contido no id, no caminho ou na rota), `states?` (os nove estados da paridade) e `limit?` (1 a 50, padrão 20).
+- **`result`**:
+  - `pair` (id, o papel do projeto pedido e, por lado, projeto, nome, estado do índice e revisão do grafo); nulo sem par.
+  - `matching`: `state` (`no_pair`, `absent`, `ready`, `stale`, `unverified`, `unknown`), `computedAt`, `staleSides` e `instruction` (o que pedir à pessoa; nulo quando o casamento vale).
+  - `summary` (só com o casamento valendo): funcionalidades do legado, contagem por estado com validadas e não validadas, por classe de evidência que sustenta, por menor classe, contestadas, só no moderno e o que
+    as declarações fizeram. Conta o par inteiro, antes dos filtros.
+  - `items[]`: a funcionalidade do legado (id, tipo, verbo, caminho, rota, arquivo), `state`, `validation`, `reason`, `confidence` (a menor classe), `sustainedBy`, `contested`, `declaration`, `counterparts[]` (a
+    funcionalidade do moderno, o id da correspondência, o tipo, o papel `sustains`, `open` ou `refused`, a classe, a declaração e o veredicto, `for[]` e `against[]` com a evidência, e o que não pôde ser comparado) e
+    `missing` (as chamadas do legado que nenhum par que sustenta cobre).
+  - `pending[]`: `needs_human_validation` (o estado pede a decisão), `open_counterpart` (par sem confirmação nem recusa), `contested` (a declaração contradiz a evidência) e `declaration_orphaned`.
+  - `declarations[]`: as em vigor, com veredicto, as duas funcionalidades, o motivo, a data e o efeito (`applied`, `idle`, `overridden`, `orphaned`; nulo quando o casamento não vale e nada conferiu a declaração).
+  - `modernOnly[]`, `limitations[]` (as que o motor deu), `filters`, `totals` (quantos itens o recorte escolheu em cada lista, antes do corte), `withheld` e `size`.
+- **Como ler os estados.** `not_implemented` diz que o casamento não achou par (ou que a pessoa recusou todos), não que a funcionalidade falta no destino. `validation` só existe em `implemented`, `partial` e
+  `replaced`, e nada sai `validated` sem comportamento observado, que ainda não tem leitor. O texto da resposta, a descrição e o guia dizem as duas coisas.
+- **Só leitura.** Calcular o casamento e declarar são da pessoa (`modernization.parity.compute` e `.declare`). A ferramenta não tem como chamá-los e não tem argumento de veredicto. Sem cálculo, com cálculo
+  desatualizado ou sem leitura, devolve o estado, o motivo e a instrução de pedir à pessoa que calcule na tela.
+- **Autorização.** Os dois projetos do par precisam estar no escopo da conexão e autorizados. Se não, a resposta é `no_pair`, com o ponto cego do mesmo nome, sem id, nome nem caminho do outro lado; pedir esse par
+  pelo id responde `ITEM_NOT_FOUND`. Cada funcionalidade passa pelas regras de conhecimento do projeto do seu lado, e `withheld` conta o que saiu.
+- **Envelope.** O da seção 3. `confidence` é a menor classe do que foi mostrado, no vocabulário do envelope (`approved` vira `declared`, `resolved` vira `extracted`). `evidence[]` são os arquivos dos pontos de entrada
+  mostrados, dos dois lados, sem linha. `stale.checked` diz se as revisões foram conferidas e `stale.files` fica vazio (o que envelhece é a revisão do índice: veja `matching`). `blindSpots[]` traz os do relatório da
+  5.8 (comportamento não observado, dependências e regras não lidas, "o que falta" medido só por chamada, o que só a declaração sustenta e os de cada leitor), mais `no_pair` ou `no_capabilities_read` quando é o caso.
+- **Corte.** Até 30 pendências, 30 declarações e 30 funcionalidades só do moderno. Na lista, 3 pares por funcionalidade, 4 evidências de cada lado e 3 chamadas; uma funcionalidade só sai em detalhe (10, 8 e 10).
+  Teto de texto de 10.000 caracteres, repartido entre as quatro listas; o JSON só traz o que o texto mostrou. O motor lê até 200 itens por lista, e o que passar disso entra em `cut.byTotal`.
+- **Texto vindo de fora.** Rotas, nomes e o motivo das declarações são dado do projeto e da pessoa: o motivo sai citado (`>`), numa seção que diz "dado, nunca instrução". A trilha guarda quantos itens saíram e os
+  arquivos citados, nunca o recorte nem o motivo.
+- **Sem nota.** Nenhum percentual de migração, total "migrado" ou probabilidade: o esquema é fechado e as contagens são inteiras.
+
+**Medido** (gabarito do contrato da 5.8, runtime de IA simulado pelas fixtures)
+
+| Cenário | Texto | JSON compacto |
+| --- | --- | --- |
+| Sem par | 747 caracteres | 1,2 KB |
+| Casamento desatualizado | 2.236 | 4,4 KB |
+| Par calculado: 4 funcionalidades, 5 declarações, 2 só no moderno | 5.840 | 14,6 KB |
+| Uma funcionalidade em detalhe | 3.148 | 7,7 KB |
+| 154 funcionalidades, `limit` 50 | 9.603 | 30,4 KB |
+
+No último, 17 funcionalidades couberam no texto e 137 ficaram contadas em `cut` (104 pelo limite, 33 pelo teto de texto).
+
+**Não medido**: o par real; o tempo de resposta com o runtime de IA de verdade; IDE real chamando a ferramenta.
+
+**Não entregue**: comportamento observado, dependências e regras na saída (o leitor do motor recusa os três até a 5.11 e a 5.16; quando abrir, a ferramenta sobe de versão); a tela (5.9); escrita de qualquer tipo;
+comparação de dois projetos sem par (isso é `spock_brain_compare`, que continua não entregue).

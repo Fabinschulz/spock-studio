@@ -22,10 +22,10 @@ public sealed class ModernizationParityService(ModernizationPairService pairs, I
     // Ler a declaração que vale e gravar a que a substitui é uma operação só: duas ao mesmo tempo apontariam para a mesma anterior.
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    /// <summary>Os estados e o relatório do par, com as declarações guardadas. Só lê.</summary>
-    public async Task<ParityView> ReadAsync(string pairId, CancellationToken ct, int limit = ParityMatchWire.DefaultLimit)
+    /// <summary>Os estados e o relatório do par, com as declarações guardadas. Só lê. Com <paramref name="inBinding"/> vale o escopo de <see cref="ModernizationPairService.Require"/>.</summary>
+    public async Task<ParityView> ReadAsync(string pairId, CancellationToken ct, int limit = ParityMatchWire.DefaultLimit, Func<string, bool>? inBinding = null)
     {
-        var pair = pairs.Require(pairId);
+        var pair = pairs.Require(pairId, inBinding);
         var declarations = store.List(pair.Id);
         return View(await states.ReadAsync(pair, InForce(declarations), ct, limit), declarations);
     }
