@@ -511,7 +511,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades), 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo) e 5.7 (casamento determinístico por contrato, nota abaixo: o gabarito sintético fica nos pisos e o par real não, porque o contrato visível pelo fecho por arquivo não distingue as telas do legado) estão feitas e as outras não começaram. A DD-PBI-14 (fecho por arquivo ou por chamada) foi **decidida pelo dono em 2026-12-24: fecho por arquivo** (item "DD-PBI-14 decidida", no fim das notas da fase). Decisões novas, ainda abertas: DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades), 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo), 5.7 (casamento determinístico por contrato, nota abaixo: o gabarito sintético fica nos pisos e o par real não, porque o contrato visível pelo fecho por arquivo não distingue as telas do legado) e 5.8 (estados de paridade, declaração da pessoa e relatório, nota abaixo: validação como qualificador, declaração guardada no motor, e no par real 8 de 11 capacidades do legado saem "não implementado" porque o casamento não acha par) estão feitas e as outras não começaram. A DD-PBI-14 (fecho por arquivo ou por chamada) foi **decidida pelo dono em 2026-12-24: fecho por arquivo** (item "DD-PBI-14 decidida", no fim das notas da fase). Decisões novas, ainda abertas: DD-PBI-15 (regras candidatas do
   código), DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e DD-PBI-17 (nomes na tela), ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
   experiência visual.
 - **Entrega feita (2026-12-23), 5.1 Pontos de entrada no índice:**
@@ -1200,6 +1200,76 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
       alcance confirmados sem correspondência do casador (implementadas por declaração, classe `approved`).
     - **Pisos, exatos:** o estado, a validação e o "sustentado por" de cada capacidade têm de sair como escritos; nenhuma capacidade do legado sem par verdadeiro pode
       sair implementada sem declaração, além da falsa conhecida do "núcleo comum".
+- **Entrega 5.8 feita (2026-12-24): estados de paridade, declaração da pessoa e relatório, sem tela e sem ferramenta MCP.** A tabela de decisão e o gabarito são os
+  do item acima, que entrou num commit anterior ao de qualquer código de classificação, e não mudaram depois de medir. O classificador entrega exatamente o gabarito nos
+  quatro cenários. **No par real, sem declaração, 8 das 11 capacidades do legado saem "não implementado" e 1 sai "necessita validação humana"**, e isso é o retrato do
+  casamento da 5.7, não um defeito do classificador: o estado não pode afirmar mais do que a correspondência afirma.
+  - **Validação é qualificador, não décimo estado.** Os estados são os nove da seção 6 do documento 5. "Implementado, não validado" é `implemented` com a validação
+    `not_validated` ao lado; a validação só existe nos três estados que afirmam presença no destino (implementado, parcial, substituído) e é nula nos outros. O porquê:
+    um décimo estado obrigaria a dobrar também "parcial" e "substituído" (que também podem ou não ter cenário verde), e a pergunta "quanto do que está no destino foi
+    observado" ficaria espalhada em três nomes. O documento 5 foi corrigido na seção 5.2 e na seção 6. Sem cenário verde, nenhum estado diz "validado": o contrato do
+    runtime de IA recusa por esquema, e o leitor do motor recusa de novo.
+  - **Classificador (Python puro, `knowledge/parity/states.py`, sem banco e sem rede):** recebe as correspondências da 5.7 com as evidências, as declarações em vigor e
+    os fatos (cenários observados, dependências, regras) e devolve, por capacidade do legado, o estado, a validação, a linha da tabela que decidiu, a classe de evidência
+    que sustenta, a menor classe, os pares do moderno com as evidências a favor e contra e o papel de cada um (sustenta, aberto, recusado), as chamadas do legado que
+    nenhum par que sustenta cobre e se a declaração contradiz a evidência. `state_report.py` monta o relatório, `state_reading.py` junta a leitura dos dois índices, do
+    espaço e do casamento guardado, e `workflows/parity/state.py` é o fluxo (`POST /v1/parity-states`). **Os estados não são guardados**: são recalculados a cada leitura.
+  - **Relatório:** contagem por estado (com quantas validadas e não validadas), por classe de evidência (comportamento, contrato, dados, estrutura, texto, declaração,
+    regra, nenhuma) e por menor classe; lista por estado com a evidência de cada item; capacidades que só existem no moderno; o que cada declaração fez (aplicada, sem
+    efeito, vencida por outra mais nova, órfã). Não há nota, pontuação, total "migrado" nem percentual, e o esquema recusa um campo assim. Pontos cegos sempre ditos:
+    comportamento não observado, dependências não lidas, regras não lidas, "o que falta" medido só por chamada HTTP, e o que só a declaração sustenta.
+  - **Declaração da pessoa, no motor.** Confirmar e recusar são sobre um par de capacidades; "substituído por outra solução" e "não aplicável ao destino" são sobre a
+    capacidade do legado e exigem o motivo (até 2000 caracteres, guardado sem o que tiver cara de segredo). Cada declaração é um arquivo próprio
+    (`parity-declarations/<par>/<id>.json` na raiz dos dados do motor), com autor (`person`), data, ordem de gravação e a anterior do mesmo assunto em `supersedes`;
+    o armazenamento só acrescenta e recusa um id que já existe. **Por que no motor e não no espaço do par:** o espaço é refeito do zero quando a revisão do grafo de um
+    lado muda, e a decisão da pessoa iria junto; "só a pessoa" é garantia do motor (`MethodRoles`), não do runtime de IA; e as outras decisões da pessoa já moram no
+    motor. O assunto são os ids das capacidades, não o id da correspondência: a declaração sobrevive a recalcular o casamento e a refazer o espaço. Ao runtime de IA vão
+    só o id, o veredicto e as duas capacidades das declarações em vigor; o motivo não viaja.
+  - **Quando o assunto deixa de existir.** Se a capacidade declarada some na revisão lida, a declaração volta como órfã, com o lado que sumiu e uma limitação que conta
+    quantas são; continua guardada e volta a valer se a capacidade reaparecer com o mesmo id. Se as duas capacidades existem e o casador só deixou de propor o par, a
+    confirmação continua sustentando e a recusa fica sem efeito. Declarar sobre capacidade que não existe na revisão lida, ou sem casamento válido, é recusado e nada é
+    gravado. Remover o par apaga as declarações dele.
+  - **Protocolo:** `modernization.parity.get` (aberto, só lê: estados, relatório e declarações), `modernization.parity.compute` (só a pessoa: calcula o casamento e
+    devolve os estados; é o primeiro método que dispara o casamento da 5.7 pelo aplicativo) e `modernization.parity.declare` (só a pessoa). Os três estão em
+    `MethodRoles`, na lista de pedidos lentos, no host e no cliente da interface. Nenhuma ficha do Boot os oferece e não há ferramenta MCP: um teste tenta declarar e
+    calcular por canal sem credencial, com credencial errada, com `actor` forjado, pelo Boot e pela rotina, e confere que nada foi gravado nem chegou ao runtime de IA.
+    Contratos `ai.parity.state.start.v1` e `ai.parity.state.ack.v1` (13 fixtures válidas e 47 inválidas), duas fixtures de protocolo
+    (`modernization-parity.json` e `modernization-parity-declare.json`) e o esquema `zod` com o cliente tipado na interface, sem tela.
+  - **Leitor do motor, estrito.** Além do que o esquema trava, o motor recusa qualquer resposta com cenário observado, dependência ou regra, porque ele ainda não manda
+    nenhum dos três: hoje, pelo aplicativo, "validado", "comportamento diferente", "dependência não migrada" e "regra não identificada" não têm como sair. Esses quatro
+    existem no classificador, no contrato e no gabarito, à espera dos leitores da 5.11 e da 5.16.
+  - **Resultados medidos.**
+    - **Gabarito sintético, igual ao esperado nos quatro cenários.** "Fechos que separam", como está (14 capacidades): 7 implementadas e não validadas, 6 em necessita
+      validação humana, 1 não implementada. Com declarações e fatos: 5 implementadas (1 validada), 1 parcial, 1 não implementada, 1 comportamento diferente, 1
+      substituída, 1 dependência não migrada, 1 regra não identificada, 2 em necessita validação humana e 1 não aplicável; das 7 declarações, 5 aplicadas, 1 sem efeito e
+      1 órfã. "Núcleo comum", como está (7): 4 implementadas (uma falsa e conhecida), 1 em necessita validação humana, 2 não implementadas. Com as declarações da pessoa:
+      6 implementadas (4 por declaração) e 1 não implementada, marcada como contestada.
+    - **Par real, sem declaração (somente leitura; índices em pasta temporária).** Frontend legado, 11 capacidades: **2 implementadas e não validadas** (sustentadas por
+      contrato, menor classe `inferred`), **1 em necessita validação humana** (três candidatos pelo nome, classe `ambiguous`) e **8 não implementadas** (sem
+      correspondência nenhuma). Frontend moderno: 30 capacidades que nenhum par em pé aponta. Por classe de evidência: contrato 2, texto 1, nenhuma 8. Nenhuma parcial:
+      no legado toda chamada cai no núcleo comum, e "o que falta" não tem o que contar.
+    - **O mesmo resultado contra o rótulo.** O rótulo tem 7 pares verdadeiros sobre 4 capacidades do legado, **foi feito por leitura e não foi confirmado pelo dono**.
+      Por ele: das 2 implementadas, 1 é sustentada pelo par verdadeiro e 1 por um par falso (mesma rota, função diferente); os 3 candidatos da que pede validação humana
+      são os 3 verdadeiros; das 8 não implementadas, 7 concordam com o rótulo e **1 tem dois pares verdadeiros que o casador não propõe**. "Não implementado", aqui, quer
+      dizer "o casamento não achou par", e o relatório diz isso na evidência (classe "nenhuma").
+    - **Simulação do efeito das declarações (fora do repositório, sem gravar nada em nome do dono).** Com as 8 declarações que o rótulo daria (confirmar os 7 pares e
+      recusar o par falso), todas aplicadas: 4 implementadas e não validadas (1 por contrato e 3 por declaração, classe `approved`; 1 contestada, a que troca o par falso
+      pelo verdadeiro), 7 não implementadas e nenhuma em necessita validação humana; as capacidades só do moderno caem de 30 para 28. É simulação sobre um rótulo não
+      confirmado, não o estado do par.
+  - **Custo medido.** Classificar e montar o relatório, pelo fluxo inteiro (abrir os índices e o espaço, ler o casamento guardado, classificar): 0,006 a 0,010 s nos
+    quatro cenários do gabarito e 0,01 a 0,07 s no par real. Resposta: 14 a 34 KB no gabarito e 20 a 21 KB no par. Nada dos estados é guardado; o que se guarda é a
+    declaração, cerca de 330 a 360 bytes por arquivo sem motivo longo. O teto é de 2000 declarações em vigor por par. O tempo pelo motor (processo do runtime de IA de
+    verdade) não foi medido.
+  - **O que muda para quem já lê o espaço do par.** O arquivo do espaço e o contrato `ai.parity.match` não mudaram, e o casador, os pisos e o gabarito da 5.7 não foram
+    tocados. Mudou: `ModernizationPairService` passou a receber o armazenamento das declarações, e remover o par agora apaga também as declarações dele; no contrato
+    Python, a leitura do limite foi extraída para uma função que o casamento e os estados usam, sem mudar o comportamento.
+  - **Limites declarados.** (1) "Parcial" conta só chamadas HTTP do fecho por arquivo, e a lista guardada pela 5.7 é cortada em 10: quando corta, o item diz
+    `truncated`. (2) Não existe veredicto para retirar uma declaração nem para dizer que um "parcial" está completo: hoje só se declara de novo o mesmo assunto com outro
+    veredicto. (3) O autor é o papel (`person`), porque o produto não tem usuário nomeado. (4) Risco e criticidade não entram no relatório. (5) Comportamento observado,
+    dependências e regras não têm leitor (5.11, 5.16). (6) O fluxo do casamento escreve no erro padrão que o cache de análise não foi gravado ("readonly database") ao
+    ler o índice somente leitura: não muda o resultado, e fica relatado sem mexer no casador.
+  - **Não verificado.** O aplicativo instalado; o caminho motor, runtime de IA e Python de ponta a ponta com o processo de verdade (os testes do motor usam as fixtures
+    do contrato); a tela, que é da 5.9.
 
 ## Fase 6: Integração com agentes
 
