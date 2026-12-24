@@ -511,7 +511,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades), 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo), 5.7 (casamento determinístico por contrato, nota abaixo: o gabarito sintético fica nos pisos e o par real não, porque o contrato visível pelo fecho por arquivo não distingue as telas do legado) e 5.8 (estados de paridade, declaração da pessoa e relatório, nota abaixo: validação como qualificador, declaração guardada no motor, e no par real 8 de 11 capacidades do legado saem "não implementado" porque o casamento não acha par) estão feitas e as outras não começaram. A DD-PBI-14 (fecho por arquivo ou por chamada) foi **decidida pelo dono em 2026-12-24: fecho por arquivo** (item "DD-PBI-14 decidida", no fim das notas da fase). Decisões novas, ainda abertas: DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades), 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo), 5.7 (casamento determinístico por contrato, nota abaixo: o gabarito sintético fica nos pisos e o par real não, porque o contrato visível pelo fecho por arquivo não distingue as telas do legado) e 5.8 (estados de paridade, declaração da pessoa e relatório, nota abaixo: validação como qualificador, declaração guardada no motor, e no par real 8 de 11 capacidades do legado saem "não implementado" porque o casamento não acha par) estão feitas; a 5.13 (`spock_brain_parity`, a leitura da paridade para o agente, só leitura, nota abaixo) também; as outras não começaram. A DD-PBI-14 (fecho por arquivo ou por chamada) foi **decidida pelo dono em 2026-12-24: fecho por arquivo** (item "DD-PBI-14 decidida", no fim das notas da fase). Decisões novas, ainda abertas: DD-PBI-15 (regras candidatas do
   código). A DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e a DD-PBI-17 (nomes na tela) foram **decididas pelo dono em 2026-12-24**, as duas como recomendado, ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
   experiência visual.
 - **Entrega feita (2026-12-23), 5.1 Pontos de entrada no índice:**
@@ -1362,6 +1362,60 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
   - **O que o gabarito não cobre.** Os estados `inconclusive` e `not_run` do juiz e a execução ausente, em andamento ou de outro plano são conferidos em teste de
     unidade da derivação, não aqui: uma aplicação de mentira não os produz de forma estável. O gabarito roda cenários de API; o de navegador usa o mesmo executor e o
     navegador de mentira dos testes da avaliação.
+- **Entrega 5.13 feita (2026-12-24): `spock_brain_parity`, a leitura da paridade para o agente, versão 1 e só leitura.** A ferramenta devolve o que a 5.8 calcula e a
+  tela lê, pelo vínculo da conexão: nada é calculado nela. Detalhe do contrato no documento 8, seção 16.
+  - **O que ela devolve.** Para o par de modernização do projeto: cada funcionalidade do legado com o estado, a validação ao lado, o motivo (a linha da tabela da 5.8), a
+    classe de evidência que sustenta, a menor classe e os pares do moderno com a evidência a favor e contra e o papel de cada um (sustenta, em aberto, recusado); as chamadas
+    do legado que nenhum par que sustenta cobre; as declarações da pessoa em vigor com o efeito (aplicada, sem efeito, vencida, órfã); as pendências de validação humana; e
+    as funcionalidades que só existem no moderno. Entradas: `project?`, `pair?`, `capability?` (texto contido no id, no caminho ou na rota), `states?` e `limit?`.
+  - **Reuso, sem lógica nova de paridade.** A leitura é a de `modernization.parity.get` (`ModernizationParityService.ReadAsync`, com o mesmo limite de 200 por lista). A
+    ferramenta recebe um `ModernizationParityReader`, que só tem "os pares legíveis deste projeto" e "ler": por construção ela não alcança `ComputeAsync` nem
+    `DeclareAsync`. `ReadAsync` passou a aceitar o escopo de quem pede (o que a nota da 5.6 já previa para o `Require`), e `ModernizationPairService.ReadableWith` lista os
+    pares em que os dois projetos estão no escopo e autorizados. A composição fica em `McpEntry`.
+  - **Divergência do documento 8, declarada.** O documento pedia as entradas `legacy` e `modern`. Entregue: `project?` e `pair?`. O par é uma entidade que só a pessoa cria
+    (5.6), com o legado e o moderno já fixados; a ferramenta não compara dois projetos quaisquer, e aceitar dois projetos soltos sugeriria que ela calcula. O documento 8 foi
+    corrigido na tabela e ganhou a seção 16. "Estado de GAP" do documento virou "estado de paridade", o nome da 5.8.
+  - **Nunca calcula nem declara.** Um teste faz seis leituras em três cenários e confere que todo pedido ao runtime de IA é `ai.parity.state.start.v1` com `action: read`,
+    que nenhum pedido vai ao espaço nem ao casamento, e que nenhum arquivo é criado ou alterado na pasta de dados (fora a trilha) nem nos projetos. O contrato de entrada é
+    fechado e não tem argumento de veredicto. Sem o casamento calculado (`absent`), com ele desatualizado (`stale`, com o lado que mudou em `staleSides`), não conferido
+    (`unverified`) ou não lido (`unknown`), a resposta traz o estado, as limitações que o motor deu e a instrução "peça à pessoa para calcular na tela do Spock; esta
+    ferramenta não calcula"; o resumo sai nulo e nenhuma funcionalidade é listada como ausente. As declarações guardadas continuam à vista, com o efeito nulo.
+  - **Sem par não é "sem funcionalidades".** Quando a conexão não lê par nenhum do projeto, a resposta é um estado (`matching.state` `no_pair`), com o ponto cego `no_pair` e
+    a instrução de pedir à pessoa que crie o par. Três motivos caem aqui e saem na mesma frase, de propósito: a pessoa não criou o par, o outro projeto está fora do escopo
+    da conexão ou saiu das pastas autorizadas. Separar os três revelaria a existência de um projeto que a conexão não pode ver; pedir o `pair` de um par assim responde
+    `ITEM_NOT_FOUND`, sem o nome do outro lado. O runtime de IA nem é chamado. Framework sem leitor: os pontos cegos do relatório da 5.8 passam inteiros para `blindSpots[]`,
+    e quando o casamento vale e o legado tem zero funcionalidades lidas entra na frente o ponto cego `no_capabilities_read`.
+  - **Política por lado.** Cada funcionalidade passa pelas regras de conhecimento do projeto do seu lado (o arquivo do ponto de entrada): a barrada some da lista, dos pares,
+    das declarações e de "só no moderno", e `withheld` conta. O resumo por estado continua contando o par inteiro: são contagens, sem caminho nem nome.
+  - **Envelope.** `confidence` da raiz é a menor classe do que foi mostrado, no vocabulário do envelope (`approved` vira `declared` e `resolved` vira `extracted`; a classe
+    exata fica em cada item). `evidence[]` são os arquivos dos pontos de entrada mostrados, dos dois lados, sem linha (a capacidade guarda o arquivo e a declaração, não a
+    linha). `graphRevision` é a do lado do projeto pedido. `stale.checked` diz se o espaço conferiu as revisões; `stale.files` fica vazio, porque aqui o que envelhece é a
+    revisão do índice e quem diz é `matching.state`. `cut.byTotal` soma o que passou do teto da leitura do motor e dos limites das listas; `cut.byOutput`, o que o teto de
+    texto tirou.
+  - **Corte.** `limit` de funcionalidades: padrão 20, máximo 50. Pendências, declarações e "só no moderno": até 30 cada. Na lista, cada funcionalidade traz até 3 pares, 4
+    evidências de cada lado por par e 3 chamadas; **uma funcionalidade só** (pelo `capability`) sai em detalhe (10 pares, 8 evidências, 10 chamadas). O texto tem o teto de
+    10.000 caracteres, repartido entre as quatro listas, e o JSON só traz o que o texto mostrou.
+  - **Medido (gabarito do contrato da 5.8, pelo servidor MCP, com o runtime de IA simulado pelas fixtures).** Sem par: 747 caracteres de texto e 1,2 KB de JSON compacto.
+    Casamento desatualizado: 2.236 e 4,4 KB. Par calculado com 4 funcionalidades, 5 declarações e 2 só no moderno: 5.840 e 14,6 KB. Uma funcionalidade em detalhe: 3.148 e
+    7,7 KB. Caso sintético com 154 funcionalidades e `limit` 50: 9.603 caracteres e 30,4 KB, com **17 funcionalidades no texto** e 137 contadas em `cut` (104 pelo limite e
+    33 pelo teto de texto). Com um par por funcionalidade cabem, portanto, cerca de 17 por resposta; o padrão de 20 já encosta no teto de texto, e o caminho para o resto
+    é o filtro. A resposta da 5.8 para os mesmos cenários tem de 14 a 34 KB.
+  - **Sem nota e sem total.** O esquema de saída é fechado: não há percentual de migração, total "migrado" nem probabilidade, e as contagens são inteiras. O teste das outras
+    ferramentas (nenhuma chave com cara de nota, nenhum número fracionário) roda em toda resposta, com mais um que recusa chave de percentual, taxa ou progresso; cinco
+    fixtures inválidas provam que o contrato recusa percentual de migração, probabilidade num par, estado e validação fora do vocabulário e resposta sem pontos cegos.
+  - **Guia e contrato.** Entrada de situação em `McpToolGuide` (317 caracteres): quando usar, que `not_implemented` é o casamento não achar par, que nada sai `validated` sem
+    comportamento observado e que calcular, confirmar e recusar são da pessoa. Esquemas `spock_brain_parity.input` e `.output` na versão 1 em `contracts/schemas/mcp/`,
+    impressão em `versions.json`, cinco fixtures válidas (respostas inteiras que o teste gera e compara a cada execução) e cinco inválidas em `contracts/fixtures/mcp/`,
+    `ide/connection.json` regenerado e a lista de ferramentas do teste de contrato da interface.
+  - **Testes (`McpBrainParityTests`, 32 casos, pelo servidor MCP):** contrato e guia; par calculado com estado, validação, menor classe e evidência a favor e contra;
+    declarações com a órfã e com motivo hostil saindo como citação; pendências; só no moderno; o projeto moderno vendo o mesmo par; filtros e detalhe; limite, teto do
+    motor e teto de texto; sem par; outro projeto fora do escopo e fora das pastas autorizadas, sem vazar nome, id nem caminho; casamento não calculado, desatualizado e
+    runtime fora do ar; só leitura; política de arquivos; legado sem funcionalidade lida; mais de um par e argumento errado; trilha; fixtures.
+  - **Não entregue.** A tela (5.9); comportamento observado, dependências e regras na saída (o leitor do motor recusa os três hoje: quando a 5.11 abrir o leitor, a
+    ferramenta sobe de versão para mostrá-los); qualquer escrita; comparar dois projetos sem par.
+  - **Não verificado.** IDE de verdade chamando a ferramenta; o aplicativo instalado; o caminho motor, runtime de IA e Python com o processo de verdade (os testes usam as
+    fixtures do contrato da 5.8); o par real (esta entrega não o usou: o tamanho da resposta nele não foi medido); o tempo de resposta. A suíte inteira do motor, a do
+    Python e a rodada no Ubuntu ficam para o CI.
 
 ## Fase 6: Integração com agentes
 

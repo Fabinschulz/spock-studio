@@ -79,6 +79,11 @@
     "input": "99af7f3c6c2791ed",
     "output": "93b362ca6bb66d02"
   },
+  "spock_brain_parity": {
+    "version": 1,
+    "input": "4378ada942cc7b2c",
+    "output": "7d0b635e99ce8303"
+  },
   "spock_brain_revision": {
     "version": 1,
     "input": "0a49b6ce940cea3e",

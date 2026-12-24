@@ -1,0 +1,644 @@
+{
+  "projectId": "p-aaaaaaaaaaaa",
+  "name": "loja-legado",
+  "graphRevision": 1,
+  "generatedAt": "2026-12-24T12:00:00Z",
+  "indexState": "unknown",
+  "confidence": "ambiguous",
+  "evidence": [
+    {
+      "file": "lib/app_router.dart",
+      "startLine": null,
+      "endLine": null,
+      "stale": null,
+      "basis": "funcionalidade do legado (loja-legado)"
+    },
+    {
+      "file": "src/app/ajuda/page.tsx",
+      "startLine": null,
+      "endLine": null,
+      "stale": null,
+      "basis": "funcionalidade do moderno (loja-moderno)"
+    },
+    {
+      "file": "src/app/clientes/novo/page.tsx",
+      "startLine": null,
+      "endLine": null,
+      "stale": null,
+      "basis": "funcionalidade do moderno (loja-moderno)"
+    },
+    {
+      "file": "src/app/encomendas/page.tsx",
+      "startLine": null,
+      "endLine": null,
+      "stale": null,
+      "basis": "funcionalidade do moderno (loja-moderno)"
+    },
+    {
+      "file": "src/app/entrar/page.tsx",
+      "startLine": null,
+      "endLine": null,
+      "stale": null,
+      "basis": "funcionalidade do moderno (loja-moderno)"
+    },
+    {
+      "file": "src/app/relatorios/page.tsx",
+      "startLine": null,
+      "endLine": null,
+      "stale": null,
+      "basis": "funcionalidade do moderno (loja-moderno)"
+    }
+  ],
+  "cut": {
+    "byDepth": [],
+    "byTotal": 0,
+    "omitted": 0,
+    "byOutput": 0
+  },
+  "stale": {
+    "checked": true,
+    "files": []
+  },
+  "result": {
+    "pair": {
+      "id": "pair-dddddddddddd",
+      "role": "legacy",
+      "legacy": {
+        "projectId": "p-aaaaaaaaaaaa",
+        "name": "loja-legado",
+        "index": "read",
+        "graphRevision": 1
+      },
+      "modern": {
+        "projectId": "p-bbbbbbbbbbbb",
+        "name": "loja-moderno",
+        "index": "read",
+        "graphRevision": 1
+      }
+    },
+    "matching": {
+      "state": "ready",
+      "computedAt": "2026-12-24T12:00:00.000+00:00",
+      "staleSides": [],
+      "instruction": null
+    },
+    "summary": {
+      "capabilities": 4,
+      "byState": [
+        {
+          "state": "implemented",
+          "total": 2,
+          "validated": 0,
+          "notValidated": 2
+        },
+        {
+          "state": "partial",
+          "total": 0,
+          "validated": 0,
+          "notValidated": 0
+        },
+        {
+          "state": "not_implemented",
+          "total": 1,
+          "validated": 0,
+          "notValidated": 0
+        },
+        {
+          "state": "different_behavior",
+          "total": 0,
+          "validated": 0,
+          "notValidated": 0
+        },
+        {
+          "state": "replaced",
+          "total": 1,
+          "validated": 0,
+          "notValidated": 1
+        },
+        {
+          "state": "dependency_not_migrated",
+          "total": 0,
+          "validated": 0,
+          "notValidated": 0
+        },
+        {
+          "state": "rule_not_identified",
+          "total": 0,
+          "validated": 0,
+          "notValidated": 0
+        },
+        {
+          "state": "needs_human_validation",
+          "total": 0,
+          "validated": 0,
+          "notValidated": 0
+        },
+        {
+          "state": "not_applicable",
+          "total": 0,
+          "validated": 0,
+          "notValidated": 0
+        }
+      ],
+      "bySustainedBy": [
+        {
+          "name": "contract",
+          "count": 1
+        },
+        {
+          "name": "declaration",
+          "count": 3
+        }
+      ],
+      "byConfidence": [
+        {
+          "name": "approved",
+          "count": 3
+        },
+        {
+          "name": "inferred",
+          "count": 1
+        }
+      ],
+      "contested": 1,
+      "modernOnly": 2,
+      "declarations": {
+        "received": 5,
+        "applied": 3,
+        "idle": 1,
+        "overridden": 0,
+        "orphaned": 1
+      }
+    },
+    "filters": {
+      "capability": null,
+      "states": [],
+      "limit": 20
+    },
+    "totals": {
+      "items": 4,
+      "pending": 3,
+      "declarations": 5,
+      "modernOnly": 2
+    },
+    "items": [
+      {
+        "capability": {
+          "id": "capability:entry_point:lib/app_router.dart#ep:page /clientes",
+          "kind": "page",
+          "method": null,
+          "path": "/clientes",
+          "route": "/clientes",
+          "file": "lib/app_router.dart"
+        },
+        "state": "implemented",
+        "validation": "not_validated",
+        "reason": "sustained",
+        "confidence": "approved",
+        "sustainedBy": "declaration",
+        "contested": false,
+        "declaration": null,
+        "counterparts": [
+          {
+            "modern": {
+              "id": "capability:entry_point:src/app/clientes/novo/page.tsx#ep:page /clientes/novo",
+              "kind": "page",
+              "method": null,
+              "path": "/clientes/novo",
+              "route": "/clientes/novo",
+              "file": "src/app/clientes/novo/page.tsx"
+            },
+            "correspondence": "cor-3b11e0fe729b",
+            "kind": "candidate",
+            "role": "sustains",
+            "confidence": "ambiguous",
+            "basis": [
+              "name"
+            ],
+            "declaration": "pdc-000000000001",
+            "verdict": "confirm",
+            "for": [
+              {
+                "kind": "name",
+                "finding": "name_similar",
+                "confidence": "ambiguous",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": null,
+                "modern": null,
+                "tokens": [
+                  "cliente"
+                ],
+                "calls": [],
+                "omitted": 0
+              }
+            ],
+            "against": [
+              {
+                "kind": "route",
+                "finding": "route_differs",
+                "confidence": "inferred",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": "/clientes",
+                "modern": "/clientes/novo",
+                "tokens": [],
+                "calls": [],
+                "omitted": 0
+              }
+            ],
+            "evidenceOmitted": 0,
+            "notCompared": [
+              "calls_modern_empty"
+            ]
+          }
+        ],
+        "counterpartsOmitted": 0,
+        "missing": {
+          "calls": [],
+          "omitted": 0,
+          "truncated": false
+        }
+      },
+      {
+        "capability": {
+          "id": "capability:entry_point:lib/app_router.dart#ep:page /entrar",
+          "kind": "page",
+          "method": null,
+          "path": "/entrar",
+          "route": "/entrar",
+          "file": "lib/app_router.dart"
+        },
+        "state": "implemented",
+        "validation": "not_validated",
+        "reason": "sustained",
+        "confidence": "inferred",
+        "sustainedBy": "contract",
+        "contested": false,
+        "declaration": null,
+        "counterparts": [
+          {
+            "modern": {
+              "id": "capability:entry_point:src/app/entrar/page.tsx#ep:page /entrar",
+              "kind": "page",
+              "method": null,
+              "path": "/entrar",
+              "route": "/entrar",
+              "file": "src/app/entrar/page.tsx"
+            },
+            "correspondence": "cor-ce517dd89afc",
+            "kind": "matched",
+            "role": "sustains",
+            "confidence": "inferred",
+            "basis": [
+              "route",
+              "calls"
+            ],
+            "declaration": null,
+            "verdict": null,
+            "for": [
+              {
+                "kind": "route",
+                "finding": "route_equal",
+                "confidence": "inferred",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": "/entrar",
+                "modern": "/entrar",
+                "tokens": [],
+                "calls": [],
+                "omitted": 0
+              },
+              {
+                "kind": "calls",
+                "finding": "calls_same",
+                "confidence": "inferred",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": null,
+                "modern": null,
+                "tokens": [],
+                "calls": [
+                  {
+                    "method": "POST",
+                    "host": null,
+                    "path": "/api/sessao/entrar"
+                  }
+                ],
+                "omitted": 0
+              },
+              {
+                "kind": "name",
+                "finding": "name_similar",
+                "confidence": "ambiguous",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": null,
+                "modern": null,
+                "tokens": [
+                  "entrar"
+                ],
+                "calls": [],
+                "omitted": 0
+              }
+            ],
+            "against": [],
+            "evidenceOmitted": 0,
+            "notCompared": []
+          }
+        ],
+        "counterpartsOmitted": 0,
+        "missing": {
+          "calls": [],
+          "omitted": 0,
+          "truncated": false
+        }
+      },
+      {
+        "capability": {
+          "id": "capability:entry_point:lib/app_router.dart#ep:page /pedidos",
+          "kind": "page",
+          "method": null,
+          "path": "/pedidos",
+          "route": "/pedidos",
+          "file": "lib/app_router.dart"
+        },
+        "state": "not_implemented",
+        "validation": null,
+        "reason": "all_refused",
+        "confidence": "approved",
+        "sustainedBy": "declaration",
+        "contested": true,
+        "declaration": null,
+        "counterparts": [
+          {
+            "modern": {
+              "id": "capability:entry_point:src/app/encomendas/page.tsx#ep:page /encomendas",
+              "kind": "page",
+              "method": null,
+              "path": "/encomendas",
+              "route": "/encomendas",
+              "file": "src/app/encomendas/page.tsx"
+            },
+            "correspondence": "cor-79da55bfe9ed",
+            "kind": "matched",
+            "role": "refused",
+            "confidence": "inferred",
+            "basis": [
+              "calls"
+            ],
+            "declaration": "pdc-000000000003",
+            "verdict": "refuse",
+            "for": [
+              {
+                "kind": "calls",
+                "finding": "calls_same",
+                "confidence": "inferred",
+                "count": 3,
+                "verbUnknown": 1,
+                "legacy": null,
+                "modern": null,
+                "tokens": [],
+                "calls": [
+                  {
+                    "method": "GET",
+                    "host": null,
+                    "path": "/api/pedidos"
+                  },
+                  {
+                    "method": "POST",
+                    "host": null,
+                    "path": "/api/pedidos"
+                  },
+                  {
+                    "method": "DELETE",
+                    "host": null,
+                    "path": "/api/pedidos/{}"
+                  }
+                ],
+                "omitted": 0
+              }
+            ],
+            "against": [
+              {
+                "kind": "route",
+                "finding": "route_differs",
+                "confidence": "inferred",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": "/pedidos",
+                "modern": "/encomendas",
+                "tokens": [],
+                "calls": [],
+                "omitted": 0
+              }
+            ],
+            "evidenceOmitted": 0,
+            "notCompared": []
+          }
+        ],
+        "counterpartsOmitted": 0,
+        "missing": {
+          "calls": [],
+          "omitted": 0,
+          "truncated": false
+        }
+      },
+      {
+        "capability": {
+          "id": "capability:entry_point:lib/app_router.dart#ep:page /relatorios",
+          "kind": "page",
+          "method": null,
+          "path": "/relatorios",
+          "route": "/relatorios",
+          "file": "lib/app_router.dart"
+        },
+        "state": "replaced",
+        "validation": "not_validated",
+        "reason": "declared_replaced",
+        "confidence": "approved",
+        "sustainedBy": "declaration",
+        "contested": false,
+        "declaration": "pdc-000000000002",
+        "counterparts": [
+          {
+            "modern": {
+              "id": "capability:entry_point:src/app/relatorios/page.tsx#ep:page /relatorios",
+              "kind": "page",
+              "method": null,
+              "path": "/relatorios",
+              "route": "/relatorios",
+              "file": "src/app/relatorios/page.tsx"
+            },
+            "correspondence": "cor-4ab243cfc405",
+            "kind": "conflicting",
+            "role": "open",
+            "confidence": "inferred",
+            "basis": [
+              "route"
+            ],
+            "declaration": null,
+            "verdict": null,
+            "for": [
+              {
+                "kind": "route",
+                "finding": "route_equal",
+                "confidence": "inferred",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": "/relatorios",
+                "modern": "/relatorios",
+                "tokens": [],
+                "calls": [],
+                "omitted": 0
+              },
+              {
+                "kind": "name",
+                "finding": "name_similar",
+                "confidence": "ambiguous",
+                "count": 1,
+                "verbUnknown": 0,
+                "legacy": null,
+                "modern": null,
+                "tokens": [
+                  "relatorio"
+                ],
+                "calls": [],
+                "omitted": 0
+              }
+            ],
+            "against": [
+              {
+                "kind": "calls",
+                "finding": "calls_disjoint",
+                "confidence": "inferred",
+                "count": 0,
+                "verbUnknown": 0,
+                "legacy": null,
+                "modern": null,
+                "tokens": [],
+                "calls": [],
+                "omitted": 0
+              }
+            ],
+            "evidenceOmitted": 0,
+            "notCompared": []
+          }
+        ],
+        "counterpartsOmitted": 0,
+        "missing": {
+          "calls": [],
+          "omitted": 0,
+          "truncated": false
+        }
+      }
+    ],
+    "pending": [
+      {
+        "kind": "contested",
+        "legacy": "capability:entry_point:lib/app_router.dart#ep:page /pedidos",
+        "modern": null,
+        "declaration": null,
+        "detail": "A declaração da pessoa contradiz a evidência, que continua listada."
+      },
+      {
+        "kind": "open_counterpart",
+        "legacy": "capability:entry_point:lib/app_router.dart#ep:page /relatorios",
+        "modern": "capability:entry_point:src/app/relatorios/page.tsx#ep:page /relatorios",
+        "declaration": null,
+        "detail": "Par em aberto (conflicting): a pessoa não confirmou nem recusou."
+      },
+      {
+        "kind": "declaration_orphaned",
+        "legacy": "capability:entry_point:lib/app_router.dart#ep:page /antiga",
+        "modern": "capability:entry_point:src/app/ajuda/page.tsx#ep:page /ajuda",
+        "declaration": "pdc-000000000004",
+        "detail": "A declaração aponta uma funcionalidade que não existe na revisão lida (legacy): não decide estado nenhum."
+      }
+    ],
+    "declarations": [
+      {
+        "id": "pdc-000000000005",
+        "verdict": "refuse",
+        "legacy": "capability:entry_point:lib/app_router.dart#ep:page /entrar",
+        "modern": "capability:entry_point:src/app/ajuda/page.tsx#ep:page /ajuda",
+        "reason": null,
+        "declaredAt": "2026-12-24T09:00:00Z",
+        "effect": "idle",
+        "missing": []
+      },
+      {
+        "id": "pdc-000000000004",
+        "verdict": "confirm",
+        "legacy": "capability:entry_point:lib/app_router.dart#ep:page /antiga",
+        "modern": "capability:entry_point:src/app/ajuda/page.tsx#ep:page /ajuda",
+        "reason": null,
+        "declaredAt": "2026-12-24T09:00:00Z",
+        "effect": "orphaned",
+        "missing": [
+          "legacy"
+        ]
+      },
+      {
+        "id": "pdc-000000000003",
+        "verdict": "refuse",
+        "legacy": "capability:entry_point:lib/app_router.dart#ep:page /pedidos",
+        "modern": "capability:entry_point:src/app/encomendas/page.tsx#ep:page /encomendas",
+        "reason": null,
+        "declaredAt": "2026-12-24T09:00:00Z",
+        "effect": "applied",
+        "missing": []
+      },
+      {
+        "id": "pdc-000000000002",
+        "verdict": "replaced",
+        "legacy": "capability:entry_point:lib/app_router.dart#ep:page /relatorios",
+        "modern": null,
+        "reason": "Os relatórios viraram exportação agendada.",
+        "declaredAt": "2026-12-24T09:00:00Z",
+        "effect": "applied",
+        "missing": []
+      },
+      {
+        "id": "pdc-000000000001",
+        "verdict": "confirm",
+        "legacy": "capability:entry_point:lib/app_router.dart#ep:page /clientes",
+        "modern": "capability:entry_point:src/app/clientes/novo/page.tsx#ep:page /clientes/novo",
+        "reason": null,
+        "declaredAt": "2026-12-24T09:00:00Z",
+        "effect": "applied",
+        "missing": []
+      }
+    ],
+    "modernOnly": [
+      {
+        "id": "capability:entry_point:src/app/ajuda/page.tsx#ep:page /ajuda",
+        "kind": "page",
+        "method": null,
+        "path": "/ajuda",
+        "route": "/ajuda",
+        "file": "src/app/ajuda/page.tsx"
+      },
+      {
+        "id": "capability:entry_point:src/app/encomendas/page.tsx#ep:page /encomendas",
+        "kind": "page",
+        "method": null,
+        "path": "/encomendas",
+        "route": "/encomendas",
+        "file": "src/app/encomendas/page.tsx"
+      }
+    ],
+    "limitations": [
+      {
+        "code": "DECLARATIONS_ORPHANED",
+        "message": "1 declaração(ões) apontam uma capacidade que não existe na revisão lida: não decidem estado nenhum e continuam guardadas. Voltam a valer se a capacidade voltar.",
+        "side": null
+      }
+    ],
+    "withheld": 0,
+    "size": {
+      "textChars": 5840,
+      "maxChars": 10000
+    }
+  }
+}

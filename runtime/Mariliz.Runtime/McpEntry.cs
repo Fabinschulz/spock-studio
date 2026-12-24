@@ -1,5 +1,6 @@
 using Mariliz.Application;
 using Mariliz.Application.Analysis;
+using Mariliz.Application.Analysis.Parity;
 using Mariliz.Application.Boot;
 using Mariliz.Application.Context;
 using Mariliz.Application.Registry;
@@ -88,7 +89,9 @@ internal static class McpEntry
             stack.SharedAccess,
             composition.SearchExecutions(),
             workspace => IntelligenceGatewayComposition.IndexCheck(workspace, dataRoot, stack.RefreshStore),
-            new FileArchitectureReportStore(dataRoot));
+            new FileArchitectureReportStore(dataRoot),
+            // A paridade do par de modernização: a mesma leitura da tela, montada por chamada como o registro de pastas. Calcular e declarar não passam por aqui.
+            workspace => ParityReader(workspace, dataRoot, clock, runtime));
         // O mesmo pacote do bootstrap, anexável por URI; a invalidação usa o contextVersion (notifications/resources/list_changed).
         var contextResources = new McpContextResources(workspaces, ContextFactory, workingDirectory, options.Scope);
         // O Boot da IDE: nível 0; leituras + atualização do índice (pasta de dados). Montado por chamada (BootComposition).
@@ -227,6 +230,14 @@ internal static class McpEntry
         {
         }
         return 0;
+    }
+
+    private static ModernizationParityReader ParityReader(WorkspaceAuthorizer workspace, string dataRoot, IClock clock, LoopbackAiRuntime runtime)
+    {
+        var declarations = new FileParityDeclarationStore(dataRoot);
+        var pairs = new ModernizationPairService(workspace, new FileModernizationPairStore(dataRoot), clock, new ParitySpaceClient(runtime, dataRoot),
+            new ParityMatchClient(runtime, dataRoot), declarations);
+        return new ModernizationParityReader(pairs, new ModernizationParityService(pairs, declarations, new ParityStateClient(runtime, dataRoot), clock));
     }
 
     internal static string? DeclarationIn(string directory)

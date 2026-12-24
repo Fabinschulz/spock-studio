@@ -24,8 +24,7 @@ public sealed class ModernizationParityService(
     // Ler a declaração que vale e gravar a que a substitui é uma operação só: duas ao mesmo tempo apontariam para a mesma anterior.
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    /// <summary>Os estados e o relatório do par, com as declarações guardadas. Só lê.</summary>
-    /// <param name="inBinding">O escopo de quem pede (o vínculo de uma IDE): um par com projeto fora dele responde como inexistente.</param>
+    /// <summary>Os estados e o relatório do par, com as declarações guardadas. Só lê. Com <paramref name="inBinding"/> vale o escopo de <see cref="ModernizationPairService.Require"/>.</summary>
     public async Task<ParityView> ReadAsync(string pairId, CancellationToken ct, int limit = ParityMatchWire.DefaultLimit, Func<string, bool>? inBinding = null)
     {
         var pair = pairs.Require(pairId, inBinding);
