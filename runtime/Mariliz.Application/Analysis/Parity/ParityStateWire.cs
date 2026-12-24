@@ -231,8 +231,11 @@ internal static partial class ParityStateWire
         return found;
     }
 
-    private static List<ParityCount> Counts(JsonObject counts, string[] names) =>
-        [.. names.Select(name => new ParityCount(name, Wire.Count(Match.Exact(counts, names)[name])))];
+    private static List<ParityCount> Counts(JsonObject counts, string[] names)
+    {
+        var exact = Match.Exact(counts, names);
+        return [.. names.Select(name => new ParityCount(name, Wire.Count(exact[name])))];
+    }
 
     private static ParityDeclarationEffect Effect(JsonObject item)
     {
