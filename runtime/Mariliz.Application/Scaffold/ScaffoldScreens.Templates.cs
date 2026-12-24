@@ -271,7 +271,7 @@ internal static partial class ScaffoldScreens
         import { PageContainer, PageHeader } from '@/shared/ui/page'
         //#end
         //#if table
-        import { textColumn } from '@/shared/ui/page/columns'
+        import { textColumn, usePhoneColumns } from '@/shared/ui/page/columns'
         //#end
         //#if overlay
 
@@ -424,6 +424,8 @@ internal static partial class ScaffoldScreens
             },
         //#end
           ]
+          // No celular ficam a coluna que identifica o registro e as ações; coluna nova entra aqui só se couber.
+          const visibleColumns = usePhoneColumns(columns, ['name'])
         //#end
 
           return (
@@ -475,6 +477,7 @@ internal static partial class ScaffoldScreens
                   <DataTable<__Pascal__Item>
                     aria-label={__title__}
                     columns={columns}
+                    columnVisibilityModel={visibleColumns}
                     rows={items}
                     rowCount={total}
         //#if paginated

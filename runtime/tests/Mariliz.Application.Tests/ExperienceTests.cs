@@ -223,6 +223,10 @@ public sealed class ExperienceTests : IDisposable
         var files = ScaffoldLayout.Files(layout).ToDictionary(file => file.File, file => file.Content);
 
         Assert.NotEmpty(ScaffoldScreens.Examples(layout));
+        // Toda tabela do modelo mostra o padrão do celular: sem ele as ações ficavam fora da tela.
+        var tables = files.Values.Where(content => content.Contains("<DataTable<", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(tables);
+        Assert.All(tables, content => Assert.Contains("columnVisibilityModel={visibleColumns}", content));
         foreach (var example in ScaffoldScreens.Examples(layout))
         {
             Assert.DoesNotContain("Tela em construção", files[example.Screen.File]);

@@ -6,7 +6,7 @@ public static class DeliveryContract
     public const string Version = "quality.delivery.v1";
 
     // Muda quando qualquer fórmula ou regra de indicador muda: dois resultados só se comparam com a mesma versão de método.
-    public const string MethodVersion = "delivery-eval/1";
+    public const string MethodVersion = "delivery-eval/2";
 }
 
 public static class IndicatorIds

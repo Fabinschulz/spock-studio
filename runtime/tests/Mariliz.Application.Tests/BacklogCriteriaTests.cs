@@ -184,7 +184,33 @@ public sealed class BacklogCriteriaTests : IDisposable
         var result = Call("US-15, US-16");
 
         Assert.Contains("2 de 4 critérios com evidência", Coverage(result)["summary"]!.GetValue<string>());
-        Assert.Contains("Critérios com evidência por história: US-15 0 de 1, US-16 2 de 3.", Limitations(result));
+        Assert.Contains($"Critérios com evidência por história: US-15 0 de 1 (faltam CA1), US-16 2 de 3 (faltam CA3). {DeliveryEvaluationSummary.CriterionMarkGuide}", Limitations(result));
+    }
+
+    // Critério de backlog é prosa: sem a marca no teste, três histórias testadas mediam zero critérios com evidência.
+    [Fact]
+    public void Teste_que_cita_a_historia_e_a_posicao_do_criterio_cobre_o_criterio_em_prosa()
+    {
+        WithBacklog();
+        SaveReviewOfWorkingTree(testLine: "it('US-15 CA1: mostra o frete no resumo do carrinho', () => {})");
+
+        var result = Call("US-15");
+
+        Assert.Contains("1 de 1 critérios com evidência", Coverage(result)["summary"]!.GetValue<string>());
+        Assert.Contains("Critérios com evidência por história: US-15 1 de 1.", Limitations(result));
+    }
+
+    [Fact]
+    public async Task A_avaliacao_do_ciclo_tambem_liga_o_teste_ao_criterio_da_historia()
+    {
+        WithBacklog();
+        SaveReviewOfWorkingTree(testLine: "it('US-15 CA1: mostra o frete', () => {})");
+        var service = new DeliveryEvaluationService(_h.Workspace, new GitChangeReader(new SystemProcessRunner(), new MemoryFilesFactory(_files)), _store,
+            new ReviewDecisionService(_h.Workspace, _store, _h.Clock, _h.Audit), new MemoryFilesFactory(_files));
+
+        var evaluation = await service.EvaluateAsync(new DeliveryRequest(_h.ProjectId, "rev-00000000000a", null, null, null, null, "US-15"), CancellationToken.None);
+
+        Assert.Equal(1, evaluation.Indicators.Coverage.Total);
     }
 
     [Fact]
@@ -247,16 +273,19 @@ public sealed class BacklogCriteriaTests : IDisposable
         Judge(JudgeIds.Model, ReviewVerdicts.NotRun), Judge(JudgeIds.Execution, ReviewVerdicts.NotRun), Judge(JudgeIds.Final, ReviewVerdicts.Approved)
     ];
 
-    private void SaveReviewOfWorkingTree(IReadOnlyList<RequirementCheck>? requirements = null)
+    private void SaveReviewOfWorkingTree(IReadOnlyList<RequirementCheck>? requirements = null, string? testLine = null)
     {
-        var reviewed = Tree("aaaa", ("src/orders/filter.ts", "export const StatusFilter = 1;"));
+        (string, string)[] files = testLine is null
+            ? [("src/orders/filter.ts", "export const StatusFilter = 1;")]
+            : [("src/orders/filter.ts", "export const StatusFilter = 1;"), ("src/orders/resumo.test.tsx", testLine)];
+        var reviewed = Tree("aaaa", files);
         var created = _h.Clock.UtcNow.AddMinutes(-5);
         var record = new ReviewRecord(ReviewContract.Version, "rev-00000000000a", _h.ProjectId, ReviewModes.WorkingTree, "feat/filtro", "main", "feat/filtro",
             "0123456789abcdef0123456789abcdef01234567", created, created.AddSeconds(20), ReviewVerdicts.Approved, "Resumo do motor.",
             new ReviewCounts(1, 1, 0, 0, 0, 0, new Dictionary<string, int>()), [], [], Judges(), [], [], ["Os detectores olham padrões nas linhas adicionadas."], [], null,
             requirements, null, null, null) with { TreeId = TreeIdentity.Of(reviewed) };
         _store.Save(record);
-        _tree = (_, _) => Task.FromResult(Tree("aaaa", ("src/orders/filter.ts", "export const StatusFilter = 1;")));
+        _tree = (_, _) => Task.FromResult(Tree("aaaa", files));
     }
 
     [Fact]

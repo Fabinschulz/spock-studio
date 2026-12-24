@@ -1,7 +1,7 @@
 {
   "evaluation": {
     "contract": "quality.delivery.v1",
-    "methodVersion": "delivery-eval/1",
+    "methodVersion": "delivery-eval/2",
     "reviewId": "rev-000000000000",
     "freshness": "fresh",
     "inputsHash": "dlv-0000000000000000",
@@ -31,12 +31,12 @@
         "name": "Cobertura de requisitos",
         "state": "measured",
         "reason": null,
-        "method": "requirements-coverage/1: cobertura = critérios com evidência ÷ critérios identificados (sem critérios, ou sem o diff lido e sem conferência gravada com arquivo e linha, não mensurável). Um critério tem evidência quando (1) a conferência de modelo gravada na revisão o deu como 'met' com arquivo e linha do diff (model-check); ou (2) ele cita um caminho de arquivo, ou um nome entre crases, e esse arquivo foi alterado com linhas adicionadas ou o nome aparece numa linha adicionada de produção (added-line) ou de teste (test-change). Sem leitura de significado: critério em prosa sem citar código só ganha evidência por (1).",
+        "method": "requirements-coverage/2: cobertura = critérios com evidência ÷ critérios identificados (sem critérios, ou sem o diff lido e sem conferência gravada com arquivo e linha, não mensurável). Um critério tem evidência quando (1) a conferência de modelo gravada na revisão o deu como 'met' com arquivo e linha do diff (model-check); ou (2) ele é de uma história do backlog e uma linha adicionada de um arquivo de teste, que não seja comentário nem teste pulado ou pendente, cita a história e a posição dele (US-8 CA2) (test-change); ou (3) ele cita um caminho de arquivo, ou um nome entre crases, e esse arquivo foi alterado com linhas adicionadas ou o nome aparece numa linha adicionada de produção (added-line) ou de teste (test-change). Sem leitura de significado: critério em prosa sem citar código só ganha evidência por (1) ou (2).",
         "sources": [
           {
             "kind": "review",
             "id": "rev-000000000000",
-            "hash": "tree-e202511115aeecb8"
+            "hash": "tree-29ebb394d46a3fe1"
           },
           {
             "kind": "diff",
@@ -59,7 +59,8 @@
           }
         ],
         "limitations": [
-          "Só conta a evidência que se prova por regra: um critério em prosa, sem citar código, aparece sem evidência mesmo que a alteração o atenda.",
+          "Só conta a evidência que se prova por regra: um critério em prosa, sem citar código e sem teste que cite a marca dele, aparece sem evidência mesmo que a alteração o atenda.",
+          "A marca no nome do teste é declaração de quem o escreveu: mostra qual teste diz cobrir o critério, não que ele o verifica; a pessoa confere, e o resultado do teste é do gate de testes.",
           "Achar o nome numa linha adicionada mostra que o código foi tocado, não que o critério foi atendido: a pessoa confere.",
           "Os critérios inferidos do texto do item podem estar mal recortados; a origem dos critérios vai na confiança da avaliação."
         ]
@@ -130,7 +131,7 @@
           {
             "kind": "review",
             "id": "rev-000000000000",
-            "hash": "tree-e202511115aeecb8"
+            "hash": "tree-29ebb394d46a3fe1"
           },
           {
             "kind": "diff",
@@ -209,7 +210,7 @@
           {
             "kind": "review",
             "id": "rev-000000000000",
-            "hash": "tree-e202511115aeecb8"
+            "hash": "tree-29ebb394d46a3fe1"
           },
           {
             "kind": "decisions",
@@ -286,7 +287,7 @@
           {
             "kind": "review",
             "id": "rev-000000000000",
-            "hash": "tree-e202511115aeecb8"
+            "hash": "tree-29ebb394d46a3fe1"
           }
         ],
         "evidence": [],
@@ -324,7 +325,7 @@
         "sources": [
           {
             "kind": "indicators",
-            "id": "delivery-eval/1",
+            "id": "delivery-eval/2",
             "hash": "ed4dadce273eeac6"
           }
         ],

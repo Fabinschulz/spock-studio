@@ -127,6 +127,10 @@ internal static class DeliveryEvaluationSummary
         text.AppendLine();
     }
 
+    /// <summary>Como um teste é ligado a um critério de história: o mesmo texto no próximo passo, na nota por história e no brief.</summary>
+    public const string CriterionMarkGuide =
+        "Para um teste contar como evidência de um critério de história, cite no nome dele a história e a posição do critério, contando as caixas de aceite dela no backlog de cima para baixo (US-8 CA2), num teste novo ou em linha alterada, uma marca por critério; depois commite, revise de novo (spock_review_changes) e confira.";
+
     /// <summary>
     /// O que o agente precisa chamar ou informar para o gate passar, em palavras. Vale só para o que o agente consegue fazer; o que depende de uma
     /// pessoa diz isso. O Spock nunca aceita do agente o resultado de um teste: só conta a execução que ele mesmo observou.
@@ -134,7 +138,7 @@ internal static class DeliveryEvaluationSummary
     internal static string? NextStep(string gateId) => gateId switch
     {
         DeliveryGateIds.CriteriaPresent or DeliveryGateIds.CriteriaWithEvidence =>
-            "chame spock_delivery_check com story (o id da história do backlog que o pedido cita, como US-16; várias, até 3, separadas por vírgula) para o Spock ler os critérios de aceite e medir a cobertura; sem história no pedido, os critérios vêm do item ou da revisão que a pessoa rodou. Escreva os testes e o código que cobrem cada critério e cite-os no PR.",
+            "chame spock_delivery_check com story (o id da história do backlog que o pedido cita, como US-16; várias, até 3, separadas por vírgula) para o Spock ler os critérios de aceite e medir a cobertura; sem história no pedido, os critérios vêm do item ou da revisão que a pessoa rodou. Escreva os testes e o código que cobrem cada critério e cite-os no PR. " + CriterionMarkGuide,
         DeliveryGateIds.ReviewFresh =>
             "chame spock_review_changes de novo (com a pasta limpa ele revisa os commits da branch contra a base) e depois spock_delivery_check. Uma revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou.",
         DeliveryGateIds.TestsObserved =>

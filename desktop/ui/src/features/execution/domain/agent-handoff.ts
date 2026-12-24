@@ -1,5 +1,6 @@
 import type { ProjectHarness, TaskContext, WorkflowSnapshot } from '@/shared/schema';
 
+import { citedStories, MAX_CITED_STORIES } from './backlog-stories';
 import { harnessBrief, readinessBrief } from './harness-brief';
 
 /**
@@ -338,13 +339,33 @@ export type HandoffInput = {
  * A ordem certa dos juízes e o que cada gate de entrega pede do agente. O que o Spock não aceita do agente (o resultado de um teste) é dito sem rodeio:
  * o agente que lê "não passou" sem saber por quê tenta contornar, e o gate de testes só fecha com execução que o Spock observou.
  */
-function judgesGuide(baseBranch: string | null): string[] {
+function judgesGuide(baseBranch: string | null, stories: readonly string[]): string[] {
   const base = baseBranch ? `a base escolhida (${baseBranch})` : 'a base da tarefa';
   return [
     `   Ordem: commite o trabalho na branch da tarefa, chame spock_review_changes e depois spock_delivery_check. Com alterações ainda não commitadas, a revisão lê só elas; com a pasta limpa, lê os commits da branch contra ${base} (o argumento base escolhe outra referência). A revisão feita antes do commit continua valendo depois dele se o conteúdo não mudou; se você mudou qualquer coisa depois dela, revise de novo, ou o gate de frescor (DG-002) bloqueia.`,
     '   Critérios de aceite (DG-001 e DG-005): o Spock mede a cobertura sobre os critérios da história do backlog que o pedido cita (argumento story do spock_delivery_check); escreva testes e código que cobrem cada critério e cite-os no PR.',
+    ...criterionMarkGuide(stories),
     '   Testes (DG-004): só conta a execução que o próprio Spock observou. Chame spock_run_checks com kind test depois do último commit: ele roda, na sua pasta, o teste que a pessoa autorizou na tela Qualidade (até 3 execuções por tarefa, 5 minutos cada) e grava o resultado com a versão do código executada; nenhuma ferramenta recebe comando nem resultado de teste do agente. Mudou código depois, rode de novo. O que você rodou na etapa 5 vale como relato no PR (comando e resultado reais), nunca como este gate. Se ele responder needs_input (sem autorização, ou o script mudou), diga isso no PR e peça à pessoa que autorize o teste em Qualidade, em vez de insistir ou contornar.',
-    '   Telas (DG-007): se a alteração mexe em tela e o projeto tem npm run check:visual, cadastre as telas, janelas e respostas de exemplo novas em scripts/visual-screens.mjs e chame spock_run_checks com kind visual depois do último commit; ele abre cada tela em celular e computador, nos dois temas, e reprova corte, aperto e sobreposição (até 3 execuções, à parte das de teste).'
+    '   Telas (DG-007): se a alteração mexe em tela e o projeto tem npm run check:visual, o que você rodou na etapa 5 é relato; para o gate, chame spock_run_checks com kind visual depois do último commit (até 3 execuções, à parte das de teste). Se ele recusar (not_authorized, authorization_changed), diga isso no PR e peça à pessoa que autorize a verificação em Qualidade: a recusa não dispensa a conferência que você roda.'
+  ];
+}
+
+/**
+ * A conferência das telas roda pelo próprio agente, a cada tela: o spock_run_checks depende de autorização da pessoa, e sem ela a tela
+ * saía como implementada sem ninguém a ter aberto num navegador.
+ */
+function screenCheckGuide(): string[] {
+  return [
+    '   Telas: se a tarefa mexe em tela e o projeto tem o script check:visual no package.json, rode você mesmo npm run check:visual (na pasta desse package.json) a cada tela pronta, não só no fim. Cadastre antes as telas, janelas e respostas de exemplo novas em scripts/visual-screens.mjs, com textos tão longos quanto os que a API devolve (nomes, mensagens, e-mails). Ele abre cada tela em celular e computador, nos dois temas, e reprova corte, aperto e sobreposição: corrija todos os problemas antes do commit. Teste, lint e build passam com o layout quebrado, então tela com problema em aberto não está implementada. O resultado vai no PR como relato (comando e resultado reais) e não vale como o gate DG-007; se o comando não rodar, diga por quê.'
+  ];
+}
+
+/** O que o gate espera para ligar um teste a um critério de história: sem a marca, critério em prosa fica sem evidência mesmo testado. */
+function criterionMarkGuide(stories: readonly string[]): string[] {
+  const [first] = stories;
+  if (!first) return [];
+  return [
+    `   O Spock não lê o significado do teste: para ele contar como evidência, cite no nome do teste a história e a posição do critério, contando as caixas de aceite dela no backlog de cima para baixo, como em it('${first} CA2: ...'). Uma marca por critério, em teste novo ou linha alterada; nome em comentário, teste pulado ou pendente não conta. A resposta do spock_delivery_check diz quais posições faltam.`
   ];
 }
 
@@ -352,18 +373,31 @@ function judgesGuide(baseBranch: string | null): string[] {
 function organizationGuide(): string[] {
   return [
     '   Organização: cada teste fica onde o projeto o espera (no frontend, ao lado da unidade que testa e com o nome dela: x.tsx tem x.test.tsx; os transversais, como arquitetura, segurança e acessibilidade, em src/test/). Acrescente os casos ao teste que já existe. Nenhum arquivo nomeado por rodada ou tarefa (ajustes, redesenho, a chave do ticket), nada solto na raiz do código, e cada componente, hook e serviço com uma responsabilidade.',
-    '   Na interface: tela carregada por rota com React.lazy, fronteira de erro por rota com nova tentativa, esqueleto (ou indicador com rótulo) enquanto carrega, dados do servidor no TanStack Query (sem useEffect para buscar) e layout por breakpoint. Ícones do design system só onde ajudam a achar (navegação, ação principal, ações de tabela e de risco, vazio e erro), o mesmo para a mesma ação, com nome acessível em botão só com ícone.'
+    "   Na interface: tela carregada por rota com React.lazy, fronteira de erro por rota com nova tentativa, esqueleto (ou indicador com rótulo) enquanto carrega, dados do servidor no TanStack Query (sem useEffect para buscar) e layout por breakpoint. Tabela com linha da altura do conteúdo (getRowHeight 'auto'; na altura fixa o texto longo se sobrepõe) e, no celular, só a coluna que identifica, no máximo mais uma curta e as ações, com o resto no detalhe da linha. Ícones do design system só onde ajudam a achar (navegação, ação principal, ações de tabela e de risco, vazio e erro), o mesmo para a mesma ação, com nome acessível em botão só com ícone."
   ];
 }
 
-const STORY_ID = /(?<![\w-])US-(\d{1,6})\b/i;
+const BACKLOG_PATH = '.spock/arquitetura/backlog.md';
 
-/** A história do backlog que o pedido nomeia: o juiz de requisitos só recebe os critérios dela se a ferramenta souber qual é. */
-function storyHint(goal: string, task: HandoffInput['task']): string {
-  const match = STORY_ID.exec(`${goal}\n${task.title}`);
-  if (!match) return '';
-  const story = `US-${Number(match[1])}`;
-  return ` (informe story: "${story}", a história do backlog que o pedido cita, para o Spock ler os critérios de aceite dela em .spock/arquitetura/backlog.md)`;
+/** As histórias do backlog que o pedido nomeia: o juiz de requisitos só recebe os critérios das que a ferramenta souber quais são. */
+function storyHint(stories: readonly string[]): string {
+  if (stories.length === 0) return '';
+  const first = stories.slice(0, MAX_CITED_STORIES).join(', ');
+  if (stories.length === 1)
+    return ` (informe story: "${first}", a história do backlog que o pedido cita, para o Spock ler os critérios de aceite dela em ${BACKLOG_PATH})`;
+  if (stories.length <= MAX_CITED_STORIES)
+    return ` (informe story: "${first}", as histórias do backlog que o pedido cita, separadas por vírgula, para o Spock ler os critérios de aceite de cada uma em ${BACKLOG_PATH})`;
+  return ` (informe em story as histórias da parte que está entregando, até ${MAX_CITED_STORIES} separadas por vírgula; na primeira parte, story: "${first}", para o Spock ler os critérios de aceite de cada uma em ${BACKLOG_PATH})`;
+}
+
+/** Um pedido grande gasta a sessão antes da revisão: a mesma ordem de partir que o motor dá no brief (spock_boot). */
+function largeRequest(stories: readonly string[]): string[] {
+  if (stories.length <= MAX_CITED_STORIES) return [];
+  return [
+    'PEDIDO GRANDE:',
+    `O pedido cita ${stories.length} histórias: entregue em partes de até ${MAX_CITED_STORIES}, na ordem em que o pedido as cita. Feche cada parte (testes, conferência das telas quando o projeto tiver npm run check:visual, spock_review_changes, spock_delivery_check e commit) antes de começar a próxima, e diga no fim quais ficaram para outra tarefa.`,
+    ''
+  ];
 }
 
 /**
@@ -384,6 +418,7 @@ export function buildAgentPrompt({
   taskId = null
 }: HandoffInput): string {
   const headline = task.key ? `${task.key} - ${task.title}` : task.title;
+  const stories = citedStories(`${goal}\n${task.title}`);
   const analysis = [
     ...(summary ? [clip(summary)] : []),
     ...(impact ? [...list('Áreas afetadas', impact.areas), ...list('Riscos', impact.risks)] : [])
@@ -406,6 +441,7 @@ export function buildAgentPrompt({
     'Confira que as ferramentas do Spock respondem pelo projeto desta pasta; se o retorno citar outro projeto, o servidor MCP é o errado.',
     '',
     ...(task.key ? [...readinessBrief(task.key, harness), ''] : []),
+    ...largeRequest(stories),
     'AUTONOMIA:',
     'Conduza todas as etapas abaixo até o fim. Não peça autorização para começar a implementar nem para passar de uma etapa à seguinte.',
     'Pare e pergunte só diante de um bloqueio real: algo que você não obtém nem decide com o contexto do projeto (uma credencial, um requisito ambíguo que muda o resultado, o ticket que você não conseguiu ler por inteiro) ou uma ação destrutiva ou fora do escopo da tarefa. Nesse caso, diga o que falta e conclua o que for possível.',
@@ -434,9 +470,10 @@ export function buildAgentPrompt({
     '4. Implemente respeitando a arquitetura, os padrões e as convenções do projeto. Faça só o que a tarefa pede e escreva testes para o que mudou.',
     ...organizationGuide(),
     '5. Valide com o que o projeto tem: build, testes, análise estática, lint. Corrija o que falhar e rode de novo até passar.',
+    ...screenCheckGuide(),
     '6. Revise o que mudou com spock_git_changes e confira versões com spock_version_check.',
-    `7. Juízes do Spock, depois de todas as etapas anteriores e antes de abrir o PR: chame spock_review_changes e depois spock_delivery_check${storyHint(goal, task)}. Se um deles reprovar, entenda o motivo, corrija, revalide (etapa 5) e chame de novo, até aprovar. Não declare a tarefa pronta antes disso.`,
-    ...judgesGuide(baseBranch),
+    `7. Juízes do Spock, depois de todas as etapas anteriores e antes de abrir o PR: chame spock_review_changes e depois spock_delivery_check${storyHint(stories)}. Se um deles reprovar, entenda o motivo, corrija, revalide (etapa 5) e chame de novo, até aprovar. Não declare a tarefa pronta antes disso.`,
+    ...judgesGuide(baseBranch, stories),
     `8. Abra o PR ${
       baseBranch
         ? `contra a branch ${baseBranch}, a base escolhida para esta tarefa (não contra a branch principal)`

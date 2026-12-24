@@ -220,7 +220,7 @@ internal static class ScaffoldLayout
 
     // Com o nome visível: um ícone sozinho passa despercebido, e o nome acessível contém o que se lê.
     private static string MenuButton(string indent) =>
-        $"{indent}<Button variant=\"outlined\" sx={{{{ minHeight: controlHeight }}}} startIcon={{<MenuLineHorizontalIcon />}} aria-label=\"Abrir menu de navegação\" aria-expanded={{drawerOpen}} onClick={{() => setDrawerOpen(true)}}>\n" +
+        $"{indent}<Button variant=\"outlined\" sx={{{{ minHeight: controlHeight, flexShrink: 0 }}}} startIcon={{<MenuLineHorizontalIcon />}} aria-label=\"Abrir menu de navegação\" aria-expanded={{drawerOpen}} onClick={{() => setDrawerOpen(true)}}>\n" +
         $"{indent}  Menu\n{indent}</Button>\n";
 
     private static string TopBar(InterfaceLayout layout, ScaffoldShell shell) =>

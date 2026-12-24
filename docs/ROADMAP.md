@@ -421,9 +421,8 @@ limite de gasto, ou uma pessoa na frente da tela:
   - **Menu e títulos em inglês** quando os recursos vêm do contrato (`Catalog`, `Tenants`) num produto em português.
   - **Dividir o pedido grande:** hoje é só aviso e instrução; o Spock não cria as tarefas menores nem mede o gasto para parar
     antes de acabar sem revisão. Não provado com agente.
-  - **DG-005 com testes:** critério em prosa só ganha evidência pela conferência de modelo gravada na revisão; um teste que o
-    prove não conta se o critério não citar código. É o desenho atual (`requirements-coverage/1`); decidir se teste que cite o
-    id da história ou do critério passa a contar.
+  - **DG-005 com testes:** resolvido na terceira criação do zero (ver abaixo): o teste que cita a história e a posição do
+    critério passa a contar.
   - **Tela de acesso** para sessão por cookie e para projeto sem o kit: não sai no esqueleto.
   - **Formato já gravado** (`interface.json`) mantém a estrutura de pastas antiga; só desenho novo sai corrigido. Relido dos
     documentos, sem formato gravado, o nome da área leva o id do épico (`EPIC-03 Catálogo`) para o menu e a rota.
@@ -457,6 +456,28 @@ limite de gasto, ou uma pessoa na frente da tela:
     o `story`.
   - **Rota montada de outro jeito** (relativa, aninhada ou gerada por lista) não é vista pelo teste dos rótulos.
   - **Prova com agente real** depois destas correções.
+
+### Lacunas vistas na terceira criação do zero (2026-12-24)
+
+- **Origem:** o mesmo painel, com uma tela de lista de três abas para três histórias, implementada por um agente real.
+- **Feito:**
+  - *Pedido da tela:* leva todas as histórias citadas (até 3) em `story`; com mais de 3, manda entregar em partes, como o brief.
+  - *Conferência visual:* o pedido manda o agente rodar `npm run check:visual` ele mesmo a cada tela, como relato, e corrigir
+    antes do commit, mesmo quando o `spock_run_checks` recusa por falta de autorização.
+  - *Cabeçalho:* o botão "Menu" do esqueleto não encolhe com nome de produto longo.
+  - *Tabela:* linha com a altura do conteúdo pelo tema; `usePhoneColumns` deixa no celular só as colunas que cabem; a regra do
+    Harness, o brief e o pedido dizem o mesmo.
+  - *`DG-005`:* os critérios de backlog são prosa e nenhum teste era ligado a eles. Agora `US-8 CA2` no nome de um teste dá
+    evidência ao segundo critério da US-8 (`requirements-coverage/2`), e a resposta diz quais posições faltam.
+- **Conferido:** numa cópia descartável da tela da prova, com as mudanças do modelo aplicadas à mão, o `check:visual` sai de
+  100 problemas em 44 telas para nenhum em 46 (o detalhe do pedido passa a abrir no celular). Um esqueleto gerado de novo,
+  com nome de produto de 31 caracteres, compila, passa no lint, nos 62 testes e na conferência (26 telas, nenhum problema).
+- **Falta:**
+  - **Prova com agente real** destas correções, e projeto já criado não recebe o esqueleto de novo.
+  - **A marca no teste é declaração do autor:** o Spock não confere se o teste verifica o critério.
+  - **Nomes em inglês e o grupo "Principal"** no menu e na tela de partida, quando os recursos vêm do contrato.
+  - **História de fundação não avisada:** um pedido de histórias de um épico não diz que dependem de outra ainda não feita (a
+    tela criou o próprio campo de tenant). O backlog não declara dependência entre histórias.
 
 ### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
 

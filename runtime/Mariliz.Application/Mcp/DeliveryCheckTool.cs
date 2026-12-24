@@ -161,7 +161,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
             var all = read.SelectMany(item => item.Criteria).ToList();
             if (all.Count > DeliveryEvaluationService.MaxCriteria)
                 notes.Add($"As histórias somam {all.Count} critérios: só os primeiros {DeliveryEvaluationService.MaxCriteria} entraram. Chame com menos histórias para medir os demais.");
-            criteria = new DeliveryCriteria([.. all.Take(DeliveryEvaluationService.MaxCriteria)], CriteriaOrigins.Backlog);
+            criteria = new DeliveryCriteria([.. all.Take(DeliveryEvaluationService.MaxCriteria)], CriteriaOrigins.Backlog, BacklogStories.Marks(read));
         }
         criteria ??= view.Review.Requirements is { Count: > 0 } checks ? new DeliveryCriteria([.. checks.Select(check => check.Text)], CriteriaOrigins.Informed) : null;
         // O script vale na pasta autorizada ou na cópia da tarefa: tirá-lo da cópia não dispensa a conferência.
@@ -170,21 +170,26 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         var inputs = new DeliveryInputs(view, reading.Freshness.State, criteria, null, reading.Changes?.Files, executed.Count == 0 ? null : executed, visual);
         var declared = projectFiles is not null ? DeliveryGatePolicyReader.Read(projectFiles) : ProjectGateDeclarations.None;
         var evaluation = DeliveryEvaluator.Evaluate(inputs, DeliveryGatePolicyResolver.Resolve(declared));
-        if (read.Count > 1 && ByStory(read, evaluation.Indicators.Coverage) is { } summary) notes.Add(summary);
+        if (ByStory(read, evaluation.Indicators.Coverage) is { } summary) notes.Add(summary);
         return (evaluation, notes);
     }
 
-    // O resumo da avaliação não traz o texto dos critérios: com várias histórias, só a contagem por história diz qual ficou descoberta.
+    // O resumo da avaliação não traz o texto dos critérios: só a contagem por história e a posição dos descobertos dizem ao agente o que falta.
     private static string? ByStory(IReadOnlyList<BacklogStory> stories, CoverageIndicator coverage)
     {
-        if (coverage.State != IndicatorStates.Measured) return null;
+        if (stories.Count == 0 || coverage.State != IndicatorStates.Measured) return null;
         var results = coverage.Items.ToDictionary(result => DeliveryHash.Normalize(result.Text), result => result.Covered);
+        var missing = false;
         var parts = stories.Select(story =>
         {
-            var measured = story.Criteria.Select(text => DeliveryHash.Normalize(text.Trim())).Where(results.ContainsKey).Distinct().ToList();
-            return $"{story.Id} {measured.Count(key => results[key])} de {measured.Count}";
-        });
-        return $"Critérios com evidência por história: {string.Join(", ", parts)}.";
+            var measured = story.Criteria.Select((text, index) => (Key: DeliveryHash.Normalize(text), Mark: $"CA{index + 1}"))
+                .Where(item => results.ContainsKey(item.Key)).DistinctBy(item => item.Key).ToList();
+            var uncovered = measured.Where(item => !results[item.Key]).Select(item => item.Mark).ToList();
+            missing |= uncovered.Count > 0;
+            return $"{story.Id} {measured.Count - uncovered.Count} de {measured.Count}{(uncovered.Count == 0 ? "" : $" (faltam {string.Join(", ", uncovered)})")}";
+        }).ToList();
+        var how = missing ? $" {DeliveryEvaluationSummary.CriterionMarkGuide}" : "";
+        return $"Critérios com evidência por história: {string.Join(", ", parts)}.{how}";
     }
 
     private static List<string> Limitations(ReviewRecord review, DeliveryRelease release, DeliveryLists lists, DeliveryFreshness freshness)
