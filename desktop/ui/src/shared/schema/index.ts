@@ -13,6 +13,7 @@ export * from './context-task';
 export * from './database';
 export * from './decision';
 export * from './parity';
+export * from './parity-observation';
 export * from './engineering';
 export * from './gitignore';
 export * from './harness';

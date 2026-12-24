@@ -94,6 +94,8 @@ def written(root: str) -> dict[str, dict]:
     found["sem-declaracao"] = _go(root)
     found["com-declaracoes"] = _go(root, declared(ids))
     found["com-fatos"] = _go(root, **facts(ids))
+    # O único fato que o motor manda: o cenário observado, sem dependência nem regra.
+    found["com-cenario-observado"] = _go(root, observations=facts(ids)["observations"])
     found["cortado-pelo-limite"] = _go(root, declared(ids), limit=1)
     _sync(root, OLD, [*LEGACY_PAIR, EXTRA])
     found["desatualizado"] = _go(root, declared(ids))

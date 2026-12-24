@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_parity_scenarios_check.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "pairId",
+    "found",
+    "path",
+    "valid",
+    "hash",
+    "scenarios",
+    "steps",
+    "writes",
+    "capabilities",
+    "notes",
+    "problems"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-) do projeto moderno do par."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto moderno."
+    },
+    "pairId": {
+      "type": "string",
+      "description": "Id do par de modernização (pair-)."
+    },
+    "found": {
+      "type": "boolean",
+      "description": "Há um arquivo de cenários gravado."
+    },
+    "path": {
+      "type": "string",
+      "description": "Caminho completo do arquivo de cenários."
+    },
+    "valid": {
+      "type": "boolean",
+      "description": "Os cenários passam na conferência dos dois lados; falso quando o arquivo não existe."
+    },
+    "hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "O hash dos cenários conferidos: é o que a pessoa aprova ao mandar executar. Nulo quando o arquivo não é aceito."
+    },
+    "scenarios": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Cenários do arquivo; nulo quando ele não é aceito ou não existe."
+    },
+    "steps": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Passos de todos os cenários; nulo quando o arquivo não é aceito ou não existe."
+    },
+    "writes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Escritas declaradas em todos os cenários; nulo quando o arquivo não é aceito ou não existe."
+    },
+    "capabilities": {
+      "type": "string",
+      "enum": [
+        "checked",
+        "partial",
+        "not_checked"
+      ],
+      "description": "Se os pares de capacidades foram conferidos contra a leitura da paridade: checked, partial (a leitura veio cortada) ou not_checked (arquivo não aceito ou paridade não calculada)."
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um aviso sobre o par de capacidades de um cenário. Não recusa o arquivo.",
+        "required": [
+          "scenario",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "description": "O id do cenário."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "LEGACY_CAPABILITY_UNKNOWN",
+              "PAIR_NOT_PROPOSED",
+              "PAIR_NOT_SUSTAINING"
+            ],
+            "description": "O aviso."
+          },
+          "message": {
+            "type": "string",
+            "description": "O que a leitura da paridade diz do par e o que isso muda no resultado."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Cenários cujo resultado não vai validar a capacidade; vazio quando todos falam de um par que sustenta."
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um problema do arquivo.",
+        "required": [
+          "code",
+          "where",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Código do problema."
+          },
+          "where": {
+            "type": "string",
+            "description": "O caminho do campo, como scenarios[0].steps[1]."
+          },
+          "message": {
+            "type": "string",
+            "description": "O que está errado e como corrigir."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Tudo o que a conferência achou, até 50; vazio quando o arquivo passa."
+    }
+  },
+  "additionalProperties": false
+}

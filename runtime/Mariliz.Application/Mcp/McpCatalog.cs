@@ -15,6 +15,7 @@ public static class McpCatalog
         SystemQualityTools.Assessments, SystemQualityTools.Security,
         ArchitectureAssessmentTools.Prepare, ArchitectureAssessmentTools.Check,
         AssessmentPlanTools.Prepare, AssessmentPlanTools.Check,
+        ParityScenarioTools.Prepare, ParityScenarioTools.Check,
         ModernizationPlanTools.Prepare, ModernizationPlanTools.Check,
         ProjectDesignTools.Prepare, ProjectDesignTools.Check,
         ProjectScaffoldTools.Prepare, ProjectScaffoldTools.Check,

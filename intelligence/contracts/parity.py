@@ -96,7 +96,7 @@ class Declaration:
 
 @dataclass(frozen=True)
 class Observation:
-    """Os cenários de caracterização observados num par: quantos passaram e quantos falharam no moderno."""
+    """Os cenários de caixa-preta observados num par: ``passed`` conta os verdes no legado e no moderno, ``failed`` os verdes num lado e vermelhos no outro."""
 
     legacy: str
     modern: str

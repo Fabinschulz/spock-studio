@@ -367,7 +367,8 @@ class ReportTests(unittest.TestCase):
         read = [spot["kind"] for spot in state_report.build(_base(), self.classified, READ, 10)["blindSpots"]]
 
         self.assertEqual(unread, ["behavior_not_observed", "dependencies_not_read", "rules_not_read", "missing_by_calls", "declared_not_read", "data_not_read"])
-        self.assertEqual(read, ["missing_by_calls", "declared_not_read", "data_not_read"])
+        # O comportamento lido não deixa de ter ponto cego: troca "nada foi observado" por "só o que os cenários exercitam".
+        self.assertEqual(read, ["behavior_by_scenario", "missing_by_calls", "declared_not_read", "data_not_read"])
 
     def test_orfa_e_fato_sem_uso_viram_limitacao_e_o_corte_do_casamento_nao_e_herdado(self) -> None:
         inherited = [{"code": "MATCH_TRUNCATED", "message": "x", "side": None}, {"code": "MATCH_CEILING", "message": "x", "side": None}]

@@ -157,6 +157,16 @@
       "description": "Confere o plano que o agente gravou no projeto com o mesmo validador que o Spock usa na tela: devolve cada problema, com o caminho do campo. Só leitura. A pessoa revisa e aprova o plano no Spock; o agente não executa."
     },
     {
+      "name": "spock_parity_scenarios_prepare",
+      "title": "Preparar os cenários de comportamento de um par de modernização",
+      "description": "Para o agente escrever cenários de caixa-preta que rodam iguais no legado e no moderno: devolve os pares de capacidades que a paridade sustenta, o formato, as regras e onde gravar. Só leitura: nada é executado nem aberto."
+    },
+    {
+      "name": "spock_parity_scenarios_check",
+      "title": "Conferir os cenários de comportamento de um par de modernização",
+      "description": "Confere os cenários que o agente gravou com o validador do plano de testes, uma vez para cada lado, e diz se cada par de capacidades existe na leitura da paridade. Só leitura: a pessoa manda executar no Spock; o agente não executa."
+    },
+    {
       "name": "spock_modernization_plan_prepare",
       "title": "Preparar o plano de modernização",
       "description": "Para o agente propor a modernização do projeto sem que o Spock chame modelo: devolve as divergências da avaliação de arquitetura (D1, D2...), as versões desatualizadas com o caminho de saltos (V1, V2...), o formato do plano e onde gravá-lo. Passos estruturais exigem a avaliação de spock_architecture_assessment_prepare; saltos de versão, não. Só leitura."

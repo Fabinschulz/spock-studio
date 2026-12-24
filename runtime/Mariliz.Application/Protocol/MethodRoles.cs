@@ -39,6 +39,7 @@ public static class MethodRoles
             ProtocolMethods.ManagementInvestigate, ProtocolMethods.ManagementPortfolioEvidence, ProtocolMethods.ManagementPortfolioAsk,
             ProtocolMethods.DecisionList, ProtocolMethods.DecisionGet, ProtocolMethods.ModernizationPlan, ProtocolMethods.ModernizationDestinationGet,
             ProtocolMethods.ModernizationPairList, ProtocolMethods.ModernizationPairState, ProtocolMethods.ModernizationParityGet,
+            ProtocolMethods.ModernizationParityObservation,
             ProtocolMethods.KnowledgeRegistryList, ProtocolMethods.KnowledgeRegistryGet, ProtocolMethods.KnowledgeRegistryRepository,
             ProtocolMethods.KnowledgeSharedCheck, ProtocolMethods.KnowledgeSharedList, ProtocolMethods.KnowledgeSharedGet, ProtocolMethods.KnowledgeSharedConsumption,
             ProtocolMethods.EngineeringProfile, ProtocolMethods.EngineeringAnalyze, ProtocolMethods.EngineeringKnowledge, ProtocolMethods.EngineeringKnowledgeRefresh,
@@ -91,6 +92,8 @@ public static class MethodRoles
             ProtocolMethods.ModernizationPairCreate, ProtocolMethods.ModernizationPairRemove,
             // O estado de paridade que a pessoa declara vence a evidência: o agente lê a declaração, nunca a grava nem dispara o cálculo.
             ProtocolMethods.ModernizationParityCompute, ProtocolMethods.ModernizationParityDeclare,
+            // Os cenários rodam contra as duas aplicações: o agente os escreve, e só a pessoa manda executar.
+            ProtocolMethods.ModernizationParityObserve,
             ProtocolMethods.KnowledgeRegistryPropose, ProtocolMethods.KnowledgeRegistryApprove, ProtocolMethods.KnowledgeRegistryReject,
             ProtocolMethods.KnowledgeRegistryInvalidate, ProtocolMethods.KnowledgeRegistryPublishPlan, ProtocolMethods.KnowledgeRegistryPublish,
             ProtocolMethods.KnowledgeRegistryUnpublish, ProtocolMethods.KnowledgeRegistryImport,

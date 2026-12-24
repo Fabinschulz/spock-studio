@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/v1/spock_parity_scenarios_prepare.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "pairId",
+    "legacyProjectId",
+    "scenariosPath",
+    "contract",
+    "routeMarker",
+    "stepKinds",
+    "locatorKinds",
+    "parityReady",
+    "capabilities",
+    "omitted",
+    "existing",
+    "guide"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-) do projeto moderno do par."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto moderno."
+    },
+    "pairId": {
+      "type": "string",
+      "description": "Id do par de modernização (pair-)."
+    },
+    "legacyProjectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-) do projeto legado do par."
+    },
+    "scenariosPath": {
+      "type": "string",
+      "description": "Caminho completo do arquivo onde gravar os cenários, no projeto moderno."
+    },
+    "contract": {
+      "type": "string",
+      "description": "O contrato do arquivo de cenários."
+    },
+    "routeMarker": {
+      "type": "string",
+      "description": "O marcador que, como path inteiro de um passo, recebe o endereço de entrada de cada lado."
+    },
+    "stepKinds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Os passos que um cenário aceita: os mesmos do plano de testes da avaliação do sistema."
+    },
+    "locatorKinds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Como um passo localiza um elemento: role, label ou testid."
+    },
+    "parityReady": {
+      "type": "boolean",
+      "description": "A paridade do par está calculada para a revisão atual dos dois índices. Falso: capabilities vem vazia."
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um par de capacidades que a paridade sustenta.",
+        "required": [
+          "legacy",
+          "modern",
+          "passed",
+          "failed"
+        ],
+        "properties": {
+          "legacy": {
+            "type": "object",
+            "description": "A capacidade do legado.",
+            "required": [
+              "id",
+              "kind",
+              "method",
+              "path",
+              "route"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "O id da capacidade: é o que vai em legacy ou modern no cenário."
+              },
+              "kind": {
+                "type": "string",
+                "description": "O tipo da capacidade."
+              },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O verbo, só em endpoint."
+              },
+              "path": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O caminho, quando a capacidade tem."
+              },
+              "route": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A rota da tela, quando a capacidade é uma tela."
+              }
+            },
+            "additionalProperties": false
+          },
+          "modern": {
+            "type": "object",
+            "description": "A capacidade do moderno.",
+            "required": [
+              "id",
+              "kind",
+              "method",
+              "path",
+              "route"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "O id da capacidade: é o que vai em legacy ou modern no cenário."
+              },
+              "kind": {
+                "type": "string",
+                "description": "O tipo da capacidade."
+              },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O verbo, só em endpoint."
+              },
+              "path": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "O caminho, quando a capacidade tem."
+              },
+              "route": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A rota da tela, quando a capacidade é uma tela."
+              }
+            },
+            "additionalProperties": false
+          },
+          "passed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Cenários deste par verdes nos dois lados na observação que vale."
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Cenários deste par verdes num lado e vermelhos no outro na observação que vale."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Os pares que sustentam presença no destino, primeiro os sem cenário observado; até 50."
+    },
+    "omitted": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Pares que não couberam em capabilities."
+    },
+    "existing": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "O arquivo de cenários que já está gravado; nulo quando não há.",
+      "required": [
+        "valid",
+        "scenarios",
+        "problems"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean",
+          "description": "Passa na conferência."
+        },
+        "scenarios": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Cenários do arquivo; zero quando ele não é aceito."
+        },
+        "problems": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Problemas que a conferência achou."
+        }
+      },
+      "additionalProperties": false
+    },
+    "guide": {
+      "type": "string",
+      "description": "As regras, o formato e um exemplo dos cenários, em texto."
+    }
+  },
+  "additionalProperties": false
+}

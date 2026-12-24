@@ -11,7 +11,9 @@ namespace Mariliz.Application.Analysis.Parity;
 /// com autor e data, que aponta para a anterior do mesmo assunto, e nunca altera nem apaga uma que já existe. As declarações moram no motor,
 /// fora do espaço de comparação: recalcular o casamento ou refazer o espaço não as toca.
 /// </summary>
-public sealed class ModernizationParityService(ModernizationPairService pairs, IParityDeclarationStore store, ParityStateClient states, IClock clock)
+/// <param name="observed">Quem lê os cenários observados do par; sem ele nenhum estado sai validado nem como comportamento diferente.</param>
+public sealed class ModernizationParityService(
+    ModernizationPairService pairs, IParityDeclarationStore store, ParityStateClient states, IClock clock, ParityObservationReader? observed = null)
 {
     public const string NotReady = "PARITY_NOT_READY";
     public const string SubjectMissing = "PARITY_DECLARATION_SUBJECT_MISSING";
@@ -23,11 +25,12 @@ public sealed class ModernizationParityService(ModernizationPairService pairs, I
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>Os estados e o relatório do par, com as declarações guardadas. Só lê.</summary>
-    public async Task<ParityView> ReadAsync(string pairId, CancellationToken ct, int limit = ParityMatchWire.DefaultLimit)
+    /// <param name="inBinding">O escopo de quem pede (o vínculo de uma IDE): um par com projeto fora dele responde como inexistente.</param>
+    public async Task<ParityView> ReadAsync(string pairId, CancellationToken ct, int limit = ParityMatchWire.DefaultLimit, Func<string, bool>? inBinding = null)
     {
-        var pair = pairs.Require(pairId);
+        var pair = pairs.Require(pairId, inBinding);
         var declarations = store.List(pair.Id);
-        return View(await states.ReadAsync(pair, InForce(declarations), ct, limit), declarations);
+        return View(await states.ReadAsync(pair, InForce(declarations), ct, limit, observed?.Facts(pair)), declarations);
     }
 
     /// <summary>Calcula o casamento do par (abre ou refaz o espaço se preciso) e devolve os estados. Grava só no arquivo do par, e só a pessoa pede.</summary>
@@ -55,7 +58,7 @@ public sealed class ModernizationParityService(ModernizationPairService pairs, I
                 Ids.New(ParityDeclaration.IdPrefix), pair.Id, existing.Count == 0 ? 1 : existing.Max(item => item.Sequence) + 1, verdict, legacy, modern, reason,
                 ApprovalOrigins.Person, clock.UtcNow, previous?.Id);
             // A declaração é conferida contra o casamento que vale hoje antes de ser gravada: o assunto tem de existir na revisão lida.
-            var report = await states.ReadAsync(pair, [.. replaced, declared], ct);
+            var report = await states.ReadAsync(pair, [.. replaced, declared], ct, observed: observed?.Facts(pair));
             if (!report.Matching.Valid)
                 throw new EngineException(NotReady, "O casamento deste par não vale para a revisão atual dos dois índices. Calcule a paridade do par e declare de novo.");
             if (report.Declarations.First(item => item.Id == declared.Id).Effect == ParityDeclarationEffects.Orphaned)

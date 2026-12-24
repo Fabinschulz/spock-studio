@@ -20,8 +20,8 @@ public static class ParityStates
         [Implemented, Partial, NotImplemented, DifferentBehavior, Replaced, DependencyNotMigrated, RuleNotIdentified, NeedsHumanValidation, NotApplicable];
     // Os que afirmam que a responsabilidade está no destino: só eles saem com a validação.
     internal static readonly string[] Present = [Implemented, Partial, Replaced];
-    // Os que só saem de um fato lido (cenário observado, dependência, regra): o motor não lê nenhum dos três.
-    internal static readonly string[] FromFacts = [DifferentBehavior, DependencyNotMigrated, RuleNotIdentified];
+    // Os que só saem de um fato que o motor não lê (dependência, regra). "Comportamento diferente" sai do cenário observado, que o motor manda.
+    internal static readonly string[] NotRead = [DependencyNotMigrated, RuleNotIdentified];
 }
 
 public static class ParityValidations
@@ -35,10 +35,11 @@ public static class ParityValidations
 /// <summary>A classe de evidência que sustenta o estado: comportamento, contrato, dados, estrutura, texto, declaração da pessoa, regra, ou nenhuma.</summary>
 public static class ParitySustainedBy
 {
+    public const string Behavior = "behavior";
     public const string Declaration = "declaration";
     public const string None = "none";
 
-    internal static readonly string[] All = ["behavior", "contract", "data", "structure", "text", Declaration, "rule", None];
+    internal static readonly string[] All = [Behavior, "contract", "data", "structure", "text", Declaration, "rule", None];
 }
 
 public static class ParityCounterpartKinds
@@ -60,12 +61,13 @@ public static class ParityCounterpartRoles
 
 public static class ParityStateReasons
 {
+    public const string ScenarioFailed = "scenario_failed";
     public const string CallsUncovered = "calls_uncovered";
     public const string NoCounterpart = "no_counterpart";
 
     internal static readonly string[] All =
     [
-        "declared_not_applicable", "declared_replaced", "evidence_conflict", "scenario_failed", "rule_unmatched", CallsUncovered, "sustained", "dependency_absent",
+        "declared_not_applicable", "declared_replaced", "evidence_conflict", ScenarioFailed, "rule_unmatched", CallsUncovered, "sustained", "dependency_absent",
         "only_ambiguous", "all_refused", NoCounterpart
     ];
 }

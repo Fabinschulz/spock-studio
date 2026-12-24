@@ -328,9 +328,12 @@ var agentActivity = new Mariliz.Application.TaskEnvironments.AgentActivityServic
     Mariliz.Application.TaskEnvironments.AgentPullRequestSources.From(management, pullRequestOps));
 // As declarações da pessoa sobre a paridade ficam num armazenamento só: o serviço do par as apaga junto com o par, e o da paridade as grava.
 var parityDeclarations = new FileParityDeclarationStore(engine.DataRoot);
+// O vínculo da observação também: o serviço do par o apaga junto com o par, e o da observação o grava quando a pessoa manda executar.
+var parityObservations = new FileParityObservationStore(engine.DataRoot);
+var parityObserved = new Mariliz.Application.Analysis.Parity.ParityObservationReader(parityObservations, assessmentStore);
 var modernizationPairs = new Mariliz.Application.Analysis.Parity.ModernizationPairService(engine.Workspace, new FileModernizationPairStore(engine.DataRoot), engine.Clock,
     new Mariliz.Application.Analysis.Parity.ParitySpaceClient(aiRuntime, engine.DataRoot), new Mariliz.Application.Analysis.Parity.ParityMatchClient(aiRuntime, engine.DataRoot),
-    parityDeclarations);
+    parityDeclarations, parityObservations);
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, localModels: localModels, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
@@ -341,7 +344,10 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     modernization: new ModernizationService(engine.Workspace, engine.Files, engine.Clock, decisions, new FileModernizationApprovalStore(engine.DataRoot)),
     modernizationPairs: modernizationPairs,
     modernizationParity: new Mariliz.Application.Analysis.Parity.ModernizationParityService(
-        modernizationPairs, parityDeclarations, new Mariliz.Application.Analysis.Parity.ParityStateClient(aiRuntime, engine.DataRoot), engine.Clock),
+        modernizationPairs, parityDeclarations, new Mariliz.Application.Analysis.Parity.ParityStateClient(aiRuntime, engine.DataRoot), engine.Clock, parityObserved),
+    modernizationObservation: new Mariliz.Application.Analysis.Parity.ParityObservationService(
+        modernizationPairs, new Mariliz.Application.Analysis.Parity.ParityScenarioReader(engine.Workspace, engine.Files), assessmentExecution, parityObservations,
+        parityObserved, engine.Clock),
     scaffold: new ScaffoldService(engine.Workspace, engine.Files, engine.Clock),
     reports: new ReportService(engine.Workspace, management, decisions, engine.Store, engine.Clock),
     profiles: profiles,

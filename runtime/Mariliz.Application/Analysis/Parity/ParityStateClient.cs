@@ -6,7 +6,7 @@ namespace Mariliz.Application.Analysis.Parity;
 
 /// <summary>
 /// Pede ao runtime de IA os estados de paridade de um par e confere o ack. Só lê: os estados são recalculados a cada pedido, a partir do
-/// casamento guardado e das declarações que valem hoje, que o motor guarda e manda aqui. Quem chama já conferiu que os dois projetos estão
+/// casamento guardado, das declarações que valem hoje e dos cenários observados, que o motor guarda e manda aqui. Quem chama já conferiu que os dois projetos estão
 /// autorizados. Runtime fora do ar ou sem resposta no prazo volta como relatório com a limitação dita, não como exceção nem como lista vazia.
 /// </summary>
 public sealed class ParityStateClient(IParityStateRuntime runtime, string knowledgeRoot)
@@ -21,17 +21,19 @@ public sealed class ParityStateClient(IParityStateRuntime runtime, string knowle
     internal ParityStateClient(IParityStateRuntime runtime, string knowledgeRoot, TimeSpan deadline) : this(runtime, knowledgeRoot) => _deadline = deadline;
 
     /// <param name="inForce">As declarações que valem hoje, uma por assunto, na ordem em que foram gravadas.</param>
-    public async Task<ParityStateReport> ReadAsync(ModernizationPair pair, IReadOnlyList<ParityDeclaration> inForce, CancellationToken ct, int limit = ParityMatchWire.DefaultLimit)
+    /// <param name="observed">Os cenários observados nos dois lados, por par de capacidades; nulo quando nenhum foi.</param>
+    public async Task<ParityStateReport> ReadAsync(ModernizationPair pair, IReadOnlyList<ParityDeclaration> inForce, CancellationToken ct, int limit = ParityMatchWire.DefaultLimit,
+        IReadOnlyList<ParityObservedFact>? observed = null)
     {
         if (limit is < 1 or > ParityMatchWire.MaxLimit)
             throw new EngineException(ParityMatchClient.LimitInvalid, $"O limite de itens por resposta fica entre 1 e {ParityMatchWire.MaxLimit}.");
         var parityId = Ids.New("pty-");
-        var request = ParityStateWire.Request(parityId, pair, knowledgeRoot, limit, inForce);
+        var request = ParityStateWire.Request(parityId, pair, knowledgeRoot, limit, inForce, observed);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(_deadline);
         try
         {
-            return ParityStateWire.Read(await runtime.ParityStateAsync(request, deadline.Token), parityId, pair, limit, inForce);
+            return ParityStateWire.Read(await runtime.ParityStateAsync(request, deadline.Token), parityId, pair, limit, inForce, observed);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {

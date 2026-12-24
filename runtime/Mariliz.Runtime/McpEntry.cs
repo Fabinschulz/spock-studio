@@ -122,6 +122,18 @@ internal static class McpEntry
             var systemQuality = new SystemQualityTools(workspaces, assessmentStore, assessmentStore, new LocalProjectFilesFactory(), clock, workingDirectory, options.Scope);
             var assessment =new ArchitectureAssessmentTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
             var assessmentPlan = new AssessmentPlanTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
+            // Os cenários de comportamento de um par: a leitura da paridade usa os mesmos armazenamentos do motor, e o par só aparece com os dois projetos no escopo.
+            var parityDeclarations = new FileParityDeclarationStore(dataRoot);
+            var parityObservations = new FileParityObservationStore(dataRoot);
+            var parityScenarios = new ParityScenarioTools(workspaces, new LocalProjectFilesFactory(), workspace =>
+            {
+                var pairs = new Mariliz.Application.Analysis.Parity.ModernizationPairService(workspace, new FileModernizationPairStore(dataRoot), clock,
+                    new Mariliz.Application.Analysis.Parity.ParitySpaceClient(runtime, dataRoot), new Mariliz.Application.Analysis.Parity.ParityMatchClient(runtime, dataRoot),
+                    parityDeclarations, parityObservations);
+                return new ParityReading(pairs, new Mariliz.Application.Analysis.Parity.ModernizationParityService(pairs, parityDeclarations,
+                    new Mariliz.Application.Analysis.Parity.ParityStateClient(runtime, dataRoot), clock,
+                    new Mariliz.Application.Analysis.Parity.ParityObservationReader(parityObservations, assessmentStore)));
+            }, workingDirectory, options.Scope, audit);
             var modernization = new ModernizationPlanTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope,
                 new FileModernizationApprovalStore(dataRoot), audit, clock);
             var design = new ProjectDesignTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
@@ -166,7 +178,7 @@ internal static class McpEntry
                 new SystemProcessRunner(), new Mariliz.Infrastructure.LocalFileSystem(), dataRoot, clock);
             var progress = new TaskProgressTool(workspaces, activity, workingDirectory, options.Scope, audit);
             var heartbeat = new Mariliz.Application.TaskEnvironments.AgentHeartbeat(activity, workingDirectory, TimeProvider.System);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. harnessRules.Tools(), .. qualityState.Tools(), .. reviewHistory.Tools(), .. systemQuality.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. workItems.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools(), .. progress.Tools(), .. runChecks.Tools()], audit,
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. harnessRules.Tools(), .. qualityState.Tools(), .. reviewHistory.Tools(), .. systemQuality.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. parityScenarios.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. workItems.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools(), .. progress.Tools(), .. runChecks.Tools()], audit,
                 () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId,
                 // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
                 liveTools: cloud.Tools,

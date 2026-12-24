@@ -11,7 +11,8 @@ namespace Mariliz.Application.Analysis.Parity;
 /// projetos estão no escopo dela: fora dele o par responde como inexistente.
 /// </summary>
 public sealed class ModernizationPairService(
-    WorkspaceAuthorizer workspace, IModernizationPairStore store, IClock clock, ParitySpaceClient spaces, ParityMatchClient matches, IParityDeclarationStore declarations)
+    WorkspaceAuthorizer workspace, IModernizationPairStore store, IClock clock, ParitySpaceClient spaces, ParityMatchClient matches, IParityDeclarationStore declarations,
+    IParityObservationStore? observations = null)
 {
     public const string Invalid = "MODERNIZATION_PAIR_INVALID";
     public const string ProjectNotAuthorized = "MODERNIZATION_PAIR_PROJECT_NOT_AUTHORIZED";
@@ -40,8 +41,9 @@ public sealed class ModernizationPairService(
     }
 
     /// <summary>
-    /// Remove o par e apaga o espaço de comparação e as declarações dele: sem o par elas não têm mais assunto. Vale mesmo com um projeto que deixou
-    /// de estar autorizado: apagar o espaço não abre índice nenhum.
+    /// Remove o par e apaga o espaço de comparação, as declarações e os vínculos de observação dele: sem o par eles não têm mais assunto. As
+    /// avaliações do sistema de cada projeto ficam como estão. Vale mesmo com um projeto que deixou de estar autorizado: apagar o espaço não abre
+    /// índice nenhum.
     /// </summary>
     public async Task<PairRemoval> RemoveAsync(string pairId, CancellationToken ct)
     {
@@ -49,6 +51,7 @@ public sealed class ModernizationPairService(
         var dropped = await spaces.DropAsync(pair, ct);
         lock (_gate) store.Remove(pair.Id);
         declarations.RemoveAll(pair.Id);
+        observations?.RemoveAll(pair.Id);
         var gone = dropped.Answered && dropped.Space.State == ParitySpaceStates.Absent;
         return new PairRemoval(pair.Id, gone, gone ? [] : dropped.Limitations);
     }
