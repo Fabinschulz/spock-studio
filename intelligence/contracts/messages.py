@@ -236,6 +236,20 @@ class CapabilitiesOptions:
     max_files: int = CAPABILITIES_DEFAULT_FILES
 
 
+# ``entryReach`` (o fecho lido ao contrário: para cada arquivo de ``paths``, os pontos de entrada cujo fecho o contém e a capacidade candidata de cada um).
+# ``limit`` é quantos pontos de entrada a resposta lista por arquivo; arquivo do núcleo comum que passaria dele sai resumido, só com a contagem.
+ENTRY_REACH_DEFAULT_LIMIT = 10
+ENTRY_REACH_MAX_LIMIT = 50
+_ENTRY_REACH_FIELDS = {"limit"}
+
+
+@dataclass(frozen=True)
+class EntryReachOptions:
+    """``limit`` é quantos pontos de entrada cada arquivo lista; o que passa dele é dito no ``cut`` do arquivo."""
+
+    limit: int = ENTRY_REACH_DEFAULT_LIMIT
+
+
 @dataclass(frozen=True)
 class SearchRequest:
     project_id: str
@@ -248,7 +262,7 @@ class SearchRequest:
     # Uma pergunta ao mapa estrutural (``op``: neighbors, depends, summary) em vez da busca por texto. ``paths`` são arquivos do projeto.
     graph_op: str = ""
     graph_paths: tuple[str, ...] = ()
-    # A pasta do projeto no disco, só para ``neighbors``, ``reach``, ``between``, ``entryPoints`` e ``capabilities``: com ela cada relação com evidência diz se o trecho mudou (``stale``).
+    # A pasta do projeto no disco, só para ``neighbors``, ``reach``, ``between``, ``entryPoints``, ``capabilities`` e ``entryReach``: com ela cada relação com evidência diz se o trecho mudou (``stale``).
     graph_root: str = ""
     # As opções de ``reach`` (profundidade, tipos, piso de confiança e tetos); só existe com ``graph_op == "reach"``.
     graph_reach: ReachOptions | None = None
@@ -264,6 +278,8 @@ class SearchRequest:
     graph_entry_points: EntryPointsOptions | None = None
     # As opções de ``capabilities`` (teto da lista, o ponto de entrada do detalhe e o teto de arquivos); só existe com ``graph_op == "capabilities"``.
     graph_capabilities: CapabilitiesOptions | None = None
+    # As opções de ``entryReach`` (teto de pontos de entrada por arquivo); só existe com ``graph_op == "entryReach"``.
+    graph_entry_reach: EntryReachOptions | None = None
     # Um arquivo ou pasta do projeto: a busca devolve o que o liga ao resto (o mapa estrutural), em vez de buscar pelo texto da consulta.
     around: str = ""
     # As versões do projeto (tags do git indexadas como ``@release/``) e os commits de cada uma, em vez de buscar pelo texto da consulta.
@@ -280,7 +296,7 @@ SCOPE_MAX_PREFIXES = 8
 SCOPE_AREA_NAME = re.compile(r"^[a-z]{2,20}$")
 SCOPE_PREFIX = re.compile(r"^@[a-z-]{1,20}/$")
 RELEASE_MATCH = re.compile(r"^[A-Za-z0-9._+-]{0,40}$")
-GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention", "boundaries", "between", "cycles", "composition", "revision", "entryPoints", "capabilities")
+GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents", "reach", "attention", "boundaries", "between", "cycles", "composition", "revision", "entryPoints", "capabilities", "entryReach")
 # Em ``definitions``, ``paths`` são nomes de código (``Tabela``, ``Loja.Frete.Tabela``), não caminhos.
 SYMBOL_NAME = re.compile(r"^[^\W\d][\w.]{0,199}$")
 # Sem caminhos, ``summary``, ``snapshot``, ``series`` e ``attention`` perguntam pelo projeto inteiro; ``snapshot`` aceita um só (o módulo de que quer os
@@ -431,6 +447,7 @@ def parse_search(payload: object) -> SearchRequest:
         graph_revision=graph.revision,
         graph_entry_points=graph.entry_points,
         graph_capabilities=graph.capabilities,
+        graph_entry_reach=graph.entry_reach,
         around=around,
         releases=releases,
         release_match=release_match,
@@ -574,6 +591,7 @@ class _Graph(NamedTuple):
     revision: RevisionOptions | None = None
     entry_points: EntryPointsOptions | None = None
     capabilities: CapabilitiesOptions | None = None
+    entry_reach: EntryReachOptions | None = None
 
 
 def _graph(value: object) -> _Graph:
@@ -581,7 +599,7 @@ def _graph(value: object) -> _Graph:
         return _Graph()
     body = _object(value, "graph")
     root = body.get("root", "")
-    if not isinstance(root, str) or len(root) > 1000 or (root and body.get("op") not in ("neighbors", "reach", "between", "entryPoints", "capabilities")):
+    if not isinstance(root, str) or len(root) > 1000 or (root and body.get("op") not in ("neighbors", "reach", "between", "entryPoints", "capabilities", "entryReach")):
         raise ContractError("graph.root")
     op, paths = body.get("op"), body.get("paths", [])
     if op not in GRAPH_OPS:
@@ -600,6 +618,8 @@ def _graph(value: object) -> _Graph:
         raise ContractError("graph.entryPoints")
     if op != "capabilities" and "capabilities" in body:
         raise ContractError("graph.capabilities")
+    if op != "entryReach" and "entryReach" in body:
+        raise ContractError("graph.entryReach")
     reach = _reach(body["reach"]) if "reach" in body else ReachOptions() if op == "reach" else None
     if not isinstance(paths, list) or len(paths) > GRAPH_MAX_PATHS or (op not in GRAPH_WHOLE_PROJECT_OPS and not paths):
         raise ContractError("graph.paths")
@@ -616,7 +636,14 @@ def _graph(value: object) -> _Graph:
     revision = _revision(body.get("revision", {})) if op == "revision" else None
     entry_points = _entry_points(body.get("entryPoints", {})) if op == "entryPoints" else None
     capabilities = _capabilities(body.get("capabilities", {})) if op == "capabilities" else None
-    return _Graph(op, tuple(dict.fromkeys(paths)), root, reach, between, attention, boundaries, revision, entry_points, capabilities)
+    entry_reach = _entry_reach(body.get("entryReach", {})) if op == "entryReach" else None
+    return _Graph(op, tuple(dict.fromkeys(paths)), root, reach, between, attention, boundaries, revision, entry_points, capabilities, entry_reach)
+
+
+def _entry_reach(value: object) -> EntryReachOptions:
+    if not isinstance(value, dict) or set(value) - _ENTRY_REACH_FIELDS:
+        raise ContractError("graph.entryReach")
+    return EntryReachOptions(limit=_bounded_int(value.get("limit", ENTRY_REACH_DEFAULT_LIMIT), 1, ENTRY_REACH_MAX_LIMIT, "graph.entryReach.limit"))
 
 
 def _entry_points(value: object) -> EntryPointsOptions:

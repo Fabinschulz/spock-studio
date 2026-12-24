@@ -9,7 +9,10 @@ evidência da aresta ``exposes`` (arquivo e linhas, nunca o trecho). **Projeto s
 leitor de hoje lê é dito em ``blindSpots``, sempre.
 
 A resolução roda a cada pergunta, sem guardar o resultado: ela só lê as linhas ``surface:`` do índice (uma por arquivo que declara rota ou constante
-de texto) e não percorre aresta nenhuma.
+de texto) e a lista de arquivos, e não percorre aresta nenhuma.
+
+A rota por arquivo (Next.js) não tem nó nem aresta ``exposes``: ela vem do caminho do arquivo e do ``next.config`` do projeto, que nenhum arquivo
+sozinho conhece. Sai com a classe ``inferred`` e com o próprio arquivo como evidência.
 """
 
 from __future__ import annotations
@@ -29,7 +32,10 @@ from knowledge.extract import entry_points as layer
 
 SCHEMA = "ai.knowledge.entrypoints.v1"
 # O que ``knowledge.surface`` lê hoje. Um leitor novo entra aqui e sai da lista fixa de pontos cegos no mesmo passo.
-READERS = (surface.REACT_ROUTER, surface.ASPNET_MINIMAL, surface.ASPNET_CONTROLLER)
+READERS = (
+    surface.REACT_ROUTER, surface.ASPNET_MINIMAL, surface.ASPNET_CONTROLLER, surface.NEXT_APP, surface.NEXT_PAGES,
+    surface.FLUTTER_NAVIGATOR, surface.GO_ROUTER, surface.GETX, surface.AUTO_ROUTE,
+)
 
 READERS_ONLY = "readers_only"
 FILE_ROUTES = "file_routes"
@@ -42,22 +48,32 @@ PARTIAL_PATHS = "partial_paths"
 PENDING_EXTRACTION = "pending_extraction"
 DECLARATIONS_CUT = "declarations_cut"
 CONSTANTS_CUT = "constants_cut"
+UNREAD_FILE_ROUTES = "unread_file_routes"
+UNCONFIRMED_FILE_ROUTES = "unconfirmed_file_routes"
+FLUTTER_ROUTES = "flutter_routes"
 
 _FIXED = (
-    (READERS_ONLY, "Só são lidas as rotas de React Router (em objeto e em <Route>) e os endpoints de ASP.NET (Minimal API e controllers com atributo). "
-                   "O que outro framework declara não está na lista, e lista vazia não quer dizer projeto sem ponto de entrada."),
-    (FILE_ROUTES, "Rota por arquivo (a pasta e o nome do arquivo são a rota, como em Next.js, Remix, Nuxt e SvelteKit) não é lida: nenhum leitor de hoje a deriva do caminho."),
+    (READERS_ONLY, "Só são lidas as rotas de React Router (em objeto e em <Route>), os endpoints de ASP.NET (Minimal API e controllers com atributo), as rotas por "
+                   "arquivo do Next.js (app e pages) e as rotas do Flutter (rotas nomeadas, go_router, GetX e auto_route). O que outro framework declara não está na lista, "
+                   "e lista vazia não quer dizer projeto sem ponto de entrada."),
+    (FILE_ROUTES, "Rota por arquivo só é lida no Next.js, e só debaixo de uma pasta com next.config: a de Remix, Nuxt, SvelteKit e Expo Router não é lida. No Next.js "
+                  "ficam de fora o middleware (ou proxy), as Server Actions, os arquivos de metadados (sitemap, robots, imagens) e o que rewrites, redirects, basePath, "
+                  "pageExtensions e i18n do next.config mudam."),
     (CONVENTION_ROUTES, "Rota registrada por convenção ou por reflexão (rota convencional de controller, varredura de assembly, tabela montada em tempo de execução) não é lida: ela não está escrita onde o leitor olha."),
     (BACKGROUND_ENTRIES, "Job agendado, consumidor de fila, handler de evento e comando de terminal também são pontos de entrada e não são lidos."),
 )
 _NOT_INDEXED = "O projeto ainda não foi indexado: nada foi lido."
+_FLUTTER = ("No Flutter só são lidas as rotas com caminho escrito: a tabela routes e o home do aplicativo, o onGenerateRoute que compara settings.name, GoRoute (go_router), "
+            "GetPage (GetX) e a lista de rotas do auto_route. Tela aberta por Navigator.push com rota sem nome, o caminho que o auto_route gera para a rota sem path "
+            "(sai como não resolvida) e o redirecionamento do initial dele, Flutter Modular e Beamer não são lidos.")
 
 LIMITATIONS = (
-    "Cada item é uma declaração escrita no código (extracted): a lista não diz se a rota está ativa, protegida ou alcançável em execução.",
+    "Cada item é uma declaração escrita no código (extracted) ou, na rota por arquivo, o lugar do arquivo na pasta de rotas (inferred): a lista não diz se a rota está ativa, protegida ou alcançável em execução.",
     "Caminho montado em tempo de execução sai com resolved falso e a expressão como foi escrita; nada é adivinhado.",
     "Uma constante vale pelo nome no projeto inteiro: o mesmo nome com valores diferentes em arquivos diferentes não resolve, e constante com espaço ou muito longa não é guardada.",
     "Arquivo de teste e arquivo acima do teto de leitura não são lidos.",
     "stale confere o trecho de cada declaração contra o disco; o arquivo que define a constante de um caminho não é conferido.",
+    "Rota por arquivo é deduzida do caminho do arquivo (inferred), não tem nó no grafo e stale não a confere: o arquivo pode ter saído do disco depois da indexação.",
 )
 
 # Linguagens que o índice conhece e que não declaram ponto de entrada: listá-las como "sem leitor" esconderia as que importam.
@@ -65,13 +81,11 @@ _NEVER_AN_ENTRY = frozenset({"css", "scss", "sql"})
 
 # O arquivo de configuração que denuncia um framework sem leitor. Só o nome do arquivo: nada é aberto para adivinhar versão ou modo de rota.
 _FRAMEWORK_SIGNS = (
-    (re.compile(r"^next\.config\.(?:js|cjs|mjs|ts)$"), "Next.js"),
     (re.compile(r"^remix\.config\.(?:js|cjs|mjs|ts)$"), "Remix"),
     (re.compile(r"^nuxt\.config\.(?:js|mjs|ts)$"), "Nuxt"),
     (re.compile(r"^svelte\.config\.(?:js|cjs|mjs|ts)$"), "SvelteKit"),
     (re.compile(r"^astro\.config\.(?:js|cjs|mjs|ts)$"), "Astro"),
     (re.compile(r"^angular\.json$"), "Angular"),
-    (re.compile(r"^pubspec\.yaml$"), "Flutter ou Dart"),
     (re.compile(r"^manage\.py$"), "Django"),
 )
 
@@ -109,6 +123,8 @@ def declared(found: graph_slice.Slice, paths: tuple[str, ...] = ()) -> Declared:
         *_languages(inventory),
         *_frameworks(inventory),
         *_observed([item for _, item in listed], stored, found.pending_extraction(sorted(layer.EntryPointExtractor.languages))),
+        *_file_routes(set(known)),
+        *_flutter(inventory),
     )
     return Declared(tuple(listed), spots, known)
 
@@ -116,7 +132,7 @@ def declared(found: graph_slice.Slice, paths: tuple[str, ...] = ()) -> Declared:
 def described(found: graph_slice.Slice, listed: Sequence[tuple[str, surface.SurfaceItem]]) -> tuple[list[dict], list[list]]:
     """Cada ponto de entrada de ``listed`` na forma do contrato, com a evidência da aresta ``exposes``, e o que conferir no disco para eles (``freshness``)."""
     exposed = found.exposed(sorted({item.file for _, item in listed}))
-    entries = [_entry(key, item, exposed.get((item.file, layer.KEY_PREFIX + key))) for key, item in listed]
+    entries = [_entry(key, item, _by_file(item) if item.framework in surface.BY_FILE else exposed.get((item.file, layer.KEY_PREFIX + key))) for key, item in listed]
     return entries, freshness.spans_of_evidence(evidence for _, evidence in exposed.values() if evidence is not None)
 
 
@@ -153,6 +169,11 @@ def _entry(key: str, item: surface.SurfaceItem, edge: tuple[str, Evidence | None
         "confidence": confidence,
         "evidence": [] if evidence is None else [{"file": evidence.file, "startLine": evidence.start_line, "endLine": evidence.end_line}],
     }
+
+
+def _by_file(item: surface.SurfaceItem) -> tuple[str, Evidence]:
+    """O que a rota por arquivo tem no lugar da aresta: a classe mais fraca (o caminho é deduzido) e o lugar no arquivo, sem trecho a conferir."""
+    return graph_rows.INFERRED, Evidence(item.file, item.line, item.line, None)
 
 
 def _counts(items: list[surface.SurfaceItem]) -> dict:
@@ -214,6 +235,24 @@ def _observed(items: list[surface.SurfaceItem], stored: list[surface.FileSurface
         for file in stored if file.constants_cut
     ]))
     return spots
+
+
+def _file_routes(known: set[str]) -> list[blind_spots.BlindSpot]:
+    """O que existe com cara de rota por arquivo e não está na lista: a rota sem URL própria e a pasta que nenhum next.config confirma."""
+    unread = _capped(UNREAD_FILE_ROUTES, [
+        blind_spots.BlindSpot(UNREAD_FILE_ROUTES, "Rota paralela (@slot) ou interceptada do Next.js: não tem URL própria e não é lida como ponto de entrada.", path)
+        for path in surface.nextjs.unread(known)
+    ])
+    unconfirmed = _capped(UNCONFIRMED_FILE_ROUTES, [
+        blind_spots.BlindSpot(UNCONFIRMED_FILE_ROUTES, "O arquivo tem nome de rota do App Router do Next.js, mas não há next.config na pasta acima de app: não foi lido como rota.", path)
+        for path in surface.nextjs.lookalikes(known)
+    ])
+    return [*unread, *unconfirmed]
+
+
+def _flutter(inventory: tuple[tuple[str, str, str, int], ...]) -> list[blind_spots.BlindSpot]:
+    """O que o leitor de Flutter não lê só interessa a um projeto que tem Dart."""
+    return [blind_spots.BlindSpot(FLUTTER_ROUTES, _FLUTTER)] if any(language == "dart" for _, _, language, _ in inventory) else []
 
 
 def _capped(kind: str, found: list[blind_spots.BlindSpot]) -> list[blind_spots.BlindSpot]:

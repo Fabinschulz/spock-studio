@@ -83,6 +83,6 @@ def fingerprint(language: str | None = None, layers: tuple[Extractor, ...] | Non
 # O ``fingerprint()`` de todas as camadas, escrito à mão porque o motor C# o repete (``KnowledgeRefreshService.ExtractorRevision``) e entra no
 # resumo das fontes dele: é o que faz a atualização rodar de novo quando uma camada muda de versão, sem esperar um arquivo mudar. Um teste
 # compara este valor com o calculado, e outro o compara com o do motor; subir a versão de uma camada obriga a atualizar os dois.
-REVISION = "6c10da83fa9a"
+REVISION = "66939e5fad38"
 
 __all__ = ["LAYERS", "REVISION", "DartExtractor", "DartPackageExtractor", "EntryPointExtractor", "Extractor", "LexicalExtractor", "ManifestExtractor", "QualityExtractor", "TsconfigExtractor", "describe", "extract", "fingerprint"]

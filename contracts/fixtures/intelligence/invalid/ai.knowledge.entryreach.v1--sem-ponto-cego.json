@@ -1,0 +1,307 @@
+{
+  "schema": "ai.knowledge.entryreach.v1",
+  "graphRevision": 1,
+  "population": 5,
+  "coreAt": 5,
+  "files": [
+    {
+      "file": "web/src/shared/ui/Button.tsx",
+      "state": "read",
+      "declares": 0,
+      "reachedBy": 5,
+      "band": "core",
+      "summarized": true,
+      "entryPoints": [],
+      "cut": {
+        "omitted": 5,
+        "limit": 2
+      }
+    },
+    {
+      "file": "web/src/pages/ReportsPage.tsx",
+      "state": "read",
+      "declares": 0,
+      "reachedBy": 1,
+      "band": "exclusive",
+      "summarized": false,
+      "entryPoints": [
+        {
+          "capability": "capability:entry_point:web/src/app/routes.tsx#ep:page {paths.reports}",
+          "distance": 0,
+          "strength": "strong"
+        }
+      ],
+      "cut": {
+        "omitted": 0,
+        "limit": 2
+      }
+    },
+    {
+      "file": "web/src/features/orders/index.ts",
+      "state": "read",
+      "declares": 0,
+      "reachedBy": 3,
+      "band": "shared",
+      "summarized": false,
+      "entryPoints": [
+        {
+          "capability": "capability:entry_point:web/src/app/routes.tsx#ep:page /compras",
+          "distance": 1,
+          "strength": "strong"
+        },
+        {
+          "capability": "capability:entry_point:web/src/app/routes.tsx#ep:page {paths.orders}",
+          "distance": 1,
+          "strength": "strong"
+        }
+      ],
+      "cut": {
+        "omitted": 1,
+        "limit": 2
+      }
+    },
+    {
+      "file": "web/src/app/routes.tsx",
+      "state": "read",
+      "declares": 5,
+      "reachedBy": 0,
+      "band": null,
+      "summarized": false,
+      "entryPoints": [],
+      "cut": {
+        "omitted": 0,
+        "limit": 2
+      }
+    },
+    {
+      "file": "web/src/shared/ui/Button.test.tsx",
+      "state": "read",
+      "declares": 0,
+      "reachedBy": 0,
+      "band": null,
+      "summarized": false,
+      "entryPoints": [],
+      "cut": {
+        "omitted": 0,
+        "limit": 2
+      }
+    },
+    {
+      "file": "web/src/nao-existe.ts",
+      "state": "notIndexed",
+      "declares": 0,
+      "reachedBy": 0,
+      "band": null,
+      "summarized": false,
+      "entryPoints": [],
+      "cut": {
+        "omitted": 0,
+        "limit": 2
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "capability:entry_point:web/src/app/routes.tsx#ep:page /compras",
+      "state": "candidate",
+      "entryPoint": {
+        "id": "entry_point:web/src/app/routes.tsx#ep:page /compras",
+        "kind": "page",
+        "framework": "react-router",
+        "method": null,
+        "path": "/compras",
+        "resolved": true,
+        "expression": null,
+        "file": "web/src/app/routes.tsx",
+        "line": 15,
+        "component": "OrdersPage",
+        "module": "web/src/pages/OrdersPage.tsx",
+        "target": null,
+        "partial": false,
+        "confidence": "extracted",
+        "evidence": [
+          {
+            "file": "web/src/app/routes.tsx",
+            "startLine": 15,
+            "endLine": 15
+          }
+        ]
+      },
+      "origin": {
+        "file": "web/src/pages/OrdersPage.tsx",
+        "basis": "module"
+      },
+      "sharedOrigin": 1,
+      "closure": {
+        "files": 7,
+        "depth": 3,
+        "exclusive": 0,
+        "shared": 6,
+        "core": 1,
+        "byStrength": {
+          "strong": 7,
+          "probable": 0,
+          "possible": 0
+        },
+        "cut": {
+          "omitted": 0,
+          "limit": 2000
+        }
+      },
+      "boundaries": {
+        "read": false,
+        "items": []
+      },
+      "tests": {
+        "total": 2,
+        "exclusive": 0,
+        "shared": 1,
+        "core": 1
+      },
+      "detail": null
+    },
+    {
+      "id": "capability:entry_point:web/src/app/routes.tsx#ep:page {paths.orders}",
+      "state": "candidate",
+      "entryPoint": {
+        "id": "entry_point:web/src/app/routes.tsx#ep:page {paths.orders}",
+        "kind": "page",
+        "framework": "react-router",
+        "method": null,
+        "path": "/pedidos",
+        "resolved": true,
+        "expression": null,
+        "file": "web/src/app/routes.tsx",
+        "line": 14,
+        "component": "OrdersPage",
+        "module": "web/src/pages/OrdersPage.tsx",
+        "target": null,
+        "partial": false,
+        "confidence": "extracted",
+        "evidence": [
+          {
+            "file": "web/src/app/routes.tsx",
+            "startLine": 14,
+            "endLine": 14
+          }
+        ]
+      },
+      "origin": {
+        "file": "web/src/pages/OrdersPage.tsx",
+        "basis": "module"
+      },
+      "sharedOrigin": 1,
+      "closure": {
+        "files": 7,
+        "depth": 3,
+        "exclusive": 0,
+        "shared": 6,
+        "core": 1,
+        "byStrength": {
+          "strong": 7,
+          "probable": 0,
+          "possible": 0
+        },
+        "cut": {
+          "omitted": 0,
+          "limit": 2000
+        }
+      },
+      "boundaries": {
+        "read": false,
+        "items": []
+      },
+      "tests": {
+        "total": 2,
+        "exclusive": 0,
+        "shared": 1,
+        "core": 1
+      },
+      "detail": null
+    },
+    {
+      "id": "capability:entry_point:web/src/app/routes.tsx#ep:page {paths.reports}",
+      "state": "candidate",
+      "entryPoint": {
+        "id": "entry_point:web/src/app/routes.tsx#ep:page {paths.reports}",
+        "kind": "page",
+        "framework": "react-router",
+        "method": null,
+        "path": "/relatorios",
+        "resolved": true,
+        "expression": null,
+        "file": "web/src/app/routes.tsx",
+        "line": 17,
+        "component": null,
+        "module": "web/src/pages/ReportsPage.tsx",
+        "target": null,
+        "partial": false,
+        "confidence": "extracted",
+        "evidence": [
+          {
+            "file": "web/src/app/routes.tsx",
+            "startLine": 17,
+            "endLine": 17
+          }
+        ]
+      },
+      "origin": {
+        "file": "web/src/pages/ReportsPage.tsx",
+        "basis": "module"
+      },
+      "sharedOrigin": 0,
+      "closure": {
+        "files": 8,
+        "depth": 3,
+        "exclusive": 2,
+        "shared": 5,
+        "core": 1,
+        "byStrength": {
+          "strong": 8,
+          "probable": 0,
+          "possible": 0
+        },
+        "cut": {
+          "omitted": 0,
+          "limit": 2000
+        }
+      },
+      "boundaries": {
+        "read": false,
+        "items": []
+      },
+      "tests": {
+        "total": 3,
+        "exclusive": 1,
+        "shared": 1,
+        "core": 1
+      },
+      "detail": null
+    }
+  ],
+  "counts": {
+    "asked": 6,
+    "reached": 3,
+    "unreached": 3,
+    "summarized": 1,
+    "listsCut": 1
+  },
+  "cut": {
+    "omitted": 6,
+    "limit": 2
+  },
+  "blindSpots": [],
+  "stale": {
+    "checked": false,
+    "files": []
+  },
+  "limitations": [
+    "Um ponto de entrada alcança um arquivo quando o arquivo está no fecho dele: o arquivo da tela (ou o que declara o ponto de entrada) depende dele, direta ou indiretamente, por importação ou uso do nome.",
+    "É alcance por arquivo, não por chamada: estar no fecho não prova que a tela executa o arquivo, e mudar o arquivo não prova que a tela muda.",
+    "reachedBy conta os pontos de entrada que viraram capacidade candidata (redirecionamento não tem fecho); band diz se o arquivo é exclusivo de um, partilhado ou do núcleo comum. São contagens, não probabilidade.",
+    "Arquivo do núcleo comum cuja lista passaria do teto sai resumido (summarized): a contagem vem, a lista não. Nos outros, o teto corta os pontos de entrada mais distantes e cut diz quantos.",
+    "declares é quantos pontos de entrada com capacidade o arquivo declara: um arquivo de rotas declara as telas sem estar no fecho delas.",
+    "Toda capacidade é candidata e derivada do índice: ninguém a aprovou, e esta resposta não aprova.",
+    "stale confere a declaração dos pontos de entrada listados; o caminho do ponto de entrada até o arquivo não é conferido com o disco."
+  ]
+}

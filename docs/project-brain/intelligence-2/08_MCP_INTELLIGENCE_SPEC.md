@@ -25,7 +25,7 @@
 | --- | --- | --- | --- | --- |
 | `spock_brain_overview` | `get_project_architecture` | **entregue** (entrega 6.3, seção 13) | `project`, `level` (system, module), `module?` | módulos e camadas, tecnologias, dependências externas, contagens por classe de confiança, saúde (violações, ciclos), cobertura de linguagem |
 | `spock_brain_dependencies` | `get_component_dependencies` | **entregue** (entrega 6.2, seção 12) | `target` (arquivo, símbolo, módulo), `direction` (in, out, both), `depth`, `kinds?`, `minConfidence?` | arestas com evidência e confiança, caminhos, ciclos que passam pelo alvo |
-| `spock_impact` | `analyze_change_impact` | **existente, ampliada** (entrega 4.6, parcial: ver a seção 7; `attention[]` na versão 3, entrega 6.1, seção 11) | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
+| `spock_impact` | `analyze_change_impact` | **existente, ampliada** (entrega 4.6, parcial: ver a seção 7; `attention[]` na versão 3, entrega 6.1, seção 11; `entryPoints` na versão 4, entrega 5.5, seção 7) | `seeds[]` ou `diff`, `depth` (padrão 1 para compatibilidade, até 6), `include` (tests, entryPoints, capabilities) | contrato do documento 6, seção 5; sem `depth` o comportamento atual é preservado |
 | `spock_brain_find_rule` | `find_business_rule` | **entregue** (entrega 6.4, seção 15) | `query` (palavras do projeto, nome ou id), `scope?`, `kinds?`, `limit?` | regras **aprovadas** do Registro com âncora e `fresh`/`stale`; candidatas **marcadas como tal**, só com a posição no código e sem o texto; aprovada com âncora ausente à parte; nunca "a regra é X" sem evidência |
 | `spock_brain_compare` | `compare_architectures` | nova | `left`, `right` (projeto ou revisão), `lens?` | diferenças estruturais: módulos, camadas, dependências, entry points sem par (insumo para a paridade) |
 | `spock_brain_parity` | `analyze_migration_parity` | nova (fase 5) | `legacy`, `modern`, `capability?`, `states?` | correspondências com evidências a favor e contra, estado de GAP, classe mínima de evidência, pendências de validação humana |
@@ -119,10 +119,30 @@ Contrato versão 2 de `spock_impact`, em `runtime/Mariliz.Application/Mcp/Impact
 - `seeds[]` e `diff`: o alvo continua sendo um arquivo ou um nome de código. O nome de código vale pelos arquivos que o declaram, então o
   alcance é o do arquivo inteiro, não só do símbolo; um diff ainda não é alvo (a 4.7 trata o diff da revisão). A saída diz isso nas
   limitações quando se pede mais que o padrão.
-- `include: ["entryPoints"]` e `["capabilities"]`: o motor ainda não extrai pontos de entrada nem capacidades; o pedido é recusado com essa
-  explicação, em vez de devolver uma lista vazia que pareceria "nenhum".
+- `include: ["entryPoints"]` e `["capabilities"]`: recusados até a versão 3, **entregues na versão 4** (entrega 5.5, nota logo abaixo).
 - Testes por histórico, sinais de atenção, o juiz `DependencyImpact`, a seção `<callers>` e `ai.ack.v4` (4.7); a tela (4.10).
-- `entryPoints[]`, `capabilities[]` e `attention[]` por item, do envelope do documento 6.
+- `entryPoints[]`, `capabilities[]` e `attention[]` **por item**, do envelope do documento 6: os três saem na raiz (a atenção na versão 3, os pontos de entrada na 4), por
+  arquivo e sem repetir em cada dependente.
+
+**Versão 4 (entrega 5.5): pontos de entrada e capacidades.** `include` aceita `entryPoints` e `capabilities` (este já inclui aquele, porque a capacidade se identifica pelo
+ponto de entrada). A resposta ganha um campo **opcional** na raiz, `entryPoints`: `answered`, `population` (quantos pontos de entrada têm fecho), `coreAt` (em quantos um arquivo
+precisa estar para ser do núcleo comum), `files[]` (o alvo e cada arquivo listado, com `declares`, `reachedBy`, `band`, `summarized`, até 5 `entryPoints` com `distance` e
+`strength`, e `omitted`), `listed[]` (cada ponto de entrada citado, uma vez, e com `capabilities` a capacidade candidata dele: `state` sempre `candidate`, `origin`,
+`sharedOrigin` e o tamanho do fecho por faixa), `cut` (`limit`, `summarized`, `listsCut`, `omitted`, `withheld`) e `blindSpots` (o que o levantamento não enxerga no projeto).
+
+- **Sem travessia nova.** A relação é a operação `entryReach` do motor, que lê ao contrário o fecho guardado pela 5.4 (um levantamento por revisão do índice). A ferramenta
+  faz uma pergunta só, com o alvo e os arquivos mostrados, como já faz com a atenção.
+- **É alcance por arquivo, não por chamada.** Os pontos cegos que dizem como ler a resposta (`file_closure`, `common_core`, `reexport_inflation`, que é o arquivo de índice de
+  pasta inflando a contagem, e `unreached_files`) sobem para o `blindSpots` da raiz e para o texto. Os gerais do levantamento (quais frameworks têm leitor, bordas não
+  extraídas, redirecionamento sem fecho) ficam em `entryPoints.blindSpots`, só no JSON: no texto eles ocupavam o orçamento dos dependentes (medido: a lista do hub perdia itens).
+- **Núcleo comum resumido.** Arquivo que quase todo ponto de entrada alcança sai com `summarized` verdadeiro e "quantos de quantos", sem a lista: a lista não separaria
+  capacidade nenhuma. Nos demais, o teto por arquivo corta os mais distantes; a resposta inteira lista no máximo 40 pontos de entrada distintos, e o que passa conta em `omitted`.
+- **Política de arquivos.** Ponto de entrada cujo arquivo de declaração ou de origem as regras de conhecimento barram sai das listas e conta em `cut.withheld`.
+- **Nada de nota.** Só contagens inteiras e faixas nomeadas (`exclusive`, `shared`, `core`; `strong`, `probable`, `possible`): um teste varre o schema e a resposta e falha se
+  houver campo de probabilidade, de nota ou de percentual de migração, ou número fracionado.
+- **Compatibilidade.** Sem os dois pedidos a resposta é a da versão 3, byte a byte no texto e no JSON: `McpImpactVersionThreeTests` compara oito pedidos com as respostas
+  gravadas pelo código da versão 3 (`contracts/fixtures/mcp/`), valida cada uma no schema congelado da versão 3 e confere que o schema da versão 4 é o da 3 mais um campo
+  opcional. Motor sem a operação, ou resposta fora do contrato, não derruba o impacto: `entryPoints.answered` vem falso e a limitação diz.
 
 **Tetos**: com `depth` 1 o `reach` roda com 200 por salto e no total (o teto de dependentes que a lista antiga tinha); de `depth` 2 em diante
 valem os tetos padrão do motor (100 por salto, 300 no total), para ficar no orçamento de tempo da 4.2. Consequência declarada em `cut`:

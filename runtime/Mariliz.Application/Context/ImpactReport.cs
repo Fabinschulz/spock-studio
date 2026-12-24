@@ -26,7 +26,11 @@ public static class ImpactKinds
 /// <param name="IncludeTests">Os testes que a travessia alcançou saem numa lista própria (<see cref="ImpactReach.Tests"/>), fora de <see cref="ImpactReport.Dependents"/>.</param>
 /// <param name="MinConfidence">Vazio (todas as relações), <see cref="MapConfidence.Extracted"/> ou <see cref="MapConfidence.Inferred"/>: a classe mínima de uma aresta atravessada.</param>
 /// <param name="IncludeAttention">Pergunta ao motor a faixa de atenção do alvo e dos arquivos mostrados (<see cref="ImpactReport.Attention"/>). Não muda a travessia, por isso não entra em <see cref="IsDefault"/>.</param>
-public sealed record ImpactQuery(int Limit = ProjectImpact.DefaultLimit, int Depth = 1, bool IncludeTests = false, string MinConfidence = "", bool IncludeAttention = false)
+/// <param name="IncludeEntryPoints">Pergunta ao motor quais pontos de entrada alcançam o alvo e os arquivos mostrados (<see cref="ImpactReport.EntryPoints"/>). Como a atenção, não muda a travessia.</param>
+/// <param name="IncludeCapabilities">Traz a capacidade candidata de cada ponto de entrada listado. A capacidade se identifica pelo ponto de entrada, então este pedido inclui o anterior.</param>
+public sealed record ImpactQuery(
+    int Limit = ProjectImpact.DefaultLimit, int Depth = 1, bool IncludeTests = false, string MinConfidence = "", bool IncludeAttention = false,
+    bool IncludeEntryPoints = false, bool IncludeCapabilities = false)
 {
     /// <summary>Só a travessia de um salto com tudo no padrão, que é o resultado que existia antes de <c>depth</c>.</summary>
     public bool IsDefault => Depth == 1 && !IncludeTests && MinConfidence.Length == 0;
@@ -76,9 +80,11 @@ public sealed record ImpactReach(
 /// <param name="Total">Quantos dependentes distintos a análise achou, antes do limite.</param>
 /// <param name="Withheld">Arquivos que o mapa liga e que saíram das regras de conhecimento de agora ou não existem mais.</param>
 /// <param name="Attention">Só com <see cref="ImpactQuery.IncludeAttention"/>: a faixa e os sinais do alvo e dos arquivos mostrados, na ordem de atenção; nulo é "não pedido" (e uma lista vazia, "pedido e sem resposta para estes arquivos").</param>
+/// <param name="EntryPoints">Só com <see cref="ImpactQuery.IncludeEntryPoints"/> ou <see cref="ImpactQuery.IncludeCapabilities"/>; nulo é "não pedido" e fica fora do JSON, como a atenção.</param>
 /// <param name="AttentionRules">As regras dos sinais e das faixas que aparecem em <paramref name="Attention"/>; nulo sem o pedido. Os dois campos ficam fora do JSON quando nulos: a resposta que a tela lê continua a mesma sem o pedido.</param>
 public sealed record ImpactReport(
     string Mode, bool Indexed, IReadOnlyList<ImpactDefinition> Definitions, IReadOnlyList<ImpactDependent> Dependents, int Total, int Withheld,
     IReadOnlyList<string> Limitations, ImpactReach Reach,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<AttentionEntry>? Attention = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<AttentionSignalRule>? AttentionRules = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<AttentionSignalRule>? AttentionRules = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ImpactEntryPoints? EntryPoints = null);

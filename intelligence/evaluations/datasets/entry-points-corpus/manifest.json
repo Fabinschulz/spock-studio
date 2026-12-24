@@ -1,5 +1,5 @@
 {
-  "description": "Gabarito dos pontos de entrada, escrito à mão a partir do que cada framework define, e não do que o leitor enxerga. expected: o que o projeto de fato expõe e que está declarado no código; path é o caminho de verdade (nulo quando só executando se sabe) e reads diz o que o leitor de hoje mostra quando não chega ao caminho inteiro (unresolved com a expressão, ou partial com o pedaço). gap: ponto de entrada real que o leitor de hoje não lista, com o motivo; sai à parte do recall e entra no recallWithGaps. blind: o que nenhuma leitura de declaração prova. traps: o que parece rota e não é. Caminhos são comparados sem caixa, como os dois frameworks fazem por padrão.",
+  "description": "Gabarito dos pontos de entrada, escrito à mão a partir do que cada framework define, e não do que o leitor enxerga. expected: o que o projeto de fato expõe e que está declarado no código; path é o caminho de verdade (nulo quando só executando se sabe) e reads diz o que o leitor de hoje mostra quando não chega ao caminho inteiro (unresolved com a expressão, ou partial com o pedaço). gap: ponto de entrada real que o leitor de hoje não lista, com o motivo; sai à parte do recall e entra no recallWithGaps. blind: o que nenhuma leitura de declaração prova. traps: o que parece rota e não é. Caminhos são comparados sem caixa, como React Router e ASP.NET fazem por padrão. Na rota por arquivo (Next.js) o caminho de verdade é o que o Next.js monta do lugar do arquivo, com o segmento dinâmico como foi escrito.",
   "families": {
     "react-router": [
       "react-router"
@@ -7,6 +7,16 @@
     "aspnet": [
       "aspnet-minimal",
       "aspnet-controller"
+    ],
+    "nextjs": [
+      "nextjs-app",
+      "nextjs-pages"
+    ],
+    "flutter": [
+      "flutter-navigator",
+      "go-router",
+      "getx",
+      "auto-route"
     ]
   },
   "expected": [
@@ -246,6 +256,290 @@
       "method": "GET",
       "path": "/legacy/export",
       "file": "api/Controllers/HomeController.cs"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "layout",
+      "path": "/",
+      "file": "site/app/layout.tsx"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "page",
+      "path": "/",
+      "file": "site/app/page.tsx"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "layout",
+      "path": "/",
+      "file": "site/app/(loja)/layout.tsx"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "page",
+      "path": "/produtos",
+      "file": "site/app/(loja)/produtos/page.tsx"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "page",
+      "path": "/produtos/[id]",
+      "file": "site/app/(loja)/produtos/[id]/page.tsx"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "page",
+      "path": "/docs/[...slug]",
+      "file": "site/app/docs/[...slug]/page.tsx"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "page",
+      "path": "/ajuda/[[...topico]]",
+      "file": "site/app/ajuda/[[...topico]]/page.tsx"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "page",
+      "path": "/painel",
+      "file": "site/app/painel/page.tsx"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "page",
+      "path": "/fotos/[id]",
+      "file": "site/app/fotos/[id]/page.tsx"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/pedidos",
+      "file": "site/app/api/pedidos/route.ts"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "endpoint",
+      "method": "POST",
+      "path": "/api/pedidos",
+      "file": "site/app/api/pedidos/route.ts"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/pedidos/[id]",
+      "file": "site/app/api/pedidos/[id]/route.ts"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "endpoint",
+      "method": "DELETE",
+      "path": "/api/pedidos/[id]",
+      "file": "site/app/api/pedidos/[id]/route.ts"
+    },
+    {
+      "framework": "nextjs-app",
+      "kind": "endpoint",
+      "method": "GET",
+      "path": "/api/saude",
+      "file": "site/app/api/saude/route.ts"
+    },
+    {
+      "framework": "nextjs-pages",
+      "kind": "page",
+      "path": "/",
+      "file": "portal/src/pages/index.tsx"
+    },
+    {
+      "framework": "nextjs-pages",
+      "kind": "page",
+      "path": "/sobre",
+      "file": "portal/src/pages/sobre.tsx"
+    },
+    {
+      "framework": "nextjs-pages",
+      "kind": "page",
+      "path": "/blog",
+      "file": "portal/src/pages/blog/index.tsx"
+    },
+    {
+      "framework": "nextjs-pages",
+      "kind": "page",
+      "path": "/blog/[slug]",
+      "file": "portal/src/pages/blog/[slug].tsx"
+    },
+    {
+      "framework": "nextjs-pages",
+      "kind": "page",
+      "path": "/loja/[...filtros]",
+      "file": "portal/src/pages/loja/[...filtros].tsx"
+    },
+    {
+      "framework": "nextjs-pages",
+      "kind": "endpoint",
+      "path": "/api/contato",
+      "file": "portal/src/pages/api/contato.ts"
+    },
+    {
+      "framework": "nextjs-pages",
+      "kind": "endpoint",
+      "path": "/api/pedidos/[id]",
+      "file": "portal/src/pages/api/pedidos/[id].ts"
+    },
+    {
+      "framework": "flutter-navigator",
+      "kind": "page",
+      "path": "/",
+      "file": "movel/lib/main.dart"
+    },
+    {
+      "framework": "flutter-navigator",
+      "kind": "page",
+      "path": "/login",
+      "file": "movel/lib/rotas/tabela.dart"
+    },
+    {
+      "framework": "flutter-navigator",
+      "kind": "page",
+      "path": "/pedidos",
+      "file": "movel/lib/rotas/tabela.dart"
+    },
+    {
+      "framework": "flutter-navigator",
+      "kind": "page",
+      "path": "/sobre",
+      "file": "movel/lib/rotas/tabela.dart"
+    },
+    {
+      "framework": "flutter-navigator",
+      "kind": "page",
+      "path": "/ajuda",
+      "file": "movel/lib/rotas/gerador.dart"
+    },
+    {
+      "framework": "flutter-navigator",
+      "kind": "page",
+      "path": "/pedidos/detalhe",
+      "file": "movel/lib/rotas/gerador.dart"
+    },
+    {
+      "framework": "flutter-navigator",
+      "kind": "page",
+      "path": "/carrinho",
+      "file": "movel/lib/rotas/gerador.dart"
+    },
+    {
+      "framework": "go-router",
+      "kind": "page",
+      "path": "/loja",
+      "file": "movel/lib/loja/roteador.dart"
+    },
+    {
+      "framework": "go-router",
+      "kind": "page",
+      "path": "/loja/produtos/:id",
+      "file": "movel/lib/loja/roteador.dart"
+    },
+    {
+      "framework": "go-router",
+      "kind": "page",
+      "path": "/loja/ofertas",
+      "file": "movel/lib/loja/roteador.dart"
+    },
+    {
+      "framework": "go-router",
+      "kind": "redirect",
+      "path": "/entrar",
+      "file": "movel/lib/loja/roteador.dart"
+    },
+    {
+      "framework": "go-router",
+      "kind": "page",
+      "path": null,
+      "file": "movel/lib/loja/roteador.dart",
+      "reads": {
+        "state": "unresolved",
+        "expression": "/filial/$filialAtual",
+        "why": "O caminho tem uma interpolação: só executando se sabe a filial."
+      }
+    },
+    {
+      "framework": "go-router",
+      "kind": "page",
+      "path": null,
+      "file": "movel/lib/loja/roteador.dart",
+      "reads": {
+        "state": "unresolved",
+        "expression": "caminhoDoPerfil()",
+        "why": "O caminho é o resultado de uma chamada."
+      }
+    },
+    {
+      "framework": "getx",
+      "kind": "page",
+      "path": "/admin",
+      "file": "movel/lib/admin/paginas.dart"
+    },
+    {
+      "framework": "getx",
+      "kind": "page",
+      "path": "/admin/usuarios",
+      "file": "movel/lib/admin/paginas.dart"
+    },
+    {
+      "framework": "getx",
+      "kind": "page",
+      "path": "/admin/usuarios/:id",
+      "file": "movel/lib/admin/paginas.dart"
+    },
+    {
+      "framework": "getx",
+      "kind": "page",
+      "path": "/ajuda/admin",
+      "file": "movel/lib/admin/paginas.dart"
+    },
+    {
+      "framework": "auto-route",
+      "kind": "page",
+      "path": "/entrada",
+      "file": "movel/lib/auto/app_router.dart"
+    },
+    {
+      "framework": "auto-route",
+      "kind": "page",
+      "path": "/conta",
+      "file": "movel/lib/auto/app_router.dart"
+    },
+    {
+      "framework": "auto-route",
+      "kind": "redirect",
+      "path": "/conta",
+      "file": "movel/lib/auto/app_router.dart"
+    },
+    {
+      "framework": "auto-route",
+      "kind": "page",
+      "path": "/conta/dados",
+      "file": "movel/lib/auto/app_router.dart"
+    },
+    {
+      "framework": "auto-route",
+      "kind": "page",
+      "path": "/conta/faturas/:id",
+      "file": "movel/lib/auto/app_router.dart"
+    },
+    {
+      "framework": "auto-route",
+      "kind": "page",
+      "path": null,
+      "file": "movel/lib/auto/app_router.dart",
+      "reads": {
+        "state": "unresolved",
+        "expression": "AvisosRoute.page",
+        "why": "A rota não tem path: o auto_route gera o caminho do nome da rota, e só ele sabe qual é."
+      }
     }
   ],
   "gap": [
@@ -255,6 +549,13 @@
       "path": "/hubs/stock",
       "file": "api/Program.cs",
       "why": "Hub de SignalR registrado com MapHub: o leitor só conhece MapGet, MapPost, MapPut, MapDelete, MapPatch e MapMethods."
+    },
+    {
+      "family": "flutter",
+      "method": null,
+      "path": "/perfil",
+      "file": "movel/lib/modulos/app_module.dart",
+      "why": "Rota do Flutter Modular (r.child): não há leitor para o Modular, e o prefixo do módulo fica em outro arquivo."
     }
   ],
   "blind": [
@@ -263,6 +564,48 @@
       "what": "HomeController.Index",
       "file": "api/Controllers/HomeController.cs",
       "why": "Action sem atributo, servida pela rota convencional de MapControllerRoute: a rota não está escrita na action."
+    },
+    {
+      "family": "nextjs",
+      "what": "Rota paralela (@resumo)",
+      "file": "site/app/painel/@resumo/page.tsx",
+      "why": "O slot é desenhado dentro de /painel e não tem URL própria: sai como ponto cego unread_file_routes, não como tela."
+    },
+    {
+      "family": "nextjs",
+      "what": "Rota interceptada ((.)fotos)",
+      "file": "site/app/@modal/(.)fotos/[id]/page.tsx",
+      "why": "Mostra /fotos/[id] por cima da tela atual quando a navegação vem de dentro do aplicativo: não é outra URL. Sai como ponto cego unread_file_routes."
+    },
+    {
+      "family": "nextjs",
+      "what": "middleware",
+      "file": "site/middleware.ts",
+      "why": "Roda antes de toda rota e não tem caminho próprio escrito: nenhum leitor o lista."
+    },
+    {
+      "family": "nextjs",
+      "what": "Verbo de pages/api",
+      "file": "portal/src/pages/api/contato.ts",
+      "why": "No Pages Router o arquivo responde a todo verbo e quem escolhe é o código do handler: o endpoint sai sem verbo."
+    },
+    {
+      "family": "flutter",
+      "what": "FiltroPage aberta por Navigator.push",
+      "file": "movel/lib/telas/pedidos_page.dart",
+      "why": "A tela é aberta com uma rota sem nome (MaterialPageRoute direto): não há caminho escrito em lugar nenhum."
+    },
+    {
+      "family": "flutter",
+      "what": "ShellRoute",
+      "file": "movel/lib/loja/roteador.dart",
+      "why": "A moldura do go_router não tem caminho próprio: as rotas de dentro saem, ela não."
+    },
+    {
+      "family": "flutter",
+      "what": "redirecionamento de / para /entrada",
+      "file": "movel/lib/auto/app_router.dart",
+      "why": "O initial: true do auto_route cria um redirecionamento que não está escrito em lugar nenhum."
     }
   ],
   "traps": [
@@ -285,6 +628,94 @@
     {
       "file": "api/Controllers/CustomersController.cs",
       "why": "Método com NonAction e método privado: não são actions."
+    },
+    {
+      "file": "site/app/painel/Grafico.tsx",
+      "why": "Componente dentro de app/: só page, layout e route são rota."
+    },
+    {
+      "file": "site/app/painel/loading.tsx",
+      "why": "Arquivo especial do App Router que não é rota (estado de carregamento)."
+    },
+    {
+      "file": "site/app/painel/page.test.tsx",
+      "why": "Arquivo de teste ao lado da tela."
+    },
+    {
+      "file": "site/app/painel/_componentes/page.tsx",
+      "why": "Pasta privada (_pasta): fica fora do roteamento mesmo com um page dentro."
+    },
+    {
+      "file": "site/src/app/antigo/page.tsx",
+      "why": "src/app num projeto que tem app na raiz: o Next.js ignora a pasta de src."
+    },
+    {
+      "file": "site/components/app/page.tsx",
+      "why": "Pasta chamada app que não está na raiz do projeto: não é o App Router."
+    },
+    {
+      "file": "site/app/api/pedidos/route.ts",
+      "why": "export function PUT dentro de comentário e export function DELETE dentro de um texto: não são verbos do endpoint."
+    },
+    {
+      "file": "site/app/api/saude/route.ts",
+      "why": "export const dynamic é configuração da rota, não verbo."
+    },
+    {
+      "file": "portal/src/pages/_app.tsx",
+      "why": "_app e _document são do framework, não telas."
+    },
+    {
+      "file": "portal/src/pages/sobre.test.tsx",
+      "why": "Arquivo de teste dentro de pages/."
+    },
+    {
+      "file": "portal/src/components/pages/Antiga.tsx",
+      "why": "Pasta chamada pages que não é a do roteador."
+    },
+    {
+      "file": "vitrine/app/relatorios/page.tsx",
+      "why": "Pasta app com page.tsx e route.ts num projeto sem next.config: não é lida como rota, e a resposta diz (unconfirmed_file_routes)."
+    },
+    {
+      "file": "web/src/pages/HomePage.tsx",
+      "why": "Pasta pages de um projeto de React Router, sem next.config: os arquivos dela não são rota por arquivo."
+    },
+    {
+      "file": "movel/lib/telas/menu.dart",
+      "why": "GoRoute em comentário e dentro de um texto, mapa com a chave path, classe própria com o argumento path e um argumento routes que não é tabela de telas."
+    },
+    {
+      "file": "movel/lib/rotas/gerador.dart",
+      "why": "switch sobre usuario.name: só o nome de um RouteSettings é rota."
+    },
+    {
+      "file": "movel/lib/rotas/tabela.dart",
+      "why": "Entrada da tabela dentro de comentário (/comentada)."
+    },
+    {
+      "file": "movel/lib/rotas/nomes.dart",
+      "why": "Constante de texto com espaço (o título do aplicativo): não é pedaço de rota e não é guardada."
+    },
+    {
+      "file": "movel/lib/loja/roteador.g.dart",
+      "why": "Arquivo gerado (.g.dart): não é lido."
+    },
+    {
+      "file": "movel/test/roteador_test.dart",
+      "why": "Arquivo de teste: a rota declarada nele não é do sistema."
+    },
+    {
+      "file": "movel/lib/main.dart",
+      "why": "routes: tabela (uma variável) e initialRoute não declaram rota: a tabela é lida onde está escrita."
+    },
+    {
+      "file": "movel/lib/auto/app_router.dart",
+      "why": "AutoRoute dentro de comentário (a rota antiga) e o tipo List<AutoRoute>, que não é uma rota."
+    },
+    {
+      "file": "movel/lib/auto/atalhos.dart",
+      "why": "Classe própria chamada CustomRoute num arquivo que não importa o auto_route: não é rota."
     }
   ]
 }

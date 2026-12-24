@@ -1,0 +1,10 @@
+import 'package:flutter/widgets.dart';
+
+class CustomRoute {
+  const CustomRoute({required this.path, required this.page});
+
+  final String path;
+  final Widget page;
+}
+
+const atalhoDeAjuda = CustomRoute(path: '/atalho-de-ajuda', page: SizedBox());

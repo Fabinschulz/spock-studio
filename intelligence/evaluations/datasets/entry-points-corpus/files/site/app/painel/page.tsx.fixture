@@ -1,0 +1,5 @@
+import { Grafico } from "./Grafico";
+
+export default function PainelPage() {
+  return <Grafico />;
+}

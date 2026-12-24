@@ -1,0 +1,3 @@
+import 'package:go_router/go_router.dart';
+
+final deTeste = GoRoute(path: '/so-no-teste', builder: (context, state) => const SizedBox());

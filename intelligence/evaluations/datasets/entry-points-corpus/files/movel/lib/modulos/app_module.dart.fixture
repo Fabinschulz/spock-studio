@@ -1,0 +1,10 @@
+import 'package:flutter_modular/flutter_modular.dart';
+
+import 'perfil_page.dart';
+
+class AppModule extends Module {
+  @override
+  void routes(RouteManager r) {
+    r.child('/perfil', child: (context) => const PerfilPage());
+  }
+}

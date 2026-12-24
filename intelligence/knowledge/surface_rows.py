@@ -2,7 +2,7 @@
 
 O nó ``entry_point`` e a aresta ``exposes`` (``knowledge.graph_rows``) dizem **que** o arquivo declara um ponto de entrada e em que linha. O que não
 cabe nas colunas de ``nodes`` fica aqui: o tipo, o framework, o verbo e o caminho como foi escrito (os pedaços literais e os nomes de constante),
-mais as constantes de texto que o arquivo define. O caminho só se resolve na consulta (``knowledge.analysis.entry_points``), porque a constante
+mais as constantes de texto que o arquivo define e as rotas que as telas anotadas dele geram. O caminho só se resolve na consulta (``knowledge.analysis.entry_points``), porque a constante
 costuma estar em outro arquivo: é a mesma divisão de ``provides`` e arestas, em que cada arquivo grava só o que é dele e quem liga é a consulta.
 
 Ficar em ``index_meta`` evita subir ``SCHEMA_VERSION``, pelo mesmo motivo de ``knowledge.metrics_rows``: um índice do esquema 12 já tem a tabela, e
@@ -38,6 +38,8 @@ def encode(found: FileSurface) -> str:
         row["dc"] = found.declarations_cut
     if found.constants_cut:
         row["cc"] = found.constants_cut
+    if found.screens:
+        row["s"] = list(found.screens)
     return json.dumps(row, ensure_ascii=False, separators=(",", ":"))
 
 
@@ -47,13 +49,14 @@ def decode(path: str, text: str) -> FileSurface | None:
         if row.get("v") != FORMAT:
             return None
         constants = {str(name): (None if value is None else str(value)) for name, value in row.get("c", {}).items()}
-        return FileSurface(path, [_read_declaration(item) for item in row.get("d", [])], constants, int(row.get("dc", 0)), int(row.get("cc", 0)))
+        screens = tuple(str(name) for name in row.get("s", []))
+        return FileSurface(path, [_read_declaration(item) for item in row.get("d", [])], constants, int(row.get("dc", 0)), int(row.get("cc", 0)), screens)
     except (ValueError, TypeError, KeyError, AttributeError, IndexError):
         return None
 
 
 def write(conn: sqlite3.Connection, path: str, found: FileSurface | None) -> None:
-    if found is not None and (found.declarations or found.constants):
+    if found is not None and (found.declarations or found.constants or found.screens):
         conn.execute("INSERT OR REPLACE INTO index_meta(key, value) VALUES (?, ?)", (key(path), encode(found)))
 
 

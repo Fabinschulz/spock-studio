@@ -1,0 +1,5 @@
+import Sobre from "./sobre";
+
+test("abre", () => {
+  expect(Sobre).toBeDefined();
+});

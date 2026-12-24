@@ -1,0 +1,23 @@
+import 'package:flutter/material.dart';
+
+import 'rotas/gerador.dart';
+import 'rotas/nomes.dart';
+import 'rotas/tabela.dart';
+import 'telas/splash_page.dart';
+
+void main() => runApp(const MovelApp());
+
+class MovelApp extends StatelessWidget {
+  const MovelApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Loja',
+      home: const SplashPage(),
+      initialRoute: Rotas.login,
+      routes: tabela,
+      onGenerateRoute: gerarRota,
+    );
+  }
+}
