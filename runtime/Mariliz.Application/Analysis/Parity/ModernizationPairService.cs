@@ -66,6 +66,17 @@ public sealed class ModernizationPairService(
         return pair;
     }
 
+    /// <summary>
+    /// Os pares de que o projeto participa e que <see cref="Require"/> entregaria a quem pede: os dois projetos autorizados e dentro do escopo. Um par
+    /// com o outro projeto fora dele não aparece, pelo mesmo motivo.
+    /// </summary>
+    public IReadOnlyList<ModernizationPair> ReadableWith(string projectId, Func<string, bool> inBinding) =>
+    [
+        .. store.List()
+            .Where(pair => pair.Has(projectId) && new[] { pair.LegacyProjectId, pair.ModernProjectId }.All(id => inBinding(id) && workspace.IsAuthorized(id)))
+            .OrderBy(pair => pair.CreatedAt).ThenBy(pair => pair.Id, StringComparer.Ordinal)
+    ];
+
     /// <summary>O estado do espaço de comparação: só lê, dos dois índices e do arquivo do par.</summary>
     public Task<ParitySpaceReport> SpaceAsync(string pairId, CancellationToken ct, Func<string, bool>? inBinding = null) =>
         spaces.StatusAsync(Require(pairId, inBinding), ct);
