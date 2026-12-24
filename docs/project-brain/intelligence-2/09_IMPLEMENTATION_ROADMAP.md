@@ -637,9 +637,10 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     índice de 228,7 MB (0,14%), abaixo do teto de 1 MiB por resultado e do orçamento de 4 MiB do cache; a resposta da lista tem 49.995 bytes.
   - **Leitura para a DD-PBI-14 (a decisão é do dono):** pela régua fixada antes, casar capacidades pelo fecho por arquivo confundiria as telas do Spock: em 27 de 41 a única
     coisa própria é o arquivo da tela, e uma regra ou borda ancorada no núcleo pertenceria a todas. A condição que a DD-PBI-14 põe para o fecho por chamada (só se o fecho por
-    arquivo não separar) vale no Spock. **A medida no par real não foi feita** (os leitores de Next.js e Flutter são da 5.2): o Spock é um projeto só, organizado em pastas com
-    índice, e o par pode se comportar de outro jeito. Hipótese não medida, de quem fez a entrega: como a causa observada é o índice de pasta, seguir o nome importado através do
-    arquivo que só reexporta pode separar as telas sem a camada de chamada inteira; isso muda a extração e não foi tentado aqui.
+    arquivo não separar) vale no Spock. Hipótese não medida, de quem fez a entrega: como a causa observada é o índice de pasta, seguir o nome importado através do
+    arquivo que só reexporta pode separar as telas sem a camada de chamada inteira; isso muda a extração e não foi tentado aqui. **A medida no par real foi feita em
+    2026-12-24** (item "Medida do fecho no par real", abaixo): o fecho por arquivo também não separa em nenhum dos dois lados, e no frontend legado a causa não é arquivo de
+    índice, então a hipótese acima não o alcança. A leitura atualizada, com as opções e o custo de cada uma, está naquele item.
   - **O que foi construído (Python):** `analysis/closure.py` (função pura sobre a `traversal`, no sentido de saída, por `imports` e `uses`, com teto, `omitted` e o aviso do
     teto de saltos) e `analysis/capabilities.py` (por ponto de entrada: a origem e de onde ela veio, as contagens do fecho por faixa e por força, os testes que dependem
     diretamente de um arquivo do fecho e, no detalhe, os arquivos em ordem de salto com o anterior e a evidência). A capacidade sai sempre `candidate`. As bordas saem com `read`
@@ -665,11 +666,70 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     motor, os filtros de mapa, contrato, Registro, paridade e tipografia (1.136 aprovados, 3 ignorados, nenhuma falha). A suíte inteira do motor não rodou. O corpus de 16
     arquivos tem gabarito escrito à mão (a origem, a faixa de cada arquivo e de cada teste) e a régua tem um teste de cada lado de cada condição do limiar; o próprio corpus não
     passa na L1 (1 de 5), porque foi montado para exercitar as faixas e as rotas gêmeas, não como exemplo de projeto que separa.
-  - **Não verificado e fora desta entrega:** a medida no par real; nada foi visto no aplicativo instalado (não há tela, método de protocolo nem ferramenta MCP: o cliente e o
+  - **Não verificado e fora desta entrega:** a medida no par real (feita depois, em 2026-12-24, no item seguinte); nada foi visto no aplicativo instalado (não há tela,
+    método de protocolo nem ferramenta MCP: o cliente e o
     serviço só são chamados pelos testes, e quem vai usá-los é a 5.5 e a 5.7); o caminho do motor até o Python pelo HTTP de loopback não foi exercitado (o C# lê as fixtures do
     contrato, que o Python prova serem o que a operação escreve); a origem pelo arquivo que declara (endpoint sem handler ligado a arquivo) só foi provada em teste, porque o
     Spock não tem endpoint lido; o caminho do resultado maior que 1 MiB não foi exercitado com dado real. `spock_impact` com pontos de entrada (5.5), bordas (5.3) e casamento
     (5.7) não entraram.
+- **Medida do fecho no par real (2026-12-24): nos dois lados o fecho por arquivo não separa as capacidades.** A régua da 5.4 rodou uma vez em cada lado do par
+  (`python intelligence/evaluations/closures.py --repo <pasta> --list`), com o limiar, o fecho, a origem e a população do item "limiar da DD-PBI-14 fixado antes da medida", sem
+  mudança nenhuma. Leitura somente: o índice de cada rodada ficou numa pasta temporária fora do par e fora do repositório, e nada do par entra aqui (os números saem pelo
+  papel). Esta medida não mudou código: só documentos.
+  - **Frontend legado (Flutter com `auto_route`): não separa, e as duas condições falham no pior valor possível.** 669 arquivos de texto do git; 12 pontos de entrada (11 telas e
+    1 redirecionamento), 11 com fecho, em 11 origens. **L1:** 0 de 11 com parte própria (eram precisos 9). **L2:** núcleo comum de 595 arquivos para um fecho mediano de 595, ou
+    100% (o limite é 50%). Fecho: mínimo, mediana e máximo de 595 arquivos. Os 11 fechos são o mesmo conjunto, que é 93% dos 637 arquivos Dart do projeto. Parte exclusiva: 0
+    em todos; nem o arquivo da tela é exclusivo, porque cada tela está no fecho das outras dez. Nenhum fecho cortado pelo teto. Tempo: operação fria 0,45 s, repetida 0,012 s e
+    detalhe 0,039 s; o levantamento guardado ocupa 93.674 bytes num índice de 13,7 MB e a resposta da lista tem 17.262 bytes.
+  - **Frontend moderno (Next.js com App Router): não separa, e as duas condições falham.** 622 arquivos de texto do git; 35 pontos de entrada (30 telas, 4 layouts e 1
+    endpoint), os 35 com fecho, em 35 origens. **L1:** 4 de 35 com parte própria (eram precisos 28). **L2:** núcleo comum de 148 arquivos para um fecho mediano de 177, ou 84% (o
+    limite é 50%). Fecho: mínimo 1, mediana 177 e máximo 247 arquivos. União dos fechos: 366 arquivos, sendo 71 exclusivos, 147 partilhados e 148 do núcleo comum (estar em 32
+    ou mais dos 35). Parte exclusiva por ponto de entrada: mínimo 1, mediana 1 e máximo 18; em 31 dos 35 ela é só o arquivo da rota. Sobre o fecho fora do núcleo, a parte
+    exclusiva é 3,4% na mediana. Os 4 que separam: o endpoint, o layout da área autenticada, a tela de painel e uma tela de aviso. Nenhum fecho cortado pelo teto. Tempo:
+    operação fria 0,37 s, repetida 0,011 s e detalhe 0,014 s; o levantamento guardado ocupa 91.093 bytes num índice de 12,2 MB e a resposta da lista tem 40.804 bytes.
+  - **Origem do fecho, conferida.** No legado as 11 origens vêm do `module`, que é o arquivo da classe anotada com `@RoutePage` (a ligação da 5.2): são 11 arquivos diferentes,
+    os 11 trazem a anotação e nenhum é o arquivo do roteador. O fecho igual não vem de partir do roteador. No moderno as 35 origens são o próprio arquivo de rota
+    (`declaring-file`): a rota por arquivo não tem `module`, porque o arquivo que declara a rota já é o da tela.
+  - **Causa no legado (contada nas arestas do índice, fora do veredito): um ciclo de importações que passa pelo roteador, e um registro de injeção de dependência que alcança
+    quase tudo. Não é arquivo de reexportação.** As 11 telas, o roteador (com a parte gerada) e o arquivo de injeção de dependência (com o registro gerado) estão num mesmo
+    componente fortemente conexo de 114 arquivos: cada um alcança todos os outros, e por isso todo fecho é o mesmo. O roteador importa as 11 telas e é importado por 4 arquivos
+    (a parte gerada, um store e dois componentes que navegam). O arquivo de injeção é importado direto por 34 arquivos (10 das 11 telas) e importa o registro gerado, que
+    importa 140 arquivos (48 deles stores e 41 em pastas de tela). O projeto não tem arquivo de reexportação: zero diretivas `export` em Dart.
+    Retirando arquivos do grafo em memória, só para separar as causas (não é proposta de fecho e não muda a régua): **sem o roteador** nenhuma tela alcança outra (0 de 110
+    pares, contra 110 de 110), os 11 fechos ficam diferentes, mas com 544 a 561 arquivos e núcleo de 544 (99% do mediano), porque o registro gerado sozinho ainda alcança 541
+    arquivos; L1 ficaria em 5 de 11. **Sem o arquivo de injeção** o ciclo continua (10 das 11 telas num componente de 18) e o fecho mediano fica em 587. **Sem os dois** o
+    fecho vai a mínimo 36, mediana 307 e máximo 449: L1 passaria no limite (9 de 11) e L2 não (núcleo de 272, 89%). Tirando ainda um arquivo de utilitários partilhado, que
+    importa componentes de várias telas, L2 passaria (núcleo de 37, 25%) e L1 cairia para 3 de 11. Em nenhuma das retiradas testadas as duas condições passam juntas.
+  - **Causa no moderno (idem): dois arquivos de índice de pasta, um para cada condição.** L1: 29 dos 35 arquivos de rota importam um arquivo só, o índice da pasta da
+    funcionalidade, que reexporta todas as telas dela (lista, novo e detalhe). Tirando o próprio arquivo de rota, há 14 fechos diferentes para 35 pontos de entrada, e 28 dos
+    35 têm o fecho igual ao de outra rota. L2: o núcleo comum é exatamente o que o índice raiz dos componentes partilhados alcança sozinho (148 de 148); 72 arquivos o
+    importam direto (59 deles em pastas de funcionalidade) e ele está em 33 dos 35 fechos. Dos 366 arquivos da união, 114 são arquivos de índice (53 dos 148 do núcleo), e,
+    na mediana, 98,9% de cada fecho chega por um caminho que passa por um deles (a informação que a régua imprime; de 0% na tela sem importação do projeto a 99,2%).
+    Na mesma retirada de diagnóstico: sem o índice raiz o núcleo cai para 5 arquivos (6% de um mediano de 84) e L2 passaria, mas L1 fica em 3 de 35, porque a causa da
+    L1 é o índice da funcionalidade.
+  - **Régua e leitores:** rodaram nos dois lados sem erro. A travessia refeita à parte sobre as arestas do índice dá os mesmos tamanhos nos 46 fechos (os 11 do legado e os 35
+    do moderno). No legado a pasta tem alterações locais sem commit, e a medida refeita sobre o último commit (lendo os objetos do git, sem tocar na pasta) deu os mesmos
+    números. Nenhum defeito achado e nenhuma correção feita. Uma limitação que a medida mostrou: a informação "chega por um arquivo de índice de pasta" só conhece os nomes de
+    índice de JavaScript e TypeScript e sai 0 no Dart; aqui o zero está certo, porque o projeto não tem arquivo de reexportação.
+  - **Leitura para a DD-PBI-14, atualizada com o par (a decisão é do dono e a DD continua aberta).** Pela régua fixada antes, o fecho por arquivo não separa as capacidades em
+    nenhum dos três projetos medidos (o Spock e os dois lados do par), então a condição que a DD-PBI-14 põe para o fecho por chamada vale nos três. A causa não é a mesma: no
+    Spock e no moderno é o arquivo de índice que reexporta; no legado é o ciclo pelo roteador e o registro de injeção. As opções e o que cada uma custa:
+    - **(a) Manter o fecho por arquivo como está.** Não custa construção. Custa na 5.7: o fecho não serve para distinguir telas. No legado ele é o mesmo conjunto para as 11; no
+      moderno distingue 14 grupos (perto de um por funcionalidade), não a lista do detalhe. O casamento teria de se apoiar em outros sinais (caminho, nome, bordas da 5.3), e
+      uma regra ou borda ancorada num arquivo do fecho pertenceria a todas as telas do legado. O fecho ficaria como informação de alcance, não como o que identifica a capacidade.
+    - **(b) Continuar por arquivo, seguindo o nome importado através do arquivo que só reexporta** (a hipótese de quem fez a 5.4). Custa mudar a extração de TypeScript e
+      JavaScript (aresta por nome importado), o que sobe a versão da camada, `REVISION` e `ExtractorRevision` e reextrai os arquivos; é na pasta em que a 5.3 trabalha agora.
+      Ataca a causa do Spock e a do moderno, onde as duas condições falham por arquivo de índice; quanto separaria não foi medido. **Não muda nada no legado**, que não tem
+      arquivo de reexportação: sozinha, deixa um lado do par com o mesmo fecho para todas as telas.
+    - **(c) Fecho por chamada**, que pede a camada semântica da DD-PBI-5 (aberta). É o caminho que a DD-PBI-14 prevê quando o fecho por arquivo não separa. É o maior custo dos
+      três: a camada semântica para TypeScript e para Dart, com a DD-PBI-5 decidida antes da 5.7 (a regra do desenho é a fase parar e a decisão voltar ao dono). É a única das
+      três que alcança a causa do legado. Observação não medida: lá a tela chega à implementação por um localizador de serviço que recebe o tipo como argumento e por um
+      registro gerado, então o fecho por chamada só separa se resolver esse tipo até a implementação registrada.
+    - As opções (b) e (c) não se excluem. A régua de hoje mede o resultado de qualquer uma das duas nos três projetos, porque lê a resposta da operação `capabilities`.
+  - **Não verificado:** não foi construído nem medido fecho por chamada, nem fecho que siga o nome através do arquivo de reexportação (é a decisão do dono); as retiradas
+    acima são diagnóstico em memória e não dizem quanto essas alternativas separariam. Nenhuma capacidade do par foi conferida à mão contra a tela real. O par foi medido no
+    estado local de 2026-12-24 (o último commit de cada lado e, no legado, também a árvore de trabalho); arquivo fora do git não entra. Os tempos são de uma rodada, no
+    processo do Python, com outra sessão usando a máquina. Nada foi visto no aplicativo instalado.
 - **Entrega 5.5 feita (2026-12-23): `spock_impact` com pontos de entrada e capacidades.** A ferramenta sobe para a versão 4 do contrato e deixa de recusar `include` de
   `entryPoints` e `capabilities`. Sem os dois pedidos a resposta é a da versão 3, byte a byte.
   - **O que foi construído (Python):** operação `entryReach` em `GRAPH_OPS` e na tabela de `lookup.py` (`analysis/entry_reach.py`): para cada arquivo pedido, os pontos de
@@ -947,7 +1007,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 | DD-PBI-11 | Comunidades: algoritmo próprio em Python puro ou Leiden nativo (`igraph`, dependência nativa nova) | medir na 4.11; até lá vale a partição por módulos da 3.8 e as demais entregas da fase 4 não dependem disso | Aberta; não bloqueia a fase 4 |
 | DD-PBI-12 | Engenharia reversa (6.13): antes ou depois da fase 5 | depois: sem pontos de entrada e capacidades, que a fase 5 extrai, o fluxo só repete o que as 6.3 e 6.5 já devolvem | Aberta; não bloqueia a onda 1 da fase 6 |
 | DD-PBI-13 | Algum juiz pode reprovar por impacto ("dependente sem teste", ponto cego) | não: informa, com o texto da regra, como o `DependencyImpact` desde a 4.7; reprovar pede gabarito de defeito que a frente não tem | Aberta; não bloqueia a fase 6 |
-| DD-PBI-14 | Fecho de um ponto de entrada: por arquivo (o grafo de hoje) ou por chamada (pede a camada semântica da DD-PBI-5) | por arquivo, medido na 5.4 no Spock e no par; por chamada só se o fecho por arquivo não separar as capacidades | Aberta; decide antes da 5.7, não bloqueia as ondas 1 a 3 da fase 5. Medida da 5.4 no Spock: não separa (nota na fase 5); falta a medida no par |
+| DD-PBI-14 | Fecho de um ponto de entrada: por arquivo (o grafo de hoje) ou por chamada (pede a camada semântica da DD-PBI-5) | por arquivo, medido na 5.4 no Spock e no par; por chamada só se o fecho por arquivo não separar as capacidades | Aberta; decide antes da 5.7, não bloqueia as ondas 1 a 3 da fase 5. Medida da 5.4 no Spock: não separa (nota na fase 5). Medida no par real em 2026-12-24: não separa em nenhum dos dois lados (legado: 0 de 11 com parte própria e núcleo de 100% do fecho mediano; moderno: 4 de 35 e 84%); a causa no legado é um ciclo de importações pelo roteador e o registro de injeção, não arquivo de índice. As opções e o custo de cada uma estão na nota "Medida do fecho no par real" da fase 5; falta a decisão do dono |
 | DD-PBI-15 | Regras de negócio candidatas extraídas do código (5.16) | não nesta fase: sem árvore sintática a posição de cada condição vira ruído; o estado "regra não identificada" usa as regras aprovadas do Registro | Aberta; não bloqueia a fase 5 |
 | DD-PBI-16 | Como observar comportamento num par de tecnologias diferentes (o teste do legado não roda no moderno) | cenário de caixa-preta, de navegador ou de API, no molde da avaliação do sistema; sem ele o melhor estado é "implementado, não validado" | Aberta; decide antes da 5.11 |
 | DD-PBI-17 | Nomes na tela: "Capacidades" e "lacuna" já têm outro sentido no produto | "Funcionalidades" para capacidade e "Paridade" para o GAP | Aberta; decide antes da 5.9 |
