@@ -22324,7 +22324,7 @@
  },
  {
   "nome": "YamlDotNet",
-  "versao": "18.1.0",
+  "versao": "18.1.2",
   "tipo": "library",
   "ecossistema": "nuget",
   "origem": "https://github.com/aaubry/YamlDotNet",
@@ -22339,8 +22339,8 @@
   "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
   "risco": "BAIXO",
   "motivo": "Permissiva: manter aviso de copyright e texto da licença",
-  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/yamldotnet/18.1.0",
-  "hashes": "SHA-512:e4afbd2858364dd4e5ed55eff3c4338bfd25a8ae8916834fde546e2263d819157b2bf4189250f24eb8f8f80f8a0248b526c422eaa298fa10f263b77a591aa3af",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/yamldotnet/18.1.2",
+  "hashes": "SHA-512:b4808ec80d9d7c7c5f6b3d7361442ea2cf7cf2c31493f10c8e667e051f7b63423abdd8f049d02c22264ce5ebfc69bc5873ef126de8f59980984f6277b2327df3",
   "nota": ""
  },
  {

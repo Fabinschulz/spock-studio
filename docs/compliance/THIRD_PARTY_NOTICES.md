@@ -18823,9 +18823,9 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### YamlDotNet 18.1.0
+### YamlDotNet 18.1.2
 
-Arquivo `yamldotnet-LICENSE.txt (de https://github.com/aaubry/YamlDotNet @ 748334a8fa7c)`:
+Arquivo `yamldotnet-LICENSE.txt (de https://github.com/aaubry/YamlDotNet @ 96e95091cd4f)`:
 
 ```text
 Copyright (c) 2008, 2009, 2010, 2011, 2012, 2013, 2014 Antoine Aubry and contributors

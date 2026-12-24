@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Spock Studio para Linux x64 (.deb)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-linux-x64--.deb--334d59bb-0c57-4e6b-8946-03044c303d13",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-linux-x64--.deb--118ccac5-9055-471d-9eb5-10a878275d5a",
   "creationInfo": {
-    "created": "2026-12-16T19:12:56Z",
+    "created": "2026-12-24T14:08:44Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -14080,27 +14080,27 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-nuget-YamlDotNet-18.1.0",
+      "SPDXID": "SPDXRef-Package-nuget-YamlDotNet-18.1.2",
       "name": "YamlDotNet",
-      "versionInfo": "18.1.0",
+      "versionInfo": "18.1.2",
       "downloadLocation": "https://github.com/aaubry/YamlDotNet",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT",
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: Leitura de mariliz.yaml e frontmatter. Ambiente: execução. Distribuição: incorporado (sidecar .NET single-file). Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/yamldotnet/18.1.0.",
+      "comment": "Uso: Leitura de mariliz.yaml e frontmatter. Ambiente: execução. Distribuição: incorporado (sidecar .NET single-file). Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/yamldotnet/18.1.2.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:nuget/YamlDotNet@18.1.0"
+          "referenceLocator": "pkg:nuget/YamlDotNet@18.1.2"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "e4afbd2858364dd4e5ed55eff3c4338bfd25a8ae8916834fde546e2263d819157b2bf4189250f24eb8f8f80f8a0248b526c422eaa298fa10f263b77a591aa3af"
+          "checksumValue": "b4808ec80d9d7c7c5f6b3d7361442ea2cf7cf2c31493f10c8e667e051f7b63423abdd8f049d02c22264ce5ebfc69bc5873ef126de8f59980984f6277b2327df3"
         }
       ]
     },
@@ -22262,7 +22262,7 @@
     {
       "spdxElementId": "SPDXRef-Package-spock-studio",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-nuget-YamlDotNet-18.1.0"
+      "relatedSpdxElement": "SPDXRef-Package-nuget-YamlDotNet-18.1.2"
     },
     {
       "spdxElementId": "SPDXRef-Package-pypi-anyio-4.16.0",

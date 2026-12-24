@@ -37,7 +37,7 @@ SOURCES = [
      ["nuget:Microsoft.Identity.Client"]),
     ("identitymodel", "AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet", "c8f7d87bcda35557a68f6cb9c55856a2ee733856",
      [["LICENSE.txt", "LICENSE"]], ["nuget:Microsoft.IdentityModel.", "nuget:System.IdentityModel.Tokens.Jwt"]),
-    ("yamldotnet", "aaubry/YamlDotNet", "748334a8fa7c227740018b284b71ad95cc6b7fc7", [["LICENSE.txt", "LICENSE"]], ["nuget:YamlDotNet"]),
+    ("yamldotnet", "aaubry/YamlDotNet", "96e95091cd4f554fe0e6b5adfdd78032aed87272", [["LICENSE.txt", "LICENSE"]], ["nuget:YamlDotNet"]),
     ("alloc-no-stdlib", "dropbox/rust-alloc-no-stdlib", None, [["LICENSE", "LICENSE.md", "LICENSE.txt"]], ["cargo:alloc-stdlib"]),
     ("dlopen2", "OpenByteDev/dlopen2", None, [["LICENSE", "LICENSE-MIT", "LICENSE.md"]], ["cargo:dlopen2"]),
     ("libappindicator-rs", "tauri-apps/libappindicator-rs", None, [["LICENSE-MIT", "LICENSE_MIT"], ["LICENSE-APACHE", "LICENSE_APACHE-2.0"]],
