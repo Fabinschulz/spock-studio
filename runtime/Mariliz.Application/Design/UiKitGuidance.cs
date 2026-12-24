@@ -127,7 +127,7 @@ internal static class UiKitGuidance
         text.Append("### Check the screen before delivering\n\n");
         text.Append("Check each screen as soon as it is ready, before starting the next one, not once at the end: a session that runs out at the end delivers screens nobody measured. ");
         text.Append("Tests, lint, build and review can all pass with a broken layout: jsdom does not draw. When the project has `npm run check:visual`, run it: it opens every screen on a phone, ");
-        text.Append("an intermediate (1000px) and a desktop width, and fails on cut text or tabs, squeezed or overlapping elements, fields and buttons of different heights on one line and a lone dash; register new screens, dialogs and sample API responses in `scripts/visual-screens.mjs`. ");
+        text.Append("an intermediate (1000px) and a desktop width, and fails on cut text or tabs, squeezed or overlapping elements, fields and buttons of different heights on one line and a lone dash; register new screens, dialogs and sample API responses in `scripts/visual-screens.mjs`; a sample response no screen asks for fails, so put the steps that pick the context (the tenant, for example) in `prepare`. ");
         text.Append("Without the script, run the app and open it at 1366x820 and 390x800, in the light and in the dark theme. ");
         text.Append("Measure, do not only look: heights of field and button on a line, widths, cut text, horizontal scroll, overlap, gap between menu and content, color of scrollbars and helper text. ");
         text.Append("Report what you measured. Keyboard and screen reader use not actually tried is a declared gap, never \"done\".\n\n");
@@ -187,7 +187,7 @@ internal static class UiKitGuidance
                           "(columnVisibilityModel), o resto no detalhe da linha; sem detalhe, cartões no celular.");
                 lines.Add("Abas: o TabBar do kit sempre com variant=\"scrollable\" (sem isso, no celular as últimas ficam fora de alcance).");
                 lines.Add("A cada tela pronta, antes de começar a próxima (não só no fim), rode npm run check:visual (cada tela em celular, janela intermediária e computador; reprova corte, aperto, sobreposição, campo e botão de alturas diferentes e travessão no lugar de dado) e cadastre telas, janelas e " +
-                          "respostas de exemplo novas em scripts/visual-screens.mjs; sem o script, abra o app em 1366x820 e 390x800, no claro e no escuro, e meça. Diga o que conferiu. " +
+                          "respostas de exemplo novas em scripts/visual-screens.mjs (resposta que nenhuma tela pede reprova: os passos que escolhem o contexto, como o tenant, vão em prepare); sem o script, abra o app em 1366x820 e 390x800, no claro e no escuro, e meça. Diga o que conferiu. " +
                           "Teclado e leitor de tela não conferidos são lacuna declarada, não pronto.");
                 break;
             case DesignSystemChoices.Other:

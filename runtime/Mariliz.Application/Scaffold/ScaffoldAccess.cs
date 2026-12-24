@@ -2,8 +2,11 @@ using System.Text.Json;
 
 namespace Mariliz.Application.Scaffold;
 
-/// <summary>O que a casca do projeto novo precisa saber além das telas: o nome do produto e se há chave de acesso para pedir e para sair.</summary>
-internal sealed record ScaffoldShell(string ProductName, bool KeyGate)
+/// <summary>
+/// O que a casca do projeto novo precisa saber além das telas: o nome do produto, se há chave de acesso para pedir e para sair e se o
+/// frontend chama uma API que já existe.
+/// </summary>
+internal sealed record ScaffoldShell(string ProductName, bool KeyGate, bool ExistingApi = false)
 {
     public static ScaffoldShell Plain(string productName) => new(productName, false);
 }
@@ -29,7 +32,7 @@ internal static class ScaffoldAccess
         $"export const PRODUCT_NAME = {JsonSerializer.Serialize(WithoutDashes(name), Relaxed)}\n";
 
     // O teste do esqueleto reprova travessão e meia-risca em src/: o nome que os traz entra com hífen.
-    private static string WithoutDashes(string name) => string.Concat(name.Select(character => character is >= '\u2012' and <= '\u2015' ? '-' : character));
+    internal static string WithoutDashes(string name) => string.Concat(name.Select(character => character is >= '\u2012' and <= '\u2015' ? '-' : character));
 
     private static readonly JsonSerializerOptions Relaxed = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -65,7 +68,7 @@ internal static class ScaffoldAccess
                       {PRODUCT_NAME}
                     </Typography>
                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                      Informe a chave de acesso para continuar. Ela fica só nesta aba do navegador.
+                      Informe a chave de acesso para continuar. Ela fica só na memória: ao recarregar a página, informe de novo.
                     </Typography>
                   </Stack>
                   {rejected && <Alert severity="error">A chave foi recusada. Confira e informe de novo.</Alert>}

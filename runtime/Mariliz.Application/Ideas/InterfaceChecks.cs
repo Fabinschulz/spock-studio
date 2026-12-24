@@ -92,12 +92,12 @@ internal static partial class InterfaceChecks
             problems.Count == 0 ? null : string.Join("; ", problems));
     }
 
-    // Só nomes de tela não é decisão de formato e não pede motivo; o que não for só isso (mesmo vazio ou desconhecido) continua pedindo.
+    // Só nomes de tela (e telas pedidas com o que reúnem) não é decisão de formato e não pede motivo; o que não for só isso (mesmo vazio ou desconhecido) continua pedindo.
     private static bool DesignDecision(JsonObject declared)
     {
         var resources = Objects(declared, "resources").ToList();
         return resources.Count == 0 || Text(declared, "kind").Length > 0 || Text(declared, "navigation").Length > 0 || Text(declared, "structure").Length > 0
-            || resources.Any(resource => Text(resource, "label").Length == 0 || new[] { "create", "edit", "detail" }.Any(field => Text(resource, field).Length > 0));
+            || resources.Any(resource => (Text(resource, "label").Length == 0 && Strings(resource, "covers").Count == 0) || new[] { "create", "edit", "detail" }.Any(field => Text(resource, field).Length > 0));
     }
 
     private static bool UsesReact(JsonObject architecture) =>

@@ -52,6 +52,7 @@ public static class InterfaceLayoutAnalyzer
             resources = ApplyResourceChoices(resources, signals, usable, divergences, ref origin);
         }
 
+        (resources, navigation) = ComposeScreens(resources, navigation, signals, declared, divergences);
         resources = ApplyLabels(resources, declared, divergences);
         AskOpenQuestions(signals, kind, resources, questions);
 
@@ -191,8 +192,7 @@ public static class InterfaceLayoutAnalyzer
         if (resource.Actions > 0) reasons.Add(ActionReason(resource));
 
         var area = string.IsNullOrWhiteSpace(resource.Area) ? null : resource.Area;
-        var route = area is not null && Slugs.Of(area) != Slugs.Of(DefaultArea) && signals.Areas >= 2 ? $"/{Slugs.Of(area)}/{resource.Slug}" : $"/{resource.Slug}";
-        return new ResourceLayout(resource.Name, resource.Slug, area, list, filterForm, paginated, filterForm != FilterForms.None, create, edit, detail, resource.Delete, route, assumed, string.Join(" ", reasons), resource.Actions, resource.ImpactActions, resource.Workspace, resource.Label);
+        return new ResourceLayout(resource.Name, resource.Slug, area, list, filterForm, paginated, filterForm != FilterForms.None, create, edit, detail, resource.Delete, RouteOf(area, resource.Slug, signals), assumed, string.Join(" ", reasons), resource.Actions, resource.ImpactActions, resource.Workspace, resource.Label);
     }
 
     // As ações do contrato (POST/PUT/DELETE que não são cadastro): as de impacto, sem nada a preencher, confirmam numa janela; as que pedem dados seguem a regra de formulário.
@@ -254,7 +254,7 @@ public static class InterfaceLayoutAnalyzer
     {
         var result = new List<ResourceLayout>(resources);
         var names = result.Select(resource => resource.Name).ToList();
-        foreach (var choice in declared?.Resources.Where(choice => choice.Label is not null) ?? [])
+        foreach (var choice in declared?.Resources.Where(choice => choice.Label is not null && !choice.ComposesScreen) ?? [])
         {
             var index = ResourceNames.Exact(choice.Name, names);
             if (index < 0)
@@ -273,6 +273,58 @@ public static class InterfaceLayoutAnalyzer
         }
         return result;
     }
+
+    /// <summary>
+    /// A tela pedida que não é um recurso do contrato (ou que junta mais de um) entra no menu no lugar dos recursos que ela reúne, na posição do
+    /// primeiro deles. Sem isso o menu seguiria o contrato e a tela que a pessoa pediu sumiria.
+    /// </summary>
+    private static (List<ResourceLayout> Resources, NavigationLayout Navigation) ComposeScreens(
+        List<ResourceLayout> resources, NavigationLayout navigation, InterfaceSignals signals, DeclaredLayout? declared, List<string> divergences)
+    {
+        var result = new List<ResourceLayout>(resources);
+        var areas = navigation.Areas.ToList();
+        foreach (var choice in declared?.Resources.Where(choice => choice.ComposesScreen) ?? [])
+        {
+            var names = result.Select(resource => resource.Name).ToList();
+            var unknown = choice.Covers!.Where(name => ResourceNames.Exact(name, names) < 0).ToList();
+            if (unknown.Count > 0)
+                divergences.Add($"A tela \"{choice.Name}\" cita em \"covers\" o que não é um recurso lido ({string.Join(", ", unknown)}): use os nomes {string.Join(", ", names)}.");
+
+            var covered = choice.Covers!.Select(name => ResourceNames.Exact(name, names)).Where(index => index >= 0).Distinct().Select(index => result[index]).ToList();
+            if (covered.Count == 0) continue;
+
+            var own = ResourceNames.Exact(choice.Name, names);
+            var screen = own >= 0 ? result[own] : ComposedScreen(choice, covered, signals);
+            if (own >= 0 && choice.Label is not null) result[own] = screen = screen with { Label = choice.Label };
+            var removed = covered.Where(resource => resource.Name != screen.Name).Select(resource => resource.Name).ToList();
+            if (own < 0) result.Insert(result.IndexOf(covered[0]), screen);
+            result.RemoveAll(resource => removed.Contains(resource.Name));
+
+            var target = areas.FindIndex(area => area.Items.Contains(own >= 0 ? screen.Name : covered[0].Name));
+            areas = [.. areas.Select((area, index) =>
+            {
+                var items = area.Items.ToList();
+                if (index == target && own < 0) items.Insert(items.IndexOf(covered[0].Name), screen.Name);
+                items.RemoveAll(removed.Contains);
+                return area with { Items = items };
+            }).Where(area => area.Items.Count > 0)];
+            divergences.Add($"Menu: a tela pedida \"{screen.Title}\" reúne {string.Join(", ", covered.Select(resource => resource.Name))} e entra no lugar.");
+        }
+        return (result, navigation with { Areas = areas });
+    }
+
+    private static ResourceLayout ComposedScreen(DeclaredResource choice, IReadOnlyList<ResourceLayout> covered, InterfaceSignals signals)
+    {
+        var slug = Slugs.Of(choice.Name);
+        var area = covered[0].Area;
+        return new ResourceLayout(choice.Name, slug, area, ListPresentations.None, FilterForms.None, false, false, null, null, InteractionPatterns.Page, false,
+            RouteOf(area, slug, signals), covered.Any(resource => resource.Assumed),
+            $"Tela pedida que reúne {string.Join(", ", covered.Select(resource => resource.Name))}: cada parte segue o formato do recurso dela.",
+            covered.Sum(resource => resource.Actions), covered.Sum(resource => resource.ConfirmActions), Workspace: true, Label: choice.Label);
+    }
+
+    private static string RouteOf(string? area, string slug, InterfaceSignals signals) =>
+        area is not null && Slugs.Of(area) != Slugs.Of(DefaultArea) && signals.Areas >= 2 ? $"/{Slugs.Of(area)}/{slug}" : $"/{slug}";
 
     private static string? Missing(string what, string? current, string? chosen) => current is null && chosen is not null ? what : null;
 
