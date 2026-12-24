@@ -555,7 +555,17 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
   }, 20_000);
 
   it('mostra o formato da interface que o Spock decidiu: tipo, navegação, padrão por recurso, motivo e perguntas em aberto', async () => {
-    const engine = fakeEngine({ design: validDesign });
+    // O contrato chama o recurso por um identificador: a tela mostra o nome que o produto vai usar.
+    const engine = fakeEngine({
+      design: () => {
+        const read = validDesign();
+        const artifact = read.design.stages[1]!.artifact as {
+          interfaceAnalysis: { resources: { label?: string }[] };
+        };
+        artifact.interfaceAnalysis.resources[0]!.label = 'Encomendas';
+        return read;
+      }
+    });
     const { container } = renderPage(engine.client);
     await pasteIdea();
 
@@ -569,7 +579,7 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
     expect(format).toHaveTextContent('Sem contrato da API: campos estimados');
     const resources = within(format).getByRole('list', { name: 'Padrão por recurso' });
     expect(within(resources).getAllByRole('listitem')).toHaveLength(1);
-    expect(resources).toHaveTextContent('Pedido');
+    expect(resources).toHaveTextContent('Encomendas');
     expect(resources).toHaveTextContent('criar em gaveta lateral');
     expect(resources).toHaveTextContent('campos estimados');
     expect(format).toHaveTextContent('2 perguntas em aberto sobre o formato');

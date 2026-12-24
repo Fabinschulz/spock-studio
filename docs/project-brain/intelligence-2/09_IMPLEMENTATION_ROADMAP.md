@@ -1062,6 +1062,64 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     confirmado pelo dono; `grouped`, `conflicting`, a forma e o método sem nome de verbo, que só ocorreram no gabarito sintético; pares grandes (tempo e teto); backend como
     lado do par (endpoint com endpoint só tem teste de regra); Linux e macOS; e a suíte inteira do motor nesta máquina (sem os pacotes do Python no worktree os testes que
     sobem o runtime de IA esperam o prazo): rodaram os testes focados da paridade, dos contratos, da tipografia, da estrutura e da composição, e a inteira fica com o CI.
+- **Levantamento das chamadas do par (2026-12-24, depois da 5.7): os dois frontends chamam coisas diferentes; não é diferença de escrita do caminho.** Pedido do dono antes
+  de rever a DD-PBI-14: saber se as chamadas externas dos dois lados quase não coincidem (6 por verbo e caminho, 7 só pelo caminho) por causa da escrita, que uma
+  normalização barata resolveria, ou porque são outras chamadas, caso em que nem o fecho por chamada as faria casar. Leitura somente, roteiros fora do repositório, nada do
+  par aqui; o casador, os pisos e o gabarito sintético **não mudaram**. O rótulo dos 7 pares é o mesmo da nota acima: feito por leitura e ainda não confirmado pelo dono.
+  - **Quantas chamadas.** Frontend legado: 146 bordas lidas, 15 sem caminho resolvido (9 dentro do próprio cliente HTTP genérico e 6 que repassam um caminho recebido em
+    variável), **117 chamadas diferentes** (20 sem verbo lido, 4 de caminho parcial); **111 ficam sem par** no outro lado por verbo e caminho e 110 pelo caminho. Frontend
+    moderno: 56 bordas, 2 sem caminho (o reenvio de requisição dos dois clientes HTTP), **54 chamadas diferentes**; **48 ficam sem par** por verbo e caminho e 47 pelo
+    caminho.
+  - **Causa de cada chamada, cada uma numa causa só:**
+
+    | Causa | Frontend legado (117) | Frontend moderno (54) |
+    |---|---|---|
+    | Coincide por verbo e caminho | 6 | 6 |
+    | (a) Mesmo endpoint escrito de outro jeito | 0 | 0 |
+    | (b) Mesmo recurso, outro endpoint do mesmo backend | 0 | 0 |
+    | (c) Mesma função, outro backend | 5 | 6 |
+    | (d) Função que só existe neste lado | 105 | 39 |
+    | (e) Limite do leitor | 1 | 2 |
+    | (f) Rota do próprio frontend (categoria nova) | 0 | 1 |
+
+    - **Por backend, no moderno:** 8 chamadas vão ao backend antigo, 45 a um backend novo que o legado nunca chama e 1 a uma rota do próprio frontend. As 8 do backend
+      antigo existem todas no legado **com o caminho escrito igual, letra por letra**: 6 coincidem, 1 tem o verbo não lido no legado e 1 está, no legado, num arquivo de
+      dados que o leitor não lê. Sete são de uma funcionalidade de cadastro só, a única que o moderno refez sobre o backend antigo, e 1 é o pedido do token técnico.
+    - **(c)** é a autenticação (entrar e renovar a sessão) e o cadastro de contas de acesso, que o moderno faz no backend novo, com outros caminhos e outro modelo: no
+      legado, 1 de autenticação e 4 de contas; no moderno, 2 e 4.
+    - **(d)** no legado são 103 chamadas de funções que o moderno não tem (7 das 11 telas do legado não têm par no rótulo) e 2 a serviços de terceiros (mapa e cálculo
+      de rota); no moderno são 39 do backend novo (controle de acesso e os fluxos de conta) sem função correspondente no legado.
+    - **(e)** no legado é a chamada de exclusão da funcionalidade em comum: ela passa por um método do cliente genérico cujo nome não é um verbo, então o leitor a deixa
+      sem verbo (pela leitura do cliente, ele envia DELETE), e por isso coincide só pelo caminho. No moderno são o par dela e a chamada cujo caminho o legado guarda num
+      arquivo de configuração de tela.
+    - **(f)** é uma rota de servidor do próprio frontend moderno, que busca no backend antigo o token técnico; a chamada que ela faz ao backend antigo é uma das 6 que
+      coincidem.
+    - **Fora das 117:** a leitura acha no legado outros 22 caminhos diferentes que o leitor não vê (15 só em arquivos de configuração de tela, 1 só como texto repassado
+      por variável, 6 nos dois) e 3 endereços com o servidor escrito, de outro serviço. Dos 22, 1 coincide com o moderno (o da causa (e)); os outros 21 não coincidem com
+      nenhuma chamada do moderno.
+  - **Normalização para a causa (a): não há o que normalizar.** Os 7 caminhos em comum estão escritos iguais nos dois lados, e a identidade da chamada já ignora caixa,
+    consulta e nome de parâmetro. Uma normalização mais frouxa foi medida para saber o que ela traria (tirar o prefixo de caminho do backend antigo e igualar os dois nomes
+    da consulta de lista): 5 chamadas do moderno (3 caminhos) passariam a coincidir pelo caminho com 3 do legado, 1 delas por verbo e caminho, **e as 5 são falsas**: vão a
+    backends diferentes e são do recurso que o rótulo já tinha marcado como coincidência de nome. Ela ainda funde duas chamadas diferentes do próprio moderno (recorte de
+    50 para 49).
+  - **Efeito no casamento, medido com o casador como está, sobre sinais alterados por um roteiro fora do repositório:**
+    - **Com a normalização frouxa: nada muda.** As mesmas 5 correspondências, precisão das `matched` 1 de 2, recall 1 de 7 e cobertura 1 de 7. O legado segue sem nenhuma
+      chamada no recorte, então nenhuma regra de escrita chega ao casamento.
+    - **Com um fecho mais fino simulado no legado** (aproximação por leitura: as importações da pasta de cada tela até o arquivo da fonte de dados, sem o arquivo de
+      injeção, o cliente genérico e os componentes compartilhados; é por arquivo de fonte de dados, **não é o fecho por chamada**): 9 das 11 telas do legado passam a ter
+      chamada (50 no recorte) e saem 1 `matched`, 1 `conflicting`, 6 `grouped` e 3 `candidate`. **Precisão das `matched` 0 de 1, recall 0 de 7, cobertura 3 de 7** (era 1
+      de 7), `grouped` verdadeiras 3 de 6. As 3 verdadeiras são a tela que virou três, com 3 chamadas iguais por verbo e caminho e 1 só pelo caminho (4 e 1 quando se
+      soma o caminho do arquivo de configuração); saem `grouped` porque as três telas do moderno têm as mesmas chamadas. As 3 `grouped` falsas são a casca do legado, que
+      alcança as chamadas de todas as telas. **O par verdadeiro da tela de autenticação passa de `matched` a `conflicting`**: rota igual e chamadas sem nada em comum,
+      porque a autenticação foi para outro backend. Os 2 pares de contas de acesso e o de tela com layout continuam fora do alcance.
+  - **Resposta para a DD-PBI-14:** são chamadas diferentes. O fecho por chamada traria as chamadas para o casamento em uma funcionalidade só (3 dos 7 pares do rótulo, e
+    como `grouped`), não confirmaria os pares que mudaram de backend e ainda marcaria o da autenticação como conflito. O que casa este par por contrato continua sendo a
+    rota, a declaração da pessoa (5.8) e os dados tocados, que as bordas ainda não leem. A decisão é do dono.
+  - **Não determinado só por leitura:** se as duas bases configuradas no moderno são servidores diferentes (elas vêm de variáveis de ambiente, que não foram lidas; a
+    leitura mostra duas bases e famílias de caminho sem nada em comum); se o backend novo serve os mesmos dados do antigo nas funções da causa (c); os caminhos que o
+    legado recebe do servidor em tempo de execução (parte da configuração dos formulários); se a edição do próprio cadastro no legado e a troca de senha no moderno são a
+    mesma função (contadas em (d)); o verbo das outras 19 chamadas sem verbo do legado; o fecho por chamada de verdade (a simulação é por arquivo); e nada foi observado
+    em execução, só o código.
 
 ## Fase 6: Integração com agentes
 

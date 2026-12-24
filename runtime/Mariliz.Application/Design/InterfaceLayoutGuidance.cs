@@ -61,6 +61,8 @@ internal static class InterfaceLayoutGuidance
         text.Append(layout.Navigation.Breadcrumb ? " and the breadcrumb.\n" : ".\n");
         if (layout.Resources.Count > 0)
         {
+            if (layout.Resources.Any(resource => resource.Label is not null))
+                text.Append("- Screen names: menu, page titles and buttons use the name shown to the person, never the contract identifier; routes and folders keep the contract name.\n");
             text.Append("- Per resource (the reason is in the recorded analysis):\n");
             foreach (var resource in layout.Resources.Take(40)) text.Append("  - ").Append(ResourceLine(resource)).Append('\n');
         }
@@ -156,7 +158,8 @@ internal static class InterfaceLayoutGuidance
         if (resource.Actions > 0)
             parts.Add($"{resource.Actions} action button(s) (not create or edit)" + (resource.ConfirmActions > 0 ? $", {resource.ConfirmActions} with a confirmation dialog before running" : ""));
         if (resource.Workspace) parts.Add("no list: an item page with sections and the action buttons");
-        return $"{resource.Name} (`{resource.Route}`): {string.Join("; ", parts)}{(resource.Assumed ? " [field count assumed]" : "")}.";
+        var shown = resource.Label is null ? "" : $", shown to the person as \"{resource.Label}\"";
+        return $"{resource.Name}{shown} (`{resource.Route}`): {string.Join("; ", parts)}{(resource.Assumed ? " [field count assumed]" : "")}.";
     }
 
     /// <summary>As restrições do brief da tarefa: o formato decidido e, quando o pedido cita um recurso, o padrão da tela a implementar.</summary>
@@ -183,7 +186,7 @@ internal static class InterfaceLayoutGuidance
         if (!structure.UsesFeatureFolders) return [$"Organização dos arquivos: {SourceLayoutRules.PortugueseLine} (QR-UI-021 a QR-UI-023)"];
         var source = resolved.StructureRecorded ? ".spock/arquitetura/interface.json" : "recomendação do Spock, ainda não gravada";
         var where = screen is not null && structure.FeatureOf(screen.Name) is { } feature && CodeStructureAnalyzer.ScreenPath(structure, screen.Name) is { } path
-            ? $" A tela de {screen.Name} fica em {path}/{structure.ScreenFile}, e o service do domínio em {feature.ServicePath}/."
+            ? $" A tela de {screen.Title} fica em {path}/{structure.ScreenFile}, e o service do domínio em {feature.ServicePath}/."
             : $" Cada domínio fica em {structure.FeaturesFolder}/<domínio>/ (uma pasta por tela, com o que é só dela) e tem um service/ ao lado.";
         return
         [
@@ -198,7 +201,8 @@ internal static class InterfaceLayoutGuidance
     public static ResourceLayout? Mentioned(InterfaceLayout layout, string request)
     {
         var slug = Slugs.Of(request);
-        return layout.Resources.Where(resource => resource.Slug.Length >= 3).Select(resource => (resource, hit: slug.Contains(Root(resource.Slug), StringComparison.Ordinal)))
+        return layout.Resources.Where(resource => resource.Slug.Length >= 3).Select(resource => (resource,
+                hit: slug.Contains(Root(resource.Slug), StringComparison.Ordinal) || resource.Label is { Length: >= 3 } label && slug.Contains(Root(Slugs.Of(label)), StringComparison.Ordinal)))
             .Where(item => item.hit).OrderByDescending(item => item.resource.Slug.Length).Select(item => item.resource).FirstOrDefault();
     }
 
@@ -208,10 +212,10 @@ internal static class InterfaceLayoutGuidance
     {
         var parts = new List<string>();
         if (resource.List != ListPresentations.None)
-            parts.Add($"{resource.Name}: lista em {(resource.List == ListPresentations.Cards ? "cartões" : "tabela")}" +
+            parts.Add($"{resource.Title}: lista em {(resource.List == ListPresentations.Cards ? "cartões" : "tabela")}" +
                       (resource.FilterForm == FilterForms.None ? "" : resource.FilterForm == FilterForms.Drawer ? " com busca e gaveta de mais filtros" : " com formulário de filtros acima") +
                       (resource.Paginated ? ", paginada no servidor" : "") + (resource.FiltersInUrl ? ", filtros e página na URL" : ""));
-        else parts.Add(resource.Name);
+        else parts.Add(resource.Title);
         if (resource.Create is { } create) parts.Add("criar em " + InteractionPatterns.Label(create).ToLowerInvariant());
         if (resource.Edit is { } edit && edit != resource.Create) parts.Add("editar em " + InteractionPatterns.Label(edit).ToLowerInvariant());
         if (resource.Detail is { } detail) parts.Add("detalhe em " + InteractionPatterns.Label(detail).ToLowerInvariant());
@@ -230,7 +234,8 @@ internal static class InterfaceLayoutGuidance
             $"**Tipo:** {InterfaceKinds.Label(layout.Kind)}. {layout.KindWhy}",
             $"**Navegação:** {NavigationKinds.Label(layout.Navigation.Kind)}{(layout.Navigation.Collapsible ? ", recolhível" : "")}{(layout.Navigation.Grouped ? ", agrupada por área" : "")}{(layout.Navigation.Breadcrumb ? ", com breadcrumb" : "")}. {layout.Navigation.Why}"
         };
-        lines.AddRange(layout.Resources.Take(40).Select(resource => $"**{resource.Name}:** {Portuguese(resource)} {resource.Why}"));
+        lines.AddRange(layout.Resources.Take(40).Select(resource =>
+            $"**{resource.Title}:**{(resource.Label is null ? "" : $" (`{resource.Name}` no contrato)")} {Portuguese(resource)} {resource.Why}"));
         if (layout.Structure is { } structure) lines.AddRange(StructureLines(structure));
         lines.AddRange(layout.Divergences.Select(divergence => "**Decisão diferente da recomendação:** " + divergence));
         lines.AddRange(layout.Questions.Select(question => $"**Pergunta em aberto ({question.Id}):** {question.Text} Assumido por enquanto: {question.Assumption}"));

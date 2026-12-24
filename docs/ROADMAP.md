@@ -418,7 +418,7 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Conferido:** o esqueleto do projeto da prova, gerado de novo, passa em `tsc`, lint, build, 71 testes e 30 telas do
   `check:visual`, sem problema.
 - **Falta:**
-  - **Menu e títulos em inglês** quando os recursos vêm do contrato (`Catalog`, `Tenants`) num produto em português.
+  - **Menu e títulos em inglês** quando os recursos vêm do contrato: resolvido depois (ver "Nomes de tela e grupo do menu").
   - **Dividir o pedido grande:** hoje é só aviso e instrução; o Spock não cria as tarefas menores nem mede o gasto para parar
     antes de acabar sem revisão. Não provado com agente.
   - **DG-005 com testes:** resolvido na terceira criação do zero (ver abaixo): o teste que cita a história e a posição do
@@ -476,9 +476,29 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Falta:**
   - **Prova com agente real** destas correções, e projeto já criado não recebe o esqueleto de novo.
   - **A marca no teste é declaração do autor:** o Spock não confere se o teste verifica o critério.
-  - **Nomes em inglês e o grupo "Principal"** no menu e na tela de partida, quando os recursos vêm do contrato.
+  - **Nomes em inglês e o grupo "Principal"** no menu e na tela de partida: resolvido depois (ver abaixo).
   - **História de fundação não avisada:** um pedido de histórias de um épico não diz que dependem de outra ainda não feita (a
     tela criou o próprio campo de tenant). O backlog não declara dependência entre histórias.
+
+### Nomes de tela e grupo do menu (2026-12-24)
+
+- **Origem:** com API existente, menu, tela de partida e títulos saíam com o identificador do contrato (`Catalog`, `Tenants`)
+  e os destinos num grupo "Principal".
+- **Feito:**
+  - *Nome de tela (`label`):* separado do nome do recurso, que continua dando rota, pasta e código. Vem, nesta ordem, de
+    `interfaceLayout.resources[].label` da arquitetura ou `layout.declared.resources` de `interface.json` (sem motivo) e da
+    palavra que o próprio projeto escreve (a forma com acento, ou a do glossário: `catalog` com "catálogo" no texto). Sem
+    base, fica o identificador e a análise pergunta o nome.
+  - *Quem escreve o desenho:* a arquitetura manda dar o `label` e não traduzir por conta própria; pelo modelo com chave, os
+    nomes do contrato achados numa pasta do projeto vão junto do pedido.
+  - *Grupo:* o dos destinos sem área não tem título e vem antes dos outros; a tela de partida só mostra título com mais de
+    um grupo.
+- **Falta:**
+  - **Prova com agente real**, e projeto já criado ou com `interface.json` gravado não muda sozinho: escrever o `label` em
+    `layout.declared.resources`.
+  - **Rota e pasta** seguem o contrato (`/tenants`).
+  - **Nome de várias palavras** (`not-imported`, `Reference data`) só sai informado.
+  - **Contrato fora das pastas do projeto** (endereço remoto ou outra pasta) não dá os nomes ao modelo com chave.
 
 ### Lacunas vistas na quarta criação do zero (2026-12-24)
 

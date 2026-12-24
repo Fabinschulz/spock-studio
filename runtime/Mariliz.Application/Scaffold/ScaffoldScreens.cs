@@ -23,7 +23,7 @@ internal static partial class ScaffoldScreens
         foreach (var screen in ScaffoldLayout.Screens(layout))
         {
             var resource = layout.Resources.FirstOrDefault(item => item.Slug == screen.Slug);
-            var feature = structure.Features.FirstOrDefault(item => item.Screens.Any(folder => string.Equals(folder.Resource, screen.Label, StringComparison.OrdinalIgnoreCase)));
+            var feature = structure.Features.FirstOrDefault(item => item.Screens.Any(folder => string.Equals(folder.Resource, screen.Resource, StringComparison.OrdinalIgnoreCase)));
             // O exemplo parte de uma lista: a tela de um item só (configuração, painel de um identificador) fica com a partida.
             if (resource is null || feature is null || resource.List == ListPresentations.None) continue;
             candidates.Add(new(resource, feature, screen, FlagsOf(resource)));

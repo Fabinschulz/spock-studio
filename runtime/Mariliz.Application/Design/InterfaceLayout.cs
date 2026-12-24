@@ -15,19 +15,32 @@ public sealed record LayoutQuestion(string Id, string Text, string Assumption);
 /// <param name="Actions">Ações do contrato que não são cadastro (ativar, reprocessar, sincronizar): botões na lista ou na página do item.</param>
 /// <param name="ConfirmActions">Quantas das ações abrem uma janela de confirmação antes de rodar.</param>
 /// <param name="Workspace">Sem lista no contrato: a tela é a página de um item escolhido por identificador, com seções e ações.</param>
+/// <param name="Label">O nome que a pessoa lê, quando difere de <paramref name="Name"/> (que segue o contrato e dá a rota e a pasta).</param>
 public sealed record ResourceLayout(string Name, string Slug, string? Area, string List, string FilterForm, bool Paginated, bool FiltersInUrl,
-    string? Create, string? Edit, string? Detail, bool ConfirmDelete, string Route, bool Assumed, string Why, int Actions = 0, int ConfirmActions = 0, bool Workspace = false);
+    string? Create, string? Edit, string? Detail, bool ConfirmDelete, string Route, bool Assumed, string Why, int Actions = 0, int ConfirmActions = 0, bool Workspace = false,
+    string? Label = null)
+{
+    /// <summary>O nome de tela: menu, atalhos, títulos e botões.</summary>
+    public string Title => Label ?? Name;
+}
 
 public sealed record NavigationArea(string Name, IReadOnlyList<string> Items, bool Submenu);
 
 public sealed record NavigationLayout(string Kind, bool Collapsible, bool Grouped, bool Breadcrumb, bool MobileDrawer, string Why, IReadOnlyList<NavigationArea> Areas);
 
 /// <summary>O que a pessoa ou o agente decidiu de modo diferente da recomendação. Vale quando traz o motivo; a divergência fica registrada.</summary>
-public sealed record DeclaredResource(string Name, string? Create, string? Edit, string? Detail);
+/// <remarks>O nome de tela (<paramref name="Label"/>) não muda o formato: vale sem motivo.</remarks>
+public sealed record DeclaredResource(string Name, string? Create, string? Edit, string? Detail, string? Label = null)
+{
+    public bool ChoosesPattern => (Create ?? Edit ?? Detail) is not null;
+}
 
 public sealed record DeclaredLayout(string? Kind, string? Navigation, string? Reason, IReadOnlyList<DeclaredResource> Resources, string? Structure = null)
 {
     public bool IsEmpty => Kind is null && Navigation is null && Resources.Count == 0 && Structure is null;
+
+    /// <summary>Muda o formato recomendado (e não só nomeia telas): é o que precisa de motivo.</summary>
+    public bool Decides => Kind is not null || Navigation is not null || Structure is not null || Resources.Any(resource => resource.ChoosesPattern);
 
     public JsonObject ToJson()
     {
@@ -43,6 +56,7 @@ public sealed record DeclaredLayout(string? Kind, string? Navigation, string? Re
                 if (resource.Create is not null) item["create"] = resource.Create;
                 if (resource.Edit is not null) item["edit"] = resource.Edit;
                 if (resource.Detail is not null) item["detail"] = resource.Detail;
+                if (resource.Label is not null) item["label"] = resource.Label;
                 return (JsonNode)item;
             }).ToArray());
         return node;
@@ -56,8 +70,8 @@ public sealed record DeclaredLayout(string? Kind, string? Navigation, string? Re
         var navigation = Known(IdeaChecks.Text(node, "navigation"), NavigationKinds.All);
         var resources = IdeaChecks.Objects(node, "resources")
             .Select(item => new DeclaredResource(IdeaChecks.Text(item, "name"), Known(IdeaChecks.Text(item, "create"), InteractionPatterns.All),
-                Known(IdeaChecks.Text(item, "edit"), InteractionPatterns.All), Known(IdeaChecks.Text(item, "detail"), InteractionPatterns.All)))
-            .Where(resource => resource.Name.Length > 0 && (resource.Create ?? resource.Edit ?? resource.Detail) is not null).ToList();
+                Known(IdeaChecks.Text(item, "edit"), InteractionPatterns.All), Known(IdeaChecks.Text(item, "detail"), InteractionPatterns.All), ResourceLabels.Clean(IdeaChecks.Text(item, "label"))))
+            .Where(resource => resource.Name.Length > 0 && (resource.ChoosesPattern || resource.Label is not null)).ToList();
         var reason = IdeaChecks.Text(node, "reason");
         var structure = Known(IdeaChecks.Text(node, "structure"), CodeStyles.All);
         var declared = new DeclaredLayout(kind, navigation, reason.Length == 0 ? null : reason, resources, structure);
@@ -93,7 +107,7 @@ public sealed record InterfaceLayout(string Kind, string KindWhy, NavigationLayo
     public ResourceLayout? Find(string text)
     {
         var slug = Slugs.Of(text);
-        return slug.Length == 0 ? null : Resources.FirstOrDefault(resource => resource.Slug == slug)
+        return slug.Length == 0 ? null : Resources.FirstOrDefault(resource => resource.Slug == slug || Slugs.Of(resource.Title) == slug)
             ?? Resources.FirstOrDefault(resource => slug.Contains(resource.Slug, StringComparison.Ordinal) || resource.Slug.Contains(slug, StringComparison.Ordinal));
     }
 
@@ -162,6 +176,9 @@ public sealed record InterfaceLayout(string Kind, string KindWhy, NavigationLayo
             }).ToArray()),
             ["divergences"] = new JsonArray(Divergences.Select(item => (JsonNode)JsonValue.Create(item)!).ToArray())
         };
+        // Só quando há nome de tela próprio: sem ele, o nome é o do contrato.
+        for (var index = 0; index < Resources.Count; index++)
+            if (Resources[index].Label is { } label) node["resources"]![index]!["label"] = label;
         if (Structure is not null) node["codeStructure"] = Structure.ToJson();
         if (Declared is not null) node["declared"] = Declared.ToJson();
         return node;
@@ -177,14 +194,20 @@ public sealed record InterfaceLayout(string Kind, string KindWhy, NavigationLayo
         var resources = IdeaChecks.Objects(node, "resources").Select(item => new ResourceLayout(
             IdeaChecks.Text(item, "name"), IdeaChecks.Text(item, "slug"), Optional(item, "area"), IdeaChecks.Text(item, "list"), IdeaChecks.Text(item, "filterForm"),
             Flag(item, "paginated"), Flag(item, "filtersInUrl"), Optional(item, "create"), Optional(item, "edit"), Optional(item, "detail"), Flag(item, "confirmDelete"),
-            IdeaChecks.Text(item, "route"), Flag(item, "assumed"), IdeaChecks.Text(item, "reason"), Count(item, "actions"), Count(item, "confirmActions"), Flag(item, "workspace"))).ToList();
+            IdeaChecks.Text(item, "route"), Flag(item, "assumed"), IdeaChecks.Text(item, "reason"), Count(item, "actions"), Count(item, "confirmActions"), Flag(item, "workspace"),
+            ResourceLabels.Clean(IdeaChecks.Text(item, "label")))).ToList();
         var signals = node["signals"] as JsonObject ?? new JsonObject();
         var layoutSignals = new LayoutSignals(Count(signals, "resources"), Count(signals, "areas"), Count(signals, "destinations"), Count(signals, "crudResources"),
             Count(signals, "filteredLists"), Count(signals, "paginatedLists"), Count(signals, "roles"), Flag(signals, "authenticated"), Flag(signals, "publicContent"),
             Flag(signals, "realtime"), Flag(signals, "contractRead"), Count(signals, "plannedScreens"), Count(signals, "existingRoutes"));
         var questions = IdeaChecks.Objects(node, "questions").Select(item => new LayoutQuestion(IdeaChecks.Text(item, "id"), IdeaChecks.Text(item, "text"), IdeaChecks.Text(item, "assumption"))).ToList();
         var origin = IdeaChecks.Text(node, "origin");
-        return new InterfaceLayout(kind, IdeaChecks.Text(node, "kindReason"), navigationLayout, resources, layoutSignals, questions, DeclaredLayout.From(node["declared"] as JsonObject),
+        // O nome que a pessoa escreveu em "declared" no arquivo vale já, sem refazer o desenho.
+        var declared = DeclaredLayout.From(node["declared"] as JsonObject);
+        resources = InterfaceLayoutAnalyzer.ApplyLabels(resources, declared, []);
+        if (resources.All(resource => resource.Label is not null || ResourceLabels.IsPortuguese(resource.Name)))
+            questions.RemoveAll(question => question.Id == InterfaceLayoutAnalyzer.NamesQuestion);
+        return new InterfaceLayout(kind, IdeaChecks.Text(node, "kindReason"), navigationLayout, resources, layoutSignals, questions, declared,
             IdeaChecks.Strings(node, "divergences"), origin.Length == 0 ? Recommended : origin, CodeStructure.From(node["codeStructure"] as JsonObject));
     }
 
