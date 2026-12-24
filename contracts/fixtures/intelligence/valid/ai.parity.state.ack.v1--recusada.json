@@ -1,0 +1,8 @@
+{
+  "schema": "ai.parity.state.ack.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "status": "rejected",
+  "failure": "CONTRACT_INVALID",
+  "field": "declarations"
+}

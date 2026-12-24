@@ -1,0 +1,114 @@
+{
+  "schema": "ai.parity.state.ack.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "read",
+  "status": "completed_with_limitations",
+  "generatedAt": "2026-12-24T12:00:00.000+00:00",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa",
+      "index": "read",
+      "graphRevision": 1,
+      "schemaVersion": 12,
+      "files": 12
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb",
+      "index": "read",
+      "graphRevision": 1,
+      "schemaVersion": 12,
+      "files": 11
+    }
+  },
+  "space": {
+    "state": "absent",
+    "change": "none",
+    "createdAt": null,
+    "recorded": null,
+    "stale": {
+      "checked": false,
+      "sides": []
+    }
+  },
+  "matching": {
+    "state": "absent",
+    "change": "none",
+    "computedAt": null,
+    "rules": 1
+  },
+  "rules": 1,
+  "summary": null,
+  "items": [],
+  "modernOnly": [],
+  "declarations": [],
+  "cut": {
+    "limit": 200,
+    "items": 0,
+    "modernOnly": 0
+  },
+  "blindSpots": [
+    {
+      "kind": "behavior_not_observed",
+      "detail": "Nenhum comportamento observado foi lido: não há execução de cenário de caracterização. Nenhum estado sai validado nem como comportamento diferente, e todo estado que afirma presença no destino sai como não validado.",
+      "where": null
+    },
+    {
+      "kind": "dependencies_not_read",
+      "detail": "As dependências do legado ausentes no destino (pacote, serviço, tabela, fila) não foram lidas: os dois lados não são comparados por dependência. Nenhuma capacidade sai como dependência não migrada.",
+      "where": null
+    },
+    {
+      "kind": "rules_not_read",
+      "detail": "As regras de negócio aprovadas sem correspondente no destino não foram lidas: não há vínculo entre a regra do legado e o que a cumpre no destino. Nenhuma capacidade sai como regra não identificada.",
+      "where": null
+    },
+    {
+      "kind": "missing_by_calls",
+      "detail": "O que falta num estado parcial é contado só pelas chamadas externas do legado que nenhum par que sustenta cobre. O conjunto vem do fecho por arquivo e cada par guarda até 10 chamadas: pode faltar mais do que o listado, e uma chamada que a tela só alcança pelo arquivo comum pode sair como falta sem ser.",
+      "where": null
+    },
+    {
+      "kind": "data_not_read",
+      "detail": "Dados tocados (tabela, coleção, armazenamento local) não têm leitor: nenhuma correspondência usa essa evidência.",
+      "where": null
+    },
+    {
+      "kind": "not_equivalence",
+      "detail": "Uma correspondência diz que o contrato coincide (a rota, as chamadas externas), não que as duas telas fazem a mesma coisa: nenhuma sai como equivalente, e o comportamento não foi comparado.",
+      "where": null
+    },
+    {
+      "kind": "calls_outside_core",
+      "detail": "O conjunto de chamadas de uma capacidade conta só as chamadas com caminho resolvido escritas fora do núcleo comum do lado: a chamada que quase toda tela alcança não distingue nenhuma e fica fora da conta.",
+      "where": null
+    },
+    {
+      "kind": "shape_not_fingerprint",
+      "detail": "A forma do conjunto de chamadas (verbo, número de segmentos e de parâmetros) é o que este índice dá de estrutura: não é a impressão digital do fecho, que pede tipos de operação e desvios, e só abre candidato.",
+      "where": null
+    },
+    {
+      "kind": "revision_granularity",
+      "detail": "O espaço é invalidado pela revisão do grafo de cada índice, e ela só muda quando o grafo muda: uma edição que não altera nó nem relação do grafo não desatualiza o espaço.",
+      "where": null
+    }
+  ],
+  "limitations": [
+    {
+      "code": "SPACE_ABSENT",
+      "message": "O espaço de comparação deste par ainda não existe: nada foi comparado.",
+      "side": null
+    },
+    {
+      "code": "MATCH_ABSENT",
+      "message": "O casamento deste par ainda não foi calculado: nenhuma correspondência foi lida, e isso não quer dizer que nada foi migrado.",
+      "side": null
+    },
+    {
+      "code": "STATES_NOT_CLASSIFIED",
+      "message": "Os estados de paridade não foram calculados: o casamento deste par não vale para as revisões lidas agora. Isso não quer dizer que nada foi migrado.",
+      "side": null
+    }
+  ]
+}

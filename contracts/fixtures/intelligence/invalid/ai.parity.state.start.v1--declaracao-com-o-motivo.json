@@ -1,0 +1,24 @@
+{
+  "schema": "ai.parity.state.start.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "read",
+  "knowledgeRoot": "C:/dados/conhecimento",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa"
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb"
+    }
+  },
+  "declarations": [
+    {
+      "id": "pdc-000000000002",
+      "verdict": "replaced",
+      "legacy": "capability:entry_point:lib/app_router.dart#ep:page /relatorios",
+      "modern": null,
+      "reason": "A tela foi trocada por um relatório agendado."
+    }
+  ]
+}

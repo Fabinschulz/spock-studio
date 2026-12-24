@@ -1,0 +1,2245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/intelligence/ai.parity.state.ack.v1.schema.json",
+  "title": "Inteligência → motor: os estados de paridade de um par e o relatório deles (última linha NDJSON)",
+  "description": "Um estado por capacidade do legado, calculado a cada leitura a partir do casamento guardado no espaço do par, das declarações da pessoa e dos fatos do pedido. Os estados são nove; a validação ('validated' ou 'not_validated') é um eixo à parte, nos três estados que afirmam presença no destino, e sem cenário observado verde nenhum estado sai validado. Cada item traz a evidência que o sustenta, a menor classe e as capacidades do moderno ligadas a ele. O relatório é 'summary' (distribuição por estado, por classe de evidência e por menor classe) e 'items' (a lista, na ordem dos estados). Todo número é uma contagem inteira: nenhum campo é probabilidade, pontuação nem percentual de migração. Os estados só saem quando o casamento guardado vale para as revisões do grafo lidas agora.",
+  "type": "object",
+  "required": [
+    "schema",
+    "parityId",
+    "pairId",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ai.parity.state.ack.v1"
+    },
+    "parityId": {
+      "type": "string",
+      "pattern": "^(pty-[0-9a-f]{12})?$"
+    },
+    "pairId": {
+      "type": "string",
+      "pattern": "^(pair-[0-9a-f]{12})?$"
+    },
+    "action": {
+      "enum": [
+        "read"
+      ]
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "completed_with_limitations",
+        "failed",
+        "rejected"
+      ]
+    },
+    "failure": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "field": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "generatedAt": {
+      "type": "string",
+      "minLength": 20
+    },
+    "sides": {
+      "type": "object",
+      "required": [
+        "legacy",
+        "modern"
+      ],
+      "properties": {
+        "legacy": {
+          "$ref": "#/$defs/side"
+        },
+        "modern": {
+          "$ref": "#/$defs/side"
+        }
+      },
+      "additionalProperties": false
+    },
+    "space": {
+      "description": "'state' diz se o espaço existe e se ainda vale: 'absent' (não existe), 'ready' (existe e as revisões gravadas são as dos dois índices), 'stale' (a revisão de um lado mudou: o que ele guarda não vale até ser refeito) e 'unverified' (existe, mas um lado não pôde ser lido agora). 'change' é o que este pedido fez com o arquivo do par. 'recorded' são as revisões do grafo que o espaço guardou ao ser aberto.",
+      "type": "object",
+      "required": [
+        "state",
+        "change",
+        "createdAt",
+        "recorded",
+        "stale"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "absent",
+            "ready",
+            "stale",
+            "unverified"
+          ]
+        },
+        "change": {
+          "enum": [
+            "none",
+            "created",
+            "rebuilt"
+          ]
+        },
+        "createdAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 20
+        },
+        "recorded": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "legacy",
+            "modern"
+          ],
+          "properties": {
+            "legacy": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "modern": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "stale": {
+          "description": "'checked' só é verdadeiro quando o espaço existe e os dois lados foram lidos; 'sides' são os lados cuja revisão já não é a gravada.",
+          "type": "object",
+          "required": [
+            "checked",
+            "sides"
+          ],
+          "properties": {
+            "checked": {
+              "type": "boolean"
+            },
+            "sides": {
+              "type": "array",
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/role"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "absent"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "createdAt": {
+                "type": "null"
+              },
+              "recorded": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "ready",
+                  "stale",
+                  "unverified"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "createdAt": {
+                "type": "string"
+              },
+              "recorded": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "stale"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "stale": {
+                "properties": {
+                  "sides": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "matching": {
+      "description": "O casamento em que os estados se apoiam, como a resposta dele o descreve. Os estados só são calculados com 'state' igual a 'ready'. 'change' é sempre 'none': este pedido não calcula casamento.",
+      "type": "object",
+      "required": [
+        "state",
+        "change",
+        "computedAt",
+        "rules"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "absent",
+            "ready",
+            "stale",
+            "unverified"
+          ]
+        },
+        "change": {
+          "enum": [
+            "none",
+            "computed",
+            "recomputed"
+          ]
+        },
+        "computedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 20
+        },
+        "rules": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "rules": {
+      "description": "A versão da tabela de decisão dos estados.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "summary": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/summary"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "items": {
+      "description": "Uma capacidade do legado por item, na ordem dos estados e, dentro de cada um, pela rota.",
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    },
+    "modernOnly": {
+      "description": "As capacidades do moderno que nenhum par em pé aponta: não são estado de nenhuma capacidade do legado.",
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    },
+    "declarations": {
+      "description": "O que cada declaração recebida fez, na ordem do pedido. 'missing' diz o lado cuja capacidade não existe na revisão lida; só a órfã tem algum.",
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "effect",
+          "missing"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^pdc-[0-9a-f]{12}$"
+          },
+          "effect": {
+            "enum": [
+              "applied",
+              "idle",
+              "overridden",
+              "orphaned"
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/$defs/role"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "effect": {
+                  "const": "orphaned"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "missing": {
+                  "minItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "effect": {
+                  "enum": [
+                    "applied",
+                    "idle",
+                    "overridden"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "missing": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "cut": {
+      "type": "object",
+      "required": [
+        "limit",
+        "items",
+        "modernOnly"
+      ],
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "modernOnly": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "description": "O que ficou fora desta resposta pelo 'limit' pedido. A distribuição em 'summary' conta tudo."
+    },
+    "blindSpots": {
+      "description": "O que os estados não enxergam. Nunca vazia: traz os pontos cegos do casamento, que valem para todo estado que sai dele, o limite de como o que falta é contado, e um ponto cego para cada fato que não foi lido ('behavior_not_observed', 'dependencies_not_read', 'rules_not_read').",
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "detail",
+          "where"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z][a-z_]{0,39}$"
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "where": {
+            "description": "O lado do par a que o ponto cego se refere; nulo quando vale para a comparação inteira. Nunca um caminho.",
+            "oneOf": [
+              {
+                "$ref": "#/$defs/role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "side"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "side": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "completed",
+              "completed_with_limitations"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "action",
+          "generatedAt",
+          "sides",
+          "space",
+          "matching",
+          "rules",
+          "summary",
+          "items",
+          "modernOnly",
+          "declarations",
+          "cut",
+          "blindSpots",
+          "limitations"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "limitations": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed_with_limitations"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "limitations": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "failed",
+              "rejected"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "failure"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "space"
+              ]
+            },
+            {
+              "required": [
+                "sides"
+              ]
+            },
+            {
+              "required": [
+                "matching"
+              ]
+            },
+            {
+              "required": [
+                "summary"
+              ]
+            },
+            {
+              "required": [
+                "items"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "matching"
+        ],
+        "properties": {
+          "matching": {
+            "properties": {
+              "state": {
+                "const": "ready"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "summary": {
+            "type": "object"
+          },
+          "space": {
+            "properties": {
+              "state": {
+                "const": "ready"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "matching"
+        ],
+        "properties": {
+          "matching": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "absent",
+                  "stale",
+                  "unverified"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "summary": {
+            "type": "null"
+          },
+          "items": {
+            "maxItems": 0
+          },
+          "modernOnly": {
+            "maxItems": 0
+          },
+          "declarations": {
+            "maxItems": 0
+          },
+          "limitations": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "matching"
+        ]
+      },
+      "then": {
+        "properties": {
+          "matching": {
+            "properties": {
+              "change": {
+                "const": "none"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "role": {
+      "enum": [
+        "legacy",
+        "modern"
+      ]
+    },
+    "side": {
+      "description": "'index' é o estado da leitura do índice do lado: 'read', 'missing' (o projeto não tem índice), 'schema_mismatch' (outra versão do esquema: não foi lido nem alterado), 'unavailable' (o arquivo não abriu) e 'skipped' (a ação não precisa do índice). 'graphRevision' é nulo quando o lado não foi lido ou o índice ainda não registrou revisão.",
+      "type": "object",
+      "required": [
+        "projectId",
+        "index",
+        "graphRevision",
+        "schemaVersion",
+        "files"
+      ],
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "pattern": "^p-[0-9a-f]{12}$"
+        },
+        "index": {
+          "enum": [
+            "read",
+            "missing",
+            "schema_mismatch",
+            "unavailable",
+            "skipped"
+          ]
+        },
+        "graphRevision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "schemaVersion": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "capability": {
+      "description": "A capacidade candidata de um lado: o id é o de 'spock_capabilities'. 'path' é a rota como o índice a dá; 'route' é a mesma na forma comparável (parâmetro de caminho como '{}'), nula quando o índice não resolveu a rota.",
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "method",
+        "path",
+        "route"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 700
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z_-]{0,39}$"
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 16
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        },
+        "route": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "description": "Um achado da comparação do par. 'count' é uma contagem: chamadas em comum ou que sobram, palavras em comum, chamadas da forma. 'verbUnknown' diz quantas das chamadas em comum casaram só pelo caminho, porque um lado não escreve o verbo. 'legacy' e 'modern' são a rota de cada lado, só no achado de rota. As listas saem cortadas em 10 e 'omitted' conta o resto.",
+      "type": "object",
+      "required": [
+        "kind",
+        "finding",
+        "confidence",
+        "count",
+        "verbUnknown",
+        "legacy",
+        "modern",
+        "tokens",
+        "calls",
+        "omitted"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "route",
+            "calls",
+            "shape",
+            "name"
+          ]
+        },
+        "finding": {
+          "enum": [
+            "route_equal",
+            "route_differs",
+            "calls_same",
+            "calls_contained",
+            "calls_overlap",
+            "calls_partial",
+            "calls_disjoint",
+            "calls_only_legacy",
+            "calls_only_modern",
+            "shape_equal",
+            "name_similar"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "resolved",
+            "approved",
+            "extracted",
+            "declared",
+            "inferred",
+            "ambiguous",
+            "broken"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verbUnknown": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "legacy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        },
+        "modern": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        },
+        "tokens": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "calls": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "required": [
+              "method",
+              "host",
+              "path"
+            ],
+            "properties": {
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 16
+              },
+              "host": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 200
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "omitted": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "counterpart": {
+      "type": "object",
+      "required": [
+        "modern",
+        "correspondence",
+        "kind",
+        "role",
+        "confidence",
+        "basis",
+        "declaration",
+        "verdict",
+        "observed",
+        "evidence",
+        "notCompared"
+      ],
+      "properties": {
+        "modern": {
+          "$ref": "#/$defs/capability"
+        },
+        "correspondence": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^cor-[0-9a-f]{12}$"
+        },
+        "kind": {
+          "enum": [
+            "matched",
+            "conflicting",
+            "grouped",
+            "candidate",
+            "declared"
+          ]
+        },
+        "role": {
+          "enum": [
+            "sustains",
+            "open",
+            "refused"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "resolved",
+            "approved",
+            "extracted",
+            "declared",
+            "inferred",
+            "ambiguous",
+            "broken"
+          ]
+        },
+        "basis": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "enum": [
+              "route",
+              "calls",
+              "shape",
+              "name"
+            ]
+          }
+        },
+        "declaration": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^pdc-[0-9a-f]{12}$"
+        },
+        "verdict": {
+          "enum": [
+            "confirm",
+            "refuse",
+            null
+          ]
+        },
+        "observed": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "passed",
+                "failed"
+              ],
+              "properties": {
+                "passed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "failed": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "object",
+          "required": [
+            "for",
+            "against"
+          ],
+          "properties": {
+            "for": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/evidence"
+              }
+            },
+            "against": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "$ref": "#/$defs/evidence"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "notCompared": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "enum": [
+              "route_layout",
+              "route_unresolved",
+              "calls_legacy_side",
+              "calls_modern_side",
+              "calls_legacy_empty",
+              "calls_modern_empty"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "Uma capacidade do moderno ligada à do legado: pela correspondência do casamento ('correspondence' é o id dela, com as evidências a favor e as contrárias) ou só pela declaração da pessoa ('declared': o casador não propôs o par). 'role': 'sustains' (correspondência 'matched' que a pessoa não recusou, ou par que a pessoa confirmou), 'open' (conflito, grupo ou candidato sem declaração: não sustenta nada) e 'refused' (a pessoa recusou). 'observed' são os cenários observados neste par, nulo quando nenhum foi lido.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "declared"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "correspondence": {
+                "type": "null"
+              },
+              "verdict": {
+                "const": "confirm"
+              },
+              "confidence": {
+                "const": "approved"
+              },
+              "basis": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "matched",
+                  "conflicting",
+                  "grouped",
+                  "candidate"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "correspondence": {
+                "type": "string"
+              },
+              "basis": {
+                "minItems": 1
+              },
+              "evidence": {
+                "properties": {
+                  "for": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verdict": {
+                "const": "refuse"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "role": {
+                "const": "refused"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "refused"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verdict": {
+                "const": "refuse"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verdict": {
+                "const": "confirm"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "role": {
+                "const": "sustains"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "sustains"
+              },
+              "verdict": {
+                "const": null
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "matched"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verdict": {
+                "const": null
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "declaration": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verdict": {
+                "enum": [
+                  "confirm",
+                  "refuse"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "declaration": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "capability",
+        "state",
+        "validation",
+        "reason",
+        "confidence",
+        "sustainedBy",
+        "contested",
+        "declaration",
+        "observed",
+        "counterparts",
+        "missing",
+        "dependencies",
+        "rules"
+      ],
+      "properties": {
+        "capability": {
+          "$ref": "#/$defs/capability"
+        },
+        "state": {
+          "enum": [
+            "implemented",
+            "partial",
+            "not_implemented",
+            "different_behavior",
+            "replaced",
+            "dependency_not_migrated",
+            "rule_not_identified",
+            "needs_human_validation",
+            "not_applicable"
+          ]
+        },
+        "validation": {
+          "enum": [
+            "validated",
+            "not_validated",
+            null
+          ]
+        },
+        "reason": {
+          "enum": [
+            "declared_not_applicable",
+            "declared_replaced",
+            "evidence_conflict",
+            "scenario_failed",
+            "rule_unmatched",
+            "calls_uncovered",
+            "sustained",
+            "dependency_absent",
+            "only_ambiguous",
+            "all_refused",
+            "no_counterpart"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "resolved",
+            "approved",
+            "extracted",
+            "declared",
+            "inferred",
+            "ambiguous",
+            "broken",
+            null
+          ]
+        },
+        "sustainedBy": {
+          "enum": [
+            "behavior",
+            "contract",
+            "data",
+            "structure",
+            "text",
+            "declaration",
+            "rule",
+            "none"
+          ]
+        },
+        "contested": {
+          "type": "boolean"
+        },
+        "declaration": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^pdc-[0-9a-f]{12}$"
+        },
+        "observed": {
+          "type": "object",
+          "required": [
+            "passed",
+            "failed"
+          ],
+          "properties": {
+            "passed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "counterparts": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/counterpart"
+          }
+        },
+        "missing": {
+          "type": "object",
+          "required": [
+            "calls",
+            "truncated"
+          ],
+          "properties": {
+            "calls": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "required": [
+                  "method",
+                  "host",
+                  "path"
+                ],
+                "properties": {
+                  "method": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 16
+                  },
+                  "host": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "dependencies": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "name",
+              "confidence"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "package",
+                  "service",
+                  "table",
+                  "queue"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "confidence": {
+                "enum": [
+                  "resolved",
+                  "approved",
+                  "extracted",
+                  "declared",
+                  "inferred",
+                  "ambiguous",
+                  "broken"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "rules": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "O estado de uma capacidade do legado. 'state' é um dos nove do documento de modernização; 'validation' só existe nos três que afirmam presença no destino ('implemented', 'partial', 'replaced') e só é 'validated' com cenário observado verde e nenhum vermelho. 'reason' é a linha da tabela de decisão que decidiu. 'sustainedBy' é a classe de evidência que sustenta o estado; 'confidence', a menor classe (nula só quando não há correspondência nenhuma). 'contested': a declaração da pessoa contradiz a evidência, que continua listada. 'declaration' é a declaração sobre a capacidade ('replaced' ou 'not_applicable') que decidiu. 'observed' soma os cenários dos pares que sustentam. 'missing' são as chamadas do legado que nenhum par que sustenta cobre. Nenhum campo é probabilidade, pontuação nem percentual.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "implemented",
+                  "partial",
+                  "replaced"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "validation": {
+                "enum": [
+                  "validated",
+                  "not_validated"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "not_implemented",
+                  "different_behavior",
+                  "dependency_not_migrated",
+                  "rule_not_identified",
+                  "needs_human_validation",
+                  "not_applicable"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "validation": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "validation": {
+                "const": "validated"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "sustainedBy": {
+                "const": "behavior"
+              },
+              "observed": {
+                "properties": {
+                  "passed": {
+                    "minimum": 1
+                  },
+                  "failed": {
+                    "maximum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "implemented",
+                  "partial"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "sustainedBy": {
+                "enum": [
+                  "behavior",
+                  "contract",
+                  "declaration"
+                ]
+              },
+              "declaration": {
+                "type": "null"
+              }
+            },
+            "not": {
+              "properties": {
+                "counterparts": {
+                  "items": {
+                    "properties": {
+                      "role": {
+                        "enum": [
+                          "open",
+                          "refused"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "partial"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "const": "calls_uncovered"
+              },
+              "missing": {
+                "properties": {
+                  "calls": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "implemented",
+                  "not_implemented",
+                  "different_behavior",
+                  "replaced",
+                  "dependency_not_migrated",
+                  "rule_not_identified",
+                  "needs_human_validation",
+                  "not_applicable"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "missing": {
+                "properties": {
+                  "calls": {
+                    "maxItems": 0
+                  },
+                  "truncated": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "replaced"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "const": "declared_replaced"
+              },
+              "validation": {
+                "const": "not_validated"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "not_applicable"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "const": "declared_not_applicable"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "replaced",
+                  "not_applicable"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "sustainedBy": {
+                "const": "declaration"
+              },
+              "confidence": {
+                "const": "approved"
+              },
+              "declaration": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "implemented",
+                  "partial",
+                  "not_implemented",
+                  "different_behavior",
+                  "dependency_not_migrated",
+                  "rule_not_identified",
+                  "needs_human_validation"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "declaration": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "needs_human_validation"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "evidence_conflict",
+                  "only_ambiguous"
+                ]
+              },
+              "sustainedBy": {
+                "enum": [
+                  "contract",
+                  "structure",
+                  "text"
+                ]
+              },
+              "counterparts": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "not_implemented"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "all_refused",
+                  "no_counterpart"
+                ]
+              },
+              "sustainedBy": {
+                "enum": [
+                  "none",
+                  "declaration"
+                ]
+              },
+              "counterparts": {
+                "items": {
+                  "properties": {
+                    "role": {
+                      "const": "refused"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "different_behavior"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "const": "scenario_failed"
+              },
+              "sustainedBy": {
+                "const": "behavior"
+              },
+              "observed": {
+                "properties": {
+                  "failed": {
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "rule_not_identified"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "const": "rule_unmatched"
+              },
+              "sustainedBy": {
+                "const": "rule"
+              },
+              "rules": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "dependency_not_migrated"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "const": "dependency_absent"
+              },
+              "sustainedBy": {
+                "const": "data"
+              },
+              "dependencies": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason": {
+                "const": "only_ambiguous"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "confidence": {
+                "const": "ambiguous"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason": {
+                "const": "no_counterpart"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "confidence": {
+                "type": "null"
+              },
+              "sustainedBy": {
+                "const": "none"
+              },
+              "counterparts": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason": {
+                "const": "all_refused"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "confidence": {
+                "const": "approved"
+              },
+              "sustainedBy": {
+                "const": "declaration"
+              },
+              "counterparts": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "confidence": {
+                "type": "null"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "const": "no_counterpart"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "capabilities",
+        "byState",
+        "byEvidence",
+        "byConfidence",
+        "contested",
+        "declarations",
+        "modernOnly"
+      ],
+      "properties": {
+        "capabilities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "byState": {
+          "type": "object",
+          "required": [
+            "implemented",
+            "partial",
+            "not_implemented",
+            "different_behavior",
+            "replaced",
+            "dependency_not_migrated",
+            "rule_not_identified",
+            "needs_human_validation",
+            "not_applicable"
+          ],
+          "properties": {
+            "implemented": {
+              "type": "object",
+              "required": [
+                "total",
+                "validated",
+                "notValidated"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "validated": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notValidated": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "partial": {
+              "type": "object",
+              "required": [
+                "total",
+                "validated",
+                "notValidated"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "validated": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notValidated": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "not_implemented": {
+              "type": "object",
+              "required": [
+                "total",
+                "validated",
+                "notValidated"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "validated": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notValidated": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "different_behavior": {
+              "type": "object",
+              "required": [
+                "total",
+                "validated",
+                "notValidated"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "validated": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notValidated": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "replaced": {
+              "type": "object",
+              "required": [
+                "total",
+                "validated",
+                "notValidated"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "validated": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notValidated": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "dependency_not_migrated": {
+              "type": "object",
+              "required": [
+                "total",
+                "validated",
+                "notValidated"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "validated": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notValidated": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "rule_not_identified": {
+              "type": "object",
+              "required": [
+                "total",
+                "validated",
+                "notValidated"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "validated": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notValidated": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "needs_human_validation": {
+              "type": "object",
+              "required": [
+                "total",
+                "validated",
+                "notValidated"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "validated": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notValidated": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "not_applicable": {
+              "type": "object",
+              "required": [
+                "total",
+                "validated",
+                "notValidated"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "validated": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notValidated": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "byEvidence": {
+          "type": "object",
+          "required": [
+            "behavior",
+            "contract",
+            "data",
+            "structure",
+            "text",
+            "declaration",
+            "rule",
+            "none"
+          ],
+          "properties": {
+            "behavior": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "contract": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "data": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "structure": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "text": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "declaration": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rule": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "none": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "byConfidence": {
+          "type": "object",
+          "required": [
+            "resolved",
+            "approved",
+            "extracted",
+            "declared",
+            "inferred",
+            "ambiguous",
+            "broken",
+            "none"
+          ],
+          "properties": {
+            "resolved": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "approved": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "extracted": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "declared": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "inferred": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ambiguous": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "broken": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "none": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "contested": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "declarations": {
+          "type": "object",
+          "required": [
+            "received",
+            "applied",
+            "idle",
+            "overridden",
+            "orphaned"
+          ],
+          "properties": {
+            "received": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "applied": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "idle": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "overridden": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "orphaned": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "modernOnly": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "description": "A distribuição, em contagens de capacidades do legado: por estado (com quantas saem validadas e quantas não), por classe de evidência que sustenta o estado e por menor classe de confiança. 'declarations' conta o que as declarações recebidas fizeram: 'applied' (decidiu ou marcou um par), 'idle' (recusa de um par que o casador não propõe), 'overridden' (perdeu para uma mais nova da mesma capacidade) e 'orphaned' (a capacidade sumiu). 'modernOnly' conta as capacidades do moderno que nenhum par em pé aponta. Não há total 'migrado' nem percentual."
+    }
+  }
+}

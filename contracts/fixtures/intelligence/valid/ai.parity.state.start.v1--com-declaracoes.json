@@ -1,0 +1,48 @@
+{
+  "schema": "ai.parity.state.start.v1",
+  "parityId": "pty-cccccccccccc",
+  "pairId": "pair-dddddddddddd",
+  "action": "read",
+  "knowledgeRoot": "C:/dados/conhecimento",
+  "sides": {
+    "legacy": {
+      "projectId": "p-aaaaaaaaaaaa"
+    },
+    "modern": {
+      "projectId": "p-bbbbbbbbbbbb"
+    }
+  },
+  "declarations": [
+    {
+      "id": "pdc-000000000001",
+      "verdict": "confirm",
+      "legacy": "capability:entry_point:lib/app_router.dart#ep:page /clientes",
+      "modern": "capability:entry_point:src/app/clientes/novo/page.tsx#ep:page /clientes/novo"
+    },
+    {
+      "id": "pdc-000000000002",
+      "verdict": "replaced",
+      "legacy": "capability:entry_point:lib/app_router.dart#ep:page /relatorios",
+      "modern": null
+    },
+    {
+      "id": "pdc-000000000003",
+      "verdict": "refuse",
+      "legacy": "capability:entry_point:lib/app_router.dart#ep:page /pedidos",
+      "modern": "capability:entry_point:src/app/encomendas/page.tsx#ep:page /encomendas"
+    },
+    {
+      "id": "pdc-000000000004",
+      "verdict": "confirm",
+      "legacy": "capability:entry_point:lib/app_router.dart#ep:page /antiga",
+      "modern": "capability:entry_point:src/app/ajuda/page.tsx#ep:page /ajuda"
+    },
+    {
+      "id": "pdc-000000000005",
+      "verdict": "refuse",
+      "legacy": "capability:entry_point:lib/app_router.dart#ep:page /entrar",
+      "modern": "capability:entry_point:src/app/ajuda/page.tsx#ep:page /ajuda"
+    }
+  ],
+  "limit": 50
+}
