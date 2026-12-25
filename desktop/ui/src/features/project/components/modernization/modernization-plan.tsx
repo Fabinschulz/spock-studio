@@ -1,4 +1,4 @@
-import type { EngineClient } from '@/shared/api';
+import { type EngineClient, errorMessage } from '@/shared/api';
 import {
   AgentPrompt,
   ConfirmGate,
@@ -11,14 +11,17 @@ import {
   StepList
 } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
-import type { ModernizationStep, ProjectModernization } from '@/shared/schema';
+import type { ModernizationStep, ModernizationStepGates, ProjectModernization } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import { Drawer, Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
+import { stepCapabilityName, stepCapabilityState } from '../../domain/modernization-gates';
+import { useModernizationGates } from '../../hooks/use-architecture';
+import { StepGates } from './modernization-gates';
 import { PLAN_CHECKS, STATUS, SUPPORT_ICON, type StepState, modernizationAgentPrompt } from './modernization-labels';
 import styles from './modernization.module.scss';
-import { decideModernizationStep } from '../../service/project-api';
+import { completeModernizationStep, decideModernizationStep } from '../../service/project-api';
 
 export function PlanView({
   client,
@@ -46,6 +49,15 @@ export function PlanView({
           `${step.id} ${decision === 'approved' ? 'aprovado' : 'recusado'} e registrado nas decisões do projeto.`
       }
     );
+  const gates = useModernizationGates(client, projectId, modernization);
+  const report = gates.status === 'ready' ? gates.value : null;
+  const gatesByStep = new Map((report?.steps ?? []).map((step) => [step.stepId, step]));
+  const complete = (step: ModernizationStep) =>
+    action.run(() => completeModernizationStep(client, projectId, step.id), 'Não foi possível concluir o passo.', {
+      target: step.id,
+      name: 'complete',
+      success: () => `${step.id} concluído e registrado nas decisões do projeto.`
+    });
   const firstWaiting = plan.steps.find((step) => {
     const status = states.get(step.id)?.status ?? 'pending';
     return status === 'pending' || status === 'changed';
@@ -76,6 +88,21 @@ export function PlanView({
       ) : null}
 
       {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
+
+      {gates.status === 'error' ? (
+        <InlineNotice tone="warning" title="Os portões do plano não foram lidos">
+          {errorMessage(gates.error, 'Use Ler de novo para tentar outra vez.')}
+        </InlineNotice>
+      ) : null}
+      {report && report.limitations.length > 0 ? (
+        <InlineNotice tone="info" title="O que a leitura dos portões não pôde avaliar">
+          <ul className={styles.checks} aria-label="Limites da leitura dos portões">
+            {report.limitations.map((limitation) => (
+              <li key={limitation}>{limitation}</li>
+            ))}
+          </ul>
+        </InlineNotice>
+      ) : null}
 
       {plan.characterization.length > 0 ? (
         <div className={styles.group}>
@@ -113,8 +140,12 @@ export function PlanView({
               step={step}
               state={states.get(step.id)}
               divergences={divergences}
+              gates={gatesByStep.get(step.id)}
+              gatesLoading={gates.status === 'loading'}
               decidable={plan.valid}
               busy={action.busy}
+              completing={action.running?.name === 'complete' && action.running.target === step.id}
+              onComplete={() => void complete(step)}
               defaultOpen={step.id === firstWaiting}
               notice={action.notice?.target === step.id ? action.notice.text : null}
               onDecide={(decision, rationale) => decide(step, decision, rationale)}
@@ -130,23 +161,33 @@ function StepRow({
   step,
   state,
   divergences,
+  gates,
+  gatesLoading,
   decidable,
   busy,
+  completing,
   defaultOpen,
   notice,
+  onComplete,
   onDecide
 }: {
   step: ModernizationStep;
   state: StepState | undefined;
   divergences: Map<string, string>;
+  gates: ModernizationStepGates | undefined;
+  gatesLoading: boolean;
   decidable: boolean;
   busy: boolean;
+  completing: boolean;
+  onComplete: () => void;
   defaultOpen: boolean;
   notice: string | null;
   onDecide: (decision: 'approved' | 'rejected', rationale: string) => Promise<boolean>;
 }) {
   const [rationale, setRationale] = useState('');
   const status = STATUS[state?.status ?? 'pending'];
+  const completion = state?.completion ?? null;
+  const capabilityState = stepCapabilityState(gates);
   const [deciding, setDeciding] = useState<'approved' | 'rejected' | null>(null);
   const submit = async (decision: 'approved' | 'rejected') => {
     setDeciding(decision);
@@ -168,6 +209,11 @@ function StepRow({
             <StatusBadge tone={status.tone} icon={SUPPORT_ICON[status.tone]} variant="label">
               {status.label}
             </StatusBadge>
+            {completion ? (
+              <StatusBadge tone="success" icon={SUPPORT_ICON.success} variant="label">
+                Concluído
+              </StatusBadge>
+            ) : null}
             {step.kind === 'rewrite' ? (
               <StatusBadge tone="warning" icon={SUPPORT_ICON.warning} variant="label">
                 Reescrita
@@ -194,6 +240,13 @@ function StepRow({
                 {step.upgrade
                   ? `${step.upgrade.finding} ${step.upgrade.from} → ${step.upgrade.to}`
                   : step.divergences.map((id) => `${id} ${divergences.get(id) ?? ''}`.trim()).join('; ')}
+              </dd>
+            </div>
+            <div>
+              <dt>Funcionalidade</dt>
+              <dd>
+                {stepCapabilityName(step, gates)}
+                {capabilityState ? ` · ${capabilityState}` : ''}
               </dd>
             </div>
             <div>
@@ -241,7 +294,19 @@ function StepRow({
             ))}
           </ul>
 
-          {decidable ? (
+          {step.capability && gates ? (
+            <StepGates
+              stepId={step.id}
+              gates={gates}
+              state={state}
+              busy={busy}
+              completing={completing}
+              onComplete={onComplete}
+            />
+          ) : null}
+          {step.capability && gatesLoading ? <p className={styles.lead}>Lendo os portões de {step.id}…</p> : null}
+
+          {decidable && !completion ? (
             <div className={styles.decide}>
               <InputField
                 label={`Motivo da decisão de ${step.id} (opcional)`}
