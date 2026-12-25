@@ -13,9 +13,19 @@ public static class ModernizationDecisions
     public const string Rejected = "rejected";
 }
 
+/// <summary>
+/// A pessoa concluiu o passo com os portões passando. Vale para o passo como foi aprovado: se o texto dele muda, a aprovação e a conclusão
+/// deixam de valer juntas.
+/// </summary>
+/// <param name="CapabilityId">A funcionalidade do legado que o passo entregou.</param>
+/// <param name="DecisionId">O registro na memória de decisões do projeto, com o que cada portão disse no momento.</param>
+public sealed record ModernizationCompletion(string CapabilityId, string PairId, string DecisionId, DateTimeOffset CompletedAt);
+
 /// <param name="Decision">approved ou rejected (ModernizationDecisions).</param>
 /// <param name="DecisionId">O registro na memória de decisões do projeto, com os fatos do momento.</param>
-public sealed record ModernizationApproval(string StepId, string Fingerprint, string Decision, string DecisionId, DateTimeOffset RecordedAt);
+/// <param name="Completion">Só no passo aprovado que a pessoa concluiu.</param>
+public sealed record ModernizationApproval(string StepId, string Fingerprint, string Decision, string DecisionId, DateTimeOffset RecordedAt,
+    ModernizationCompletion? Completion = null);
 
 public static class ModernizationStepStatuses
 {
@@ -26,7 +36,8 @@ public static class ModernizationStepStatuses
     public const string Changed = "changed";
 }
 
-public sealed record ModernizationStepState(string StepId, string Status, string? DecisionId, DateTimeOffset? RecordedAt);
+/// <param name="Completion">A conclusão do passo; nula enquanto a pessoa não concluiu, e de novo quando o passo muda depois.</param>
+public sealed record ModernizationStepState(string StepId, string Status, string? DecisionId, DateTimeOffset? RecordedAt, ModernizationCompletion? Completion = null);
 
 /// <param name="PlanPath">Onde o agente grava o plano, relativo ao projeto, mesmo antes de existir.</param>
 /// <param name="Versions">O que está numa linha mais antiga que a recomendada, com o caminho de saltos.</param>
@@ -66,13 +77,18 @@ public sealed class ModernizationService(
         return new ProjectModernization(assessment, plan, ModernizationPlans.PathIn(files), states, versions);
     }
 
+    public const string PlanInvalid = "MODERNIZATION_PLAN_INVALID";
+    public const string StepNotFound = "MODERNIZATION_STEP_NOT_FOUND";
+    public const string StepCompleted = "MODERNIZATION_STEP_COMPLETED";
+    public const string StepNotApproved = "MODERNIZATION_STEP_NOT_APPROVED";
+
     public ProjectModernization Decide(string projectId, string stepId, bool approve, string? rationale)
     {
         var current = Read(projectId);
-        if (current.Plan is not { Valid: true } plan)
-            throw new EngineException("MODERNIZATION_PLAN_INVALID", "O plano de modernização não existe ou não passa nas verificações do Spock.");
-        var step = plan.Steps.FirstOrDefault(item => item.Id == stepId)
-            ?? throw new EngineException("MODERNIZATION_STEP_NOT_FOUND", "O passo não existe no plano atual.");
+        var step = Step(current, stepId);
+        // Decidir de novo gravaria por cima da conclusão: quem quer reabrir o passo muda o texto dele no plano.
+        if (current.Steps.First(state => state.StepId == stepId).Completion is not null)
+            throw new EngineException(StepCompleted, "Este passo já foi concluído. Para decidir de novo, mude o passo no plano.");
         if (approve)
         {
             var pending = step.DependsOn.Where(id => current.Steps.FirstOrDefault(state => state.StepId == id)?.Status != ModernizationStepStatuses.Approved).ToList();
@@ -86,6 +102,35 @@ public sealed class ModernizationService(
         approvals.Save(projectId, new ModernizationApproval(step.Id, step.Fingerprint,
             approve ? ModernizationDecisions.Approved : ModernizationDecisions.Rejected, record.Id, record.RecordedAt));
         return Read(projectId);
+    }
+
+    /// <summary>
+    /// Grava a conclusão de um passo aprovado. Quem chama já conferiu os portões (<see cref="Parity.ModernizationGateService"/>): aqui só se
+    /// confere que o passo está aprovado para o texto de hoje e ainda não foi concluído.
+    /// </summary>
+    /// <param name="facts">O que cada portão disse no momento, para a memória de decisões.</param>
+    internal ProjectModernization Complete(string projectId, string stepId, string pairId, string facts)
+    {
+        var current = Read(projectId);
+        var step = Step(current, stepId);
+        var state = current.Steps.First(item => item.StepId == stepId);
+        if (state.Completion is not null) throw new EngineException(StepCompleted, "Este passo já foi concluído.");
+        if (state.Status != ModernizationStepStatuses.Approved || step.Capability is not { } capability)
+            throw new EngineException(StepNotApproved, "Só um passo aprovado para o texto atual, e que diz qual funcionalidade entrega, pode ser concluído.");
+
+        var (record, _) = decisions.Record(projectId, Limit($"Modernização {step.Id}: concluído", DecisionService.MaxTitle),
+            Limit($"Concluído o passo {step.Id} do plano de modernização, que entrega a funcionalidade {capability}.", DecisionService.MaxDecision),
+            Limit(facts, DecisionService.MaxRationale), [], DecisionOrigins.Modernization);
+        var approval = approvals.List(projectId).Where(item => item.StepId == stepId).MaxBy(item => item.RecordedAt)!;
+        approvals.Save(projectId, approval with { Completion = new ModernizationCompletion(capability, pairId, record.Id, record.RecordedAt) });
+        return Read(projectId);
+    }
+
+    private static ModernizationStep Step(ProjectModernization current, string stepId)
+    {
+        if (current.Plan is not { Valid: true } plan)
+            throw new EngineException(PlanInvalid, "O plano de modernização não existe ou não passa nas verificações do Spock.");
+        return plan.Steps.FirstOrDefault(item => item.Id == stepId) ?? throw new EngineException(StepNotFound, "O passo não existe no plano atual.");
     }
 
     public static JsonObject Json(ProjectModernization modernization) => new()
@@ -106,7 +151,7 @@ public sealed class ModernizationService(
     private static ModernizationStepState State(ModernizationStep step, ModernizationApproval? approval) =>
         approval is null ? new ModernizationStepState(step.Id, ModernizationStepStatuses.Pending, null, null)
         : approval.Fingerprint != step.Fingerprint ? new ModernizationStepState(step.Id, ModernizationStepStatuses.Changed, approval.DecisionId, approval.RecordedAt)
-        : new ModernizationStepState(step.Id, approval.Decision, approval.DecisionId, approval.RecordedAt);
+        : new ModernizationStepState(step.Id, approval.Decision, approval.DecisionId, approval.RecordedAt, approval.Completion);
 
     private static string Limit(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";
 }

@@ -1,0 +1,58 @@
+{
+  "gates": {
+    "projectId": "p-000000000002",
+    "pairId": "pair-000000000001",
+    "steps": [
+      {
+        "stepId": "S1",
+        "capabilityId": null,
+        "link": "unlinked",
+        "linkReason": null,
+        "capability": null,
+        "gates": [],
+        "completable": false,
+        "blocked": "Este passo não diz qual funcionalidade entrega: não tem portões a avaliar e não é concluído por aqui."
+      },
+      {
+        "stepId": "S2",
+        "capabilityId": "capability:entry_point:lib/app_router.dart#ep:page /entrar",
+        "link": "linked",
+        "linkReason": null,
+        "capability": {
+          "id": "capability:entry_point:lib/app_router.dart#ep:page /entrar",
+          "kind": "page",
+          "method": null,
+          "path": "/entrar",
+          "route": "/entrar",
+          "state": "implemented",
+          "validation": "validated"
+        },
+        "gates": [
+          {
+            "id": "contract",
+            "status": "passed",
+            "reason": "1 correspondente(s) sustentam a funcionalidade pelo contrato, sem chamada do legado descoberta."
+          },
+          {
+            "id": "behavior",
+            "status": "passed",
+            "reason": "2 cenário(s) verdes no legado e no moderno, nenhum divergente."
+          },
+          {
+            "id": "checks",
+            "status": "passed",
+            "reason": "1 verificação(ões) do projeto moderno passaram no código de agora: test."
+          },
+          {
+            "id": "review",
+            "status": "passed",
+            "reason": "O estado da funcionalidade não pede revisão humana."
+          }
+        ],
+        "completable": true,
+        "blocked": null
+      }
+    ],
+    "limitations": []
+  }
+}

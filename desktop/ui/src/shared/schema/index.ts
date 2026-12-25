@@ -12,6 +12,7 @@ export * from './context-focus';
 export * from './context-task';
 export * from './database';
 export * from './decision';
+export * from './modernization-gates';
 export * from './parity';
 export * from './parity-observation';
 export * from './engineering';

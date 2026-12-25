@@ -81,6 +81,8 @@ public static class ProtocolMethods
     public const string DecisionRecord = "decision.record";
     public const string ModernizationPlan = "modernization.plan";
     public const string ModernizationDecide = "modernization.decide";
+    public const string ModernizationGates = "modernization.gates";
+    public const string ModernizationComplete = "modernization.complete";
     public const string ModernizationDestinationGet = "modernization.destination.get";
     public const string ModernizationDestinationRecord = "modernization.destination.record";
     public const string ModernizationPairList = "modernization.pair.list";
@@ -420,6 +422,8 @@ public static class ProtocolMethods
         ModernizationPairState, ModernizationPairRemove,
         // Os três perguntam ao runtime de IA pelos estados do par; calcular ainda lê o levantamento inteiro dos dois índices.
         ModernizationParityGet, ModernizationParityCompute, ModernizationParityDeclare,
+        // Os dois leem a paridade do par no runtime de IA e a pasta do projeto moderno pelo git.
+        ModernizationGates, ModernizationComplete,
         AiToolList, ContextReview, ContextPromptBrief, ContextTaskContext, ContextFocus,
         // Roda a CLI da ferramenta (no máximo 30 s, duas vezes) ou grava o JSON dela.
         IdeConfigure,
@@ -508,6 +512,10 @@ public static class ProtocolMethods
     // Mandar executar os cenários nos dois lados é só da pessoa. Nenhum destes entra no catálogo do Boot nem no MCP: o agente escreve os cenários e
     // os confere por ferramenta própria, que não executa nada.
     public static readonly IReadOnlyList<string> ModernizationObservation = [ModernizationParityObservation, ModernizationParityObserve];
+
+    // Concluir um passo é só da pessoa, com os portões passando. Nenhum destes entra no catálogo do Boot nem no MCP: o agente executa o passo
+    // aprovado e nunca o dá por concluído.
+    public static readonly IReadOnlyList<string> ModernizationGate = [ModernizationGates, ModernizationComplete];
 
     public static readonly IReadOnlyList<string> Scaffold = [ProjectScaffold];
 

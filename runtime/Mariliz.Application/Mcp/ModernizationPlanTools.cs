@@ -159,10 +159,12 @@ public sealed class ModernizationPlanTools(Func<WorkspaceAuthorizer> workspaces,
         if (!plan.Valid) return Task.FromResult(new McpReply(text.Append("\nCorrija o arquivo e confira de novo.").ToString(), Structured([])));
 
         AppendDecisions(text, modernization);
-        var approved = modernization.Steps.Where(state => state.Status == ModernizationStepStatuses.Approved).Select(state => state.StepId).ToList();
-        text.Append(approved.Count == 0
-            ? "\nNenhum passo aprovado ainda: a pessoa aprova cada passo no Spock, página Arquitetura. Não execute nada antes."
-            : $"\nPode executar, em ordem e rodando a verificação de cada um, só: {string.Join(", ", approved)}.");
+        // O passo que a pessoa concluiu continua aprovado, mas já foi entregue: não volta para a lista do que executar.
+        var approved = modernization.Steps.Where(state => state.Status == ModernizationStepStatuses.Approved && state.Completion is null).Select(state => state.StepId).ToList();
+        text.Append(approved.Count > 0 ? $"\nPode executar, em ordem e rodando a verificação de cada um, só: {string.Join(", ", approved)}."
+            : modernization.Steps.Any(state => state.Completion is not null)
+                ? "\nNenhum passo aprovado por executar: os aprovados já foram concluídos pela pessoa. Não execute nada antes de ela aprovar outro passo."
+                : "\nNenhum passo aprovado ainda: a pessoa aprova cada passo no Spock, página Arquitetura. Não execute nada antes.");
         return Task.FromResult(new McpReply(text.ToString(), Structured(approved)));
     }
 
@@ -170,7 +172,7 @@ public sealed class ModernizationPlanTools(Func<WorkspaceAuthorizer> workspaces,
     {
         if (modernization.Steps.Count == 0) return;
         text.Append("\nDecisões da pessoa por passo:");
-        foreach (var state in modernization.Steps) text.Append($"\n- {state.StepId}: {Label(state.Status)}");
+        foreach (var state in modernization.Steps) text.Append($"\n- {state.StepId}: {(state.Completion is null ? Label(state.Status) : "aprovado e concluído pela pessoa")}");
     }
 
     private static string Label(string status) => status switch

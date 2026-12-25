@@ -124,7 +124,7 @@ public sealed class ParityObservationTests : IDisposable
 
     // ---- o runtime de IA de mentira: as fixtures do contrato, com os ids do pedido ----
 
-    private static JsonObject With(JsonObject request, JsonObject ack)
+    internal static JsonObject With(JsonObject request, JsonObject ack)
     {
         ack["parityId"] = request.Text("parityId");
         ack["pairId"] = request.Text("pairId");
