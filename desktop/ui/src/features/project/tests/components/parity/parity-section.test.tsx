@@ -12,6 +12,7 @@ import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { ParitySection } from '../../../components/parity/parity-section';
+import { callsOf, queuedClient, type QueuedRequest } from '../../support/queued-engine';
 
 const LEGACY = 'p-000000000001';
 const PAIR = 'pair-000000000001';
@@ -67,18 +68,13 @@ const unanswered = {
   }
 };
 
-/** Cada método tem a própria fila de respostas; a última se repete. */
-function clientWith(queues: Record<string, unknown[]>) {
-  const pending = Object.fromEntries(Object.entries(queues).map(([method, replies]) => [method, [...replies]]));
-  const request = vi.fn(async (method: string, _params: unknown, schema: { parse(value: unknown): unknown }) => {
-    const queue = pending[method];
-    if (!queue) throw new Error(`método inesperado: ${method}`);
-    const next = queue.length > 1 ? queue.shift() : queue[0];
-    if (next instanceof Error) throw next;
-    return schema.parse(next);
-  });
-  return { client: { request, onEvent: vi.fn() } as unknown as EngineClient, request };
-}
+/** O par sem cenários gravados e sem observação: o que a tela de observar lê quando ninguém a usou ainda. */
+const NOTHING_OBSERVED = {
+  'modernization.parity.scenarios': [{ scenarios: null }],
+  'modernization.parity.observation': [{ scenarios: null, observation: null, current: null }]
+};
+
+const clientWith = (queues: Record<string, unknown[]>) => queuedClient({ ...NOTHING_OBSERVED, ...queues });
 
 const ready = (extra: Record<string, unknown[]> = {}) =>
   clientWith({
@@ -99,8 +95,7 @@ async function choose(user: ReturnType<typeof userEvent.setup>, field: string | 
   await user.click(within(await screen.findByRole('listbox')).getByRole('option', { name: option }));
 }
 
-const calls = (request: ReturnType<typeof clientWith>['request'], method: string) =>
-  request.mock.calls.filter(([called]) => called === method);
+const calls = (request: QueuedRequest, method: string) => callsOf(request, method);
 
 const items = () => screen.findByRole('table', { name: 'Funcionalidades do legado por estado de paridade' });
 

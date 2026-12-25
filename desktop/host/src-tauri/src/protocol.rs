@@ -112,6 +112,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "modernization.parity.compute",
     "modernization.parity.declare",
     "modernization.parity.observation",
+    "modernization.parity.scenarios",
     "modernization.parity.observe",
     "engineering.profile",
     "engineering.analyze",

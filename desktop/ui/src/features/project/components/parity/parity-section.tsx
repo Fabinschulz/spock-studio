@@ -5,6 +5,7 @@ import { useState } from 'react';
 import shared from '../modernization/modernization.module.scss';
 import { pairsOf, unauthorizedSide } from '../../domain/parity';
 import { usePairs, useParity } from '../../hooks/use-parity';
+import { ParityObservationPanel } from './parity-observation';
 import { PairPanel } from './parity-pair';
 import { ParityPanel } from './parity-panel';
 
@@ -56,17 +57,26 @@ export function ParitySection({ client, projectId }: { client: EngineClient; pro
             ) : null}
 
             {pair && !gone ? (
-              <ResourceView
-                resource={parity}
-                loading="Lendo a paridade do par…"
-                fallbackError="Não foi possível ler a paridade do par."
-              >
-                {(read) =>
-                  read ? (
-                    <ParityPanel key={pair.id} client={client} pairId={pair.id} value={read} onChange={parity.reload} />
-                  ) : null
-                }
-              </ResourceView>
+              <>
+                <ResourceView
+                  resource={parity}
+                  loading="Lendo a paridade do par…"
+                  fallbackError="Não foi possível ler a paridade do par."
+                >
+                  {(read) =>
+                    read ? (
+                      <ParityPanel
+                        key={pair.id}
+                        client={client}
+                        pairId={pair.id}
+                        value={read}
+                        onChange={parity.reload}
+                      />
+                    ) : null
+                  }
+                </ResourceView>
+                <ParityObservationPanel key={pair.id} client={client} pair={pair} onObserved={parity.reload} />
+              </>
             ) : null}
           </div>
         )}
