@@ -489,7 +489,8 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
       confere e o executa no legado e no moderno, e o resultado vira a evidência "comportamento observado" da 5.8. Pode virar duas entregas. **Virou duas: a primeira está feita** (nota "Entrega 5.11 feita"); a segunda é a tela e o que a nota lista.
     - **5.12 Plano por fatias com portões.** O passo do plano de modernização ganha a capacidade que ele entrega e só é concluído com os portões do documento 5, seção 7 (contrato
       compatível, comportamento observado, verificações do projeto, revisão humana de "diferente" e "necessita validação"). A entrega confere se o passo `rewrite` por capacidade
-      cobre a migração direta; se o `upgrade-path` barrar um caso legítimo, a mudança da regra vira decisão do dono. Depende da 5.8 e da 5.11.
+      cobre a migração direta; se o `upgrade-path` barrar um caso legítimo, a mudança da regra vira decisão do dono. Depende da 5.8 e da 5.11. **Feita** (nota "Entrega
+      5.12 feita"): o `rewrite` por funcionalidade cobre a troca de tecnologia; o salto de versão direto e o passo sem divergência viraram DD-PBI-18 e DD-PBI-19.
   - **Agentes e fechamento:**
     - **5.13 `spock_brain_parity`.** A ferramenta do documento 8: correspondências com evidências, estado, classe mínima e pendências de validação humana; versão 1, só leitura,
       com o envelope comum e entrada em `McpToolGuide`. Depende da 5.8.
@@ -511,9 +512,10 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades), 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo), 5.7 (casamento determinístico por contrato, nota abaixo: o gabarito sintético fica nos pisos e o par real não, porque o contrato visível pelo fecho por arquivo não distingue as telas do legado), 5.8 (estados de paridade, declaração da pessoa e relatório, nota abaixo: validação como qualificador, declaração guardada no motor, e no par real 8 de 11 capacidades do legado saem "não implementado" porque o casamento não acha par) e 5.9 (tela de revisão da paridade, área "Paridade" em Arquitetura, nota abaixo: vista num navegador com as fixtures do contrato, não no aplicativo) estão feitas; a 5.13 (`spock_brain_parity`, a leitura da paridade para o agente, só leitura, nota abaixo) também; a 5.11 (comportamento observado) tem a primeira de duas entregas feita (nota abaixo: os cenários de caixa-preta rodam nos dois lados pela avaliação do sistema e o resultado chega aos estados como evidência; sem tela, e o par real não foi observado, porque não pode ser executado); as outras não começaram. A DD-PBI-14 (fecho por arquivo ou por chamada) foi **decidida pelo dono em 2026-12-24: fecho por arquivo** (item "DD-PBI-14 decidida", no fim das notas da fase). Decisões novas, ainda abertas: DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades), 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo), 5.7 (casamento determinístico por contrato, nota abaixo: o gabarito sintético fica nos pisos e o par real não, porque o contrato visível pelo fecho por arquivo não distingue as telas do legado), 5.8 (estados de paridade, declaração da pessoa e relatório, nota abaixo: validação como qualificador, declaração guardada no motor, e no par real 8 de 11 capacidades do legado saem "não implementado" porque o casamento não acha par) e 5.9 (tela de revisão da paridade, área "Paridade" em Arquitetura, nota abaixo: vista num navegador com as fixtures do contrato, não no aplicativo) estão feitas; a 5.13 (`spock_brain_parity`, a leitura da paridade para o agente, só leitura, nota abaixo) também; a 5.11 (comportamento observado) tem a primeira de duas entregas feita (nota abaixo: os cenários de caixa-preta rodam nos dois lados pela avaliação do sistema e o resultado chega aos estados como evidência; sem tela, e o par real não foi observado, porque não pode ser executado); a 5.12 (plano por fatias com portões, nota abaixo: o passo do plano aponta a funcionalidade do legado que entrega e só a pessoa o conclui, com os quatro portões passando, lidos do que a 5.8, a 5.11 e as verificações do projeto já guardam; vista só por teste, não no aplicativo) está feita; as outras não começaram. A DD-PBI-14 (fecho por arquivo ou por chamada) foi **decidida pelo dono em 2026-12-24: fecho por arquivo** (item "DD-PBI-14 decidida", no fim das notas da fase). Decisões novas, ainda abertas: DD-PBI-15 (regras candidatas do
   código). A DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e a DD-PBI-17 (nomes na tela) foram **decididas pelo dono em 2026-12-24**, as duas como recomendado, ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
-  experiência visual.
+  experiência visual. A 5.12 abriu quatro, todas sem mudar regra nenhuma: DD-PBI-18 (salto de versão direto, que o `upgrade-path` recusa), DD-PBI-19 (passo que só entrega
+  uma funcionalidade, que o `grounded` recusa), DD-PBI-20 (quais verificações contam no portão) e DD-PBI-21 (funcionalidade "substituída" ou "não aplicável" no plano).
 - **Entrega feita (2026-12-23), 5.1 Pontos de entrada no índice:**
   - **Esquema: continua 12.** O número medido decidiu: lido um arquivo por vez, o Spock tem 43 pontos de entrada e **nenhum** resolve, porque todo caminho vem de uma
     constante de outro arquivo (`paths.home`). Os atributos, então, não cabem em colunas de `nodes` nem numa coluna nova: o caminho só existe na consulta. A camada grava o
@@ -1425,6 +1427,90 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     - O `prepare` lista até 50 pares, primeiro os sem cenário observado, e diz quantos ficaram de fora.
   - **Fica para a segunda entrega.** A tela (escolher a avaliação de cada lado, ler os cenários, aprovar, acompanhar e ver o desfecho de cada um); passos diferentes por
     lado além do endereço de entrada; a aprovação dos dados de teste na observação; e a prova num par real em pé, que depende de o dono ter um par que possa ser executado.
+- **Entrega 5.12 feita (2026-12-24): plano por fatias com portões.** O passo do plano de modernização diz qual funcionalidade do legado entrega e só é concluído, pela
+  pessoa, com os quatro portões do documento 5, seção 7, passando. O portão consome o que já existe: nenhum executor novo e nenhum armazenamento novo.
+  - **O que entrou.**
+    1. **O passo aponta a funcionalidade.** Campo opcional `capability` no passo de `.spock/modernization-plan.json` (o id da funcionalidade **do legado**, como a leitura
+       da paridade o dá) e `pairId` na raiz do plano (o par de modernização da 5.6). Duas conferências novas, que só existem quando o plano tem vínculo: `capability-pair`
+       (o plano traz um `pairId` no formato do par) e `capability-id` (o id tem até 700 caracteres e nenhum caractere de controle). Plano sem vínculo segue com as 17
+       conferências de antes; com vínculo são 19. O arquivo do plano **não** confere se o par e a funcionalidade existem: quem responde é a leitura da paridade, na hora
+       dos portões, para o plano não envelhecer junto com o índice.
+    2. **A aprovação.** O vínculo entra na impressão digital só do passo que o tem: a aprovação de um passo de plano antigo continua valendo, e o passo que ganha (ou
+       troca) a funcionalidade ou o par vira "mudou" e pede nova aprovação, como qualquer outro campo que a pessoa leu ao aprovar.
+    3. **Os quatro portões** (`modernization.gates`, aberto como a leitura do plano, só lê). Cada portão sai `passed`, `failed` ou `no_data`, sempre com o motivo numa
+       frase; só `passed` deixa concluir, e `no_data` nunca vale como aprovação.
+
+       | Portão | De onde vem | Passa | Não passa | Sem dado |
+       | --- | --- | --- | --- | --- |
+       | Contrato compatível | estado e correspondentes da 5.7 e 5.8 | estado "implementado" ou "comportamento diferente", com correspondente que sustenta e nenhuma chamada do legado sem cobertura | chamada do legado sem cobertura; "parcial"; "não implementado"; "necessita validação humana" por evidências em conflito | "necessita validação humana" por grupo ou só candidato (falta a pessoa escolher); "substituído" e "não aplicável" (não há contrato a comparar) |
+       | Comportamento observado | fatos da observação da 5.11 | validação "validado" (cenário verde no legado e no moderno num correspondente que sustenta, nenhum divergente) | cenário divergente, ou estado "comportamento diferente" | todo o resto, e a frase diz quantos cenários da funcionalidade ficaram sem dado |
+       | Verificações do projeto | o que as verificações gravaram no projeto **moderno** do par | ao menos uma verificação aprovada no código que está na pasta agora, e nenhuma reprovada | alguma reprovada | nenhuma executada, só de outra versão do código, ou nenhuma que chegou ao fim (bloqueada, cancelada, não rodou) |
+       | Revisão humana | estado da 5.8 e a declaração da pessoa | qualquer estado que não peça revisão | "necessita validação humana" e "comportamento diferente" | não sai deste portão: sem a paridade lida ele fica sem dado com os outros dois |
+
+       As verificações são lidas por um leitor novo e pequeno (`ProjectCheckReader`) que junta as duas fontes que já existiam: a evidência das verificações executadas na
+       pasta do projeto (a mesma do DG-004, só a execução mais recente de cada uma e só do código de agora) e os portões da revisão mais recente, enquanto ela vale para o
+       código de agora. Nada é executado para avaliar o portão.
+    4. **Concluir é da pessoa** (`modernization.complete`, papel da pessoa). O motor relê os quatro portões na hora do pedido: o que quem pede diz sobre eles não é lido.
+       Recusa, nesta ordem e com código próprio: passo já concluído, passo sem vínculo (`MODERNIZATION_STEP_UNLINKED`), passo não aprovado para o texto de agora, e portão
+       que não passa (`MODERNIZATION_GATES_NOT_PASSED`, com a frase de cada portão). A conclusão fica **dentro do registro de aprovação que já existia** (funcionalidade,
+       par, decisão e data) e vira uma decisão na memória do projeto ("Modernização S2: concluído", com o estado e o motivo de cada portão na justificativa). Passo
+       concluído não é decidido de novo; se o texto do passo mudar, ele volta a "mudou", a conclusão deixa de aparecer e a aprovação recomeça.
+    5. **O agente.** Nenhuma ferramenta MCP nova e nenhuma ficha do Boot oferece os dois métodos. O guia do plano (`spock_modernization_plan_prepare`) passou a descrever
+       `capability` e `pairId` e a dizer que concluir é da pessoa. O `spock_modernization_plan_check` deixou de devolver o passo concluído entre os que o agente pode
+       executar; o esquema da ferramenta não mudou.
+    6. **Contrato.** Fixtures novas geradas pelo motor (`modernization-gates.json` e `modernization-complete.json`) e as duas do plano regravadas com os campos novos
+       (`modernization.json` e `modernization-upgrade.json`: `capability`, `pairId` e `completion`, nulos). Na interface, `zod` dos campos novos e das duas respostas, com
+       teste de contrato contra as fixtures. Os dois métodos entraram nas listas do host e do cliente da interface.
+    7. **Tela, o mínimo.** Em "Plano de modernização", cada passo ganhou a linha "Funcionalidade" (o nome como a área Paridade escreve e o estado de paridade, ou "Sem
+       dado") e, no passo com vínculo, o bloco "Portões para concluir": os quatro portões com o estado e o motivo, quantos passam, e "Concluir" com confirmação quando
+       os quatro passam; quando não, a tela diz o que falta com a frase do motor. Passo concluído mostra o selo "Concluído" e a data, e não oferece mais decidir. Os
+       portões só são pedidos ao motor quando o plano é válido e algum passo tem vínculo, e são relidos com o plano.
+  - **Plano antigo e funcionalidade que deixou de existir.** Plano sem nenhum passo com vínculo: nada do par, da paridade ou das verificações é lido, o plano segue
+    como era (aprovar e recusar), os passos saem `unlinked`, sem portão a avaliar, e não são concluídos por aqui. Funcionalidade que não existe mais na revisão lida do
+    índice do legado: o passo sai `capability_missing`, os três portões da paridade ficam sem dado com a frase que manda corrigir o plano, e concluir é recusado; a
+    conclusão que já estava gravada continua valendo. Outros casos com motivo próprio: par que não existe ou não inclui o projeto (`pair_missing`), paridade não
+    calculada, desatualizada ou sem resposta do runtime de IA (`parity_unavailable`), e leitura cortada antes da funcionalidade (não diz que ela sumiu).
+  - **O passo `rewrite` por funcionalidade cobre a migração direta?** Cobre a troca de tecnologia, com uma condição, e não cobre o salto de versão no lugar.
+    - **Cobre:** a migração direta do par da prova (legado numa tecnologia, moderno em outra) é escrita como passos `rewrite`, um por funcionalidade, cada um com custo,
+      risco e plano de convivência. O `upgrade-path` não alcança esses passos: ele só confere passos `upgrade`. Há teste com um plano assim válido.
+    - **Condição que hoje barra um caso legítimo:** a conferência `grounded` exige que todo passo que não é `upgrade` trate ao menos uma divergência da avaliação de
+      arquitetura. O passo que **só** entrega uma funcionalidade, sem divergência nenhuma a tratar, é recusado. A regra não foi mudada: vira a **DD-PBI-19**.
+    - **Não cobre:** o salto de versão no mesmo projeto direto para o destino (de uma LTS para outra pulando a do meio). O documento 5, seção 2, diz que a migração
+      direta "elimina a obrigação de passar por cada versão intermediária", e o `upgrade-path` (com o `upgrade-chain`) recusa exatamente esse passo; o teste que prova a
+      recusa já existia (`ModernizationUpgradeTests`, caso "pula a LTS do meio"). A regra não foi mudada: vira a **DD-PBI-18**.
+  - **Testes do motor (`ModernizationGateTests`, 38 casos).** A matriz dos portões por estado de paridade, sobre as fixtures do contrato da 5.8; o motivo em frases; as
+    verificações (aprovada, reprovada, bloqueada, de outra versão, nenhuma); plano antigo; o vínculo na aprovação; vínculo errado; funcionalidade que sumiu; paridade
+    ausente, desatualizada e sem resposta; leitura cortada; par que não existe e par de outro projeto; cenário sem dado; conclusão com os quatro portões e a decisão
+    gravada; passo concluído que não conclui de novo, não é decidido de novo e reabre com a mudança do texto; passo sem aprovação, inexistente e plano inválido; o
+    `rewrite` por funcionalidade com e sem divergência; a conferência do agente sem o passo concluído; os papéis; **nenhum canal de agente conclui** (sem credencial,
+    com `actor` forjado, com credencial errada, Boot e rotina são recusados com os quatro portões passando, nada é gravado e a leitura segue aberta); e o protocolo com
+    as duas fixtures. Um teste a mais em `RunChecksTests` prova o leitor das verificações com git de verdade.
+  - **O que foi conferido.** Nesta máquina (Windows): do motor, por filtro, os testes de modernização, paridade, protocolo, papéis, tipografia, estrutura do código,
+    contratos, catálogo, sessão, arquitetura, MCP e decisões (1.695 aprovados de 1.696: o que falhou, de `RunEventContractTests`, que a entrega não toca, estourou o
+    prazo com outra carga na máquina e passou sozinho, 5 de 5), e os de `RunChecksTests` (14 aprovados); da interface, os testes de `shared/schema`, de `shared/api`, da
+    página de Arquitetura e do domínio do plano (24 arquivos, 342 testes), `tsc`, e `eslint` e `prettier` nos arquivos tocados; `cargo fmt --check` do host;
+    a suíte inteira do Python, que a entrega não toca (1.602 testes, 8 pulados e 1 falha, de `test_investigation`, que passou sozinho, 71 de 71 no módulo); nenhum
+    travessão nas linhas adicionadas. **Ficou para o CI:** a suíte inteira do motor, a suíte inteira e o build da interface (a suíte inteira não
+    fechou nesta máquina, que estava sem memória livre por outro processo: a rodada travou no encerramento dos workers, com falhas por prazo em testes que a entrega não
+    toca), os testes do host em Rust e a rodada no Ubuntu. **Não conferido:** nada foi visto no aplicativo instalado nem num navegador (a tela só passou por teste de
+    componente, com as fixtures do contrato); o caminho com o runtime de IA de verdade (os testes respondem com as fixtures da 5.8); e o par real, que esta entrega não
+    usou.
+  - **Limites, ditos.**
+    - **As verificações que contam são as executadas na pasta do próprio projeto moderno.** A execução feita no ambiente de uma tarefa (outra pasta) não conta para o
+      portão, nem depois do merge: a pessoa roda as verificações no projeto. E o portão não exige um tipo de verificação: uma só aprovada, de qualquer tipo, basta
+      (**DD-PBI-20**).
+    - **"Substituído" e "não aplicável" nunca passam** nos portões do contrato e do comportamento: o passo que entrega uma funcionalidade assim declarada não é
+      concluído por aqui (**DD-PBI-21**).
+    - **A validação segue a regra da 5.8:** um só dos correspondentes que sustentam, observado, valida a funcionalidade. O portão passa e a frase diz quantos ficaram
+      sem cenário.
+    - **Concluir não exige os passos de que o passo depende concluídos.** A ordem continua sendo a da aprovação e da execução pelo agente.
+    - **Um passo, uma funcionalidade.** Duas funcionalidades pedem dois passos; e nada impede dois passos de citarem a mesma.
+    - **Os portões não são guardados:** cada leitura refaz a leitura da paridade (com o teto de 500 funcionalidades) e das verificações. Com mais de 500 funcionalidades
+      no legado, o passo de uma que ficou de fora sai sem dado, com o motivo.
+    - **Concluir não muda o estado de paridade** nem executa nada: é o registro, com data e autor, de que os portões passavam naquele momento.
+  - **Não entregue.** Tela para escrever ou editar o vínculo (quem escreve o plano é o agente); a segunda entrega da 5.11 (a tela de observar), sem a qual o portão do
+    comportamento só passa com observação pedida pelo protocolo; desfazer uma conclusão; e o requisito não funcional declarado do documento 5, seção 7, item 4, que
+    nenhuma entrega mede.
 - **Entrega 5.9 feita (2026-12-24): tela de revisão da paridade, em Arquitetura.** É a tela em que a revisão humana do aceite acontece. Tabela e texto, sem mapa.
   - **Onde fica.** Área nova "Paridade" na lista lateral de Arquitetura, no grupo "Evolução", logo depois de "Plano de modernização". Nada dela é lido ao abrir
     Arquitetura: os dois pedidos (`modernization.pair.list` e `modernization.parity.get`) só saem quando a pessoa abre a área, por isso o item da lista não traz resumo.
@@ -1747,6 +1833,10 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 | DD-PBI-15 | Regras de negócio candidatas extraídas do código (5.16) | não nesta fase: sem árvore sintática a posição de cada condição vira ruído; o estado "regra não identificada" usa as regras aprovadas do Registro | Aberta; não bloqueia a fase 5 |
 | DD-PBI-16 | Como observar comportamento num par de tecnologias diferentes (o teste do legado não roda no moderno) | cenário de caixa-preta, de navegador ou de API, no molde da avaliação do sistema; sem ele o melhor estado é "implementado, não validado" | **Decidida (2026-12-24):** cenário de caixa-preta, de navegador ou de API, no molde da avaliação do sistema, executado no legado e no moderno; o teste do legado não é portado. Enquanto a capacidade não tiver cenário verde nos dois lados, o melhor estado dela é "implementado, não validado", e o relatório diz. O mecanismo sai do levantamento que abre a 5.11 |
 | DD-PBI-17 | Nomes na tela: "Capacidades" e "lacuna" já têm outro sentido no produto | "Funcionalidades" para capacidade e "Paridade" para o GAP | **Decidida (2026-12-24):** na tela, "Funcionalidades" para capacidade e "Paridade" para o GAP; "Capacidades" e "lacuna" seguem com o sentido que já têm no produto. No código, `Capability` e `ParityState` |
+| DD-PBI-18 | Salto de versão direto no mesmo projeto: o documento 5, seção 2, diz que a migração direta dispensa passar por cada versão intermediária, e as conferências `upgrade-path` e `upgrade-chain` recusam o passo `upgrade` que pula uma linha do caminho de LTS em LTS | manter a regra: o caminho de LTS em LTS é o que tem página oficial de mudanças incompatíveis por trecho. Se o dono quiser o salto direto, ele entra como exceção por passo, com a razão técnica escrita e a página oficial do destino, e não como padrão | Aberta (2026-12-24, vinda da 5.12); a regra não foi mudada. A troca de tecnologia entre dois projetos não é barrada: é passo `rewrite` por funcionalidade |
+| DD-PBI-19 | Passo que só entrega uma funcionalidade do legado, sem tratar divergência da avaliação de arquitetura: a conferência `grounded` o recusa, porque todo passo que não é `upgrade` precisa de uma divergência | aceitar a funcionalidade como fundamento do passo quando o plano cita o par e a funcionalidade existe na leitura da paridade; sem isso o agente precisa achar uma divergência para justificar cada funcionalidade | Aberta (2026-12-24, vinda da 5.12); a regra não foi mudada |
+| DD-PBI-20 | Quais verificações contam no portão "Verificações do projeto": hoje, só as executadas na pasta do próprio projeto moderno e do código de agora (a execução no ambiente de uma tarefa não conta, nem depois do merge), e uma só aprovada, de qualquer tipo, basta | exigir ao menos uma verificação de teste aprovada, e não só de compilação ou análise; manter a pasta do projeto como fonte, até existir prova de qual execução de tarefa corresponde ao código que chegou ao projeto | Aberta (2026-12-24, vinda da 5.12) |
+| DD-PBI-21 | Funcionalidade declarada "substituída por outra solução" ou "não aplicável": os portões do contrato e do comportamento ficam sem dado, e o passo que a entrega nunca é concluído | não concluir por portão o que a pessoa declarou fora da migração; o plano não deve ter passo para essa funcionalidade, e a conferência do plano pode passar a avisar | Aberta (2026-12-24, vinda da 5.12) |
 
 ## Riscos transversais
 
