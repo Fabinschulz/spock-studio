@@ -41,6 +41,10 @@ internal static partial class ResourceLabels
         return words.Length > 0 && words.All(word => ResourceNames.IsPortugueseWord(ResourceNames.Singular(word)));
     }
 
+    /// <summary>O nome é um identificador em inglês que o glossário conhece: num endereço em português ele não entra ao lado da área.</summary>
+    public static bool IsEnglish(string name) =>
+        !IsPortuguese(name) && Slugs.Of(name).Split('-', StringSplitOptions.RemoveEmptyEntries).Any(word => ResourceNames.IsEnglishWord(ResourceNames.Singular(word)));
+
     /// <summary>O texto informado como nome de tela: uma linha, sem espaço sobrando; nulo quando vazio ou longo demais para um menu.</summary>
     public static string? Clean(string? text)
     {

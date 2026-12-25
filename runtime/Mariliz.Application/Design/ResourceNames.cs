@@ -41,6 +41,9 @@ internal static class ResourceNames
 
     public static bool IsPortugueseWord(string singular) => Glossary.ContainsKey(singular) && !NotNames.Contains(singular);
 
+    /// <summary>A palavra é o lado inglês de uma entrada do glossário, e não também o português.</summary>
+    public static bool IsEnglishWord(string singular) => Glossary.ContainsValue(singular) && !Glossary.ContainsKey(singular);
+
     /// <summary>O índice do nome igual (sem acento, caixa e plural), ou -1: para o que não pode ser adivinhado.</summary>
     public static int Exact(string name, IReadOnlyList<string> names)
     {
