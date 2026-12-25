@@ -51,11 +51,11 @@ public static class TaskBriefComposer
         if (kind != TaskKinds.Investigation && asked > Quality.Delivery.BacklogStories.MaxCited)
         {
             limitations.Insert(0, $"Pedido grande: cita {asked} histórias do backlog, mais do que uma sessão costuma entregar e revisar. Para gastar menos e revisar cada parte, peça até {Quality.Delivery.BacklogStories.MaxCited} por tarefa.");
-            constraints.Insert(0, $"O pedido cita {asked} histórias: entregue em partes de até {Quality.Delivery.BacklogStories.MaxCited}, na ordem do backlog. Feche cada parte (testes, conferência das telas quando o projeto tiver npm run check:visual, spock_review_changes, spock_delivery_check e commit) antes de começar a próxima, e diga no fim quais ficaram para outra tarefa.");
+            constraints.Insert(0, $"O pedido cita {asked} histórias: entregue em partes de até {Quality.Delivery.BacklogStories.MaxCited}, na ordem do backlog. Feche cada parte (testes, conferência das telas quando o projeto tiver npm run check:visual, spock_review_changes, spock_delivery_check e commit) antes de começar a próxima, rode a conferência já na primeira tela pronta e diga no fim quais ficaram para outra tarefa.");
         }
         // O que fica para o fim é o que a sessão sem orçamento não faz: a conferência acompanha cada história.
         else if (kind != TaskKinds.Investigation && asked > 1)
-            constraints.Insert(0, $"O pedido cita {asked} histórias: feche uma de cada vez (testes, conferência das telas quando o projeto tiver npm run check:visual, e commit) antes de começar a próxima; não deixe a conferência para o fim.");
+            constraints.Insert(0, $"O pedido cita {asked} histórias: feche uma de cada vez (testes, conferência das telas quando o projeto tiver npm run check:visual, e commit) antes de começar a próxima; rode a conferência já na primeira tela pronta, não deixe para o fim.");
 
         return new TaskBrief(kind, risk, [.. signals.Distinct(StringComparer.Ordinal).Take(MaxSignals)], context, constraints, plan, Approvals(kind, read), limitations);
     }

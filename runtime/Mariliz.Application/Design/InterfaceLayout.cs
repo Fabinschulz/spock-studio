@@ -211,7 +211,11 @@ public sealed record InterfaceLayout(string Kind, string KindWhy, NavigationLayo
         var origin = IdeaChecks.Text(node, "origin");
         // O nome que a pessoa escreveu em "declared" no arquivo vale já, sem refazer o desenho.
         var declared = DeclaredLayout.From(node["declared"] as JsonObject);
+        var stored = resources.Select(resource => resource.Label).ToList();
         resources = InterfaceLayoutAnalyzer.ApplyLabels(resources, declared, []);
+        // Só a tela que ganhou outro nome muda de endereço: as demais ficam como o esqueleto já as criou.
+        var labeled = resources;
+        resources = InterfaceLayoutAnalyzer.AssignRoutes(resources, layoutSignals.Areas, index => labeled[index].Label != stored[index]);
         if (resources.All(resource => resource.Label is not null || ResourceLabels.IsPortuguese(resource.Name)))
             questions.RemoveAll(question => question.Id == InterfaceLayoutAnalyzer.NamesQuestion);
         return new InterfaceLayout(kind, IdeaChecks.Text(node, "kindReason"), navigationLayout, resources, layoutSignals, questions, declared,

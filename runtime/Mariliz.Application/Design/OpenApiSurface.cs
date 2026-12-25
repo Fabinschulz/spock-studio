@@ -95,6 +95,111 @@ internal static partial class OpenApiSurface
         string? Value(string key) => scheme[key] is JsonValue value && value.TryGetValue<string>(out var content) ? content : null;
     }
 
+    /// <summary>
+    /// O parâmetro que as leituras exigem e que o contrato não deixa listar (tenant, empresa, unidade): sem ele nenhuma dessas telas mostra dado.
+    /// </summary>
+    /// <param name="Parameter">O nome como o contrato o escreve.</param>
+    /// <param name="Resources">Os recursos cujas leituras pedem o parâmetro.</param>
+    public sealed record Context(string Parameter, IReadOnlyList<string> Resources);
+
+    public static Context? RequiredContext(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || Parse(text) is not { } root || root["paths"] is not JsonObject paths) return null;
+
+        var reads = new List<(string Resource, IReadOnlyList<string> Parameters)>();
+        var listable = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (path, item) in paths)
+        {
+            if (item is not JsonObject pathItem || pathItem["get"] is not JsonObject get) continue;
+            var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries).Where(segment => segment != "api" && !VersionSegment().IsMatch(segment)).ToList();
+            var firstStatic = segments.FindIndex(segment => !segment.StartsWith('{'));
+            if (firstStatic < 0) continue;
+            // Uma leitura sem parâmetro no caminho lista o que o último trecho nomeia: o contexto listável sai de uma escolha na própria tela.
+            if (!segments.Any(segment => segment.StartsWith('{'))) listable.Add(Plain(segments[^1]));
+            if (InfraSegments.Contains(segments[firstStatic].ToLowerInvariant())) continue;
+            reads.Add((TitleOf(segments[firstStatic]), ContextCandidates(root, get, pathItem)));
+        }
+
+        var single = reads.Select(read => read.Resource).Distinct(StringComparer.Ordinal).Count() == 1;
+        var best = reads.SelectMany(read => read.Parameters).Distinct(StringComparer.Ordinal)
+            .Select(name => (Name: name, Stem: Plain(name)[..^2], Reads: reads.Where(read => read.Parameters.Contains(name)).ToList()))
+            .Where(item => item.Stem.Length > 0 && !Plurals(item.Stem).Any(listable.Contains))
+            .Where(item => item.Reads.Select(read => read.Resource).Distinct(StringComparer.Ordinal).Count() >= 2 && item.Reads.Count * 2 > reads.Count
+                           || single && item.Reads.Count == reads.Count && !Plurals(item.Stem).Contains(Plain(item.Reads[0].Resource)))
+            .OrderByDescending(item => item.Reads.Count).ThenBy(item => item.Name, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (best.Name is null) return null;
+
+        var resources = reads.GroupBy(read => read.Resource, StringComparer.Ordinal)
+            .Where(group => group.Count(read => read.Parameters.Contains(best.Name)) * 2 >= group.Count())
+            .Select(group => group.Key).ToList();
+        return new Context(best.Name, resources);
+
+        static string Plain(string value) => value.Replace("-", "").Replace("_", "").Replace(" ", "").ToLowerInvariant();
+
+        static string[] Plurals(string stem) => [stem, stem + "s", stem + "es", stem.EndsWith('y') ? stem[..^1] + "ies" : stem + "s"];
+    }
+
+    // Os identificadores que a leitura pede no caminho ou na query (o opcional declarado fica de fora): candidatos a contexto.
+    private static IReadOnlyList<string> ContextCandidates(JsonObject root, JsonObject operation, JsonObject pathItem)
+    {
+        var names = new List<string>();
+        foreach (var source in new[] { pathItem["parameters"], operation["parameters"] })
+        {
+            if (source is not JsonArray array) continue;
+            foreach (var entry in array.OfType<JsonObject>())
+            {
+                var parameter = Resolve(root, entry);
+                var place = Text(parameter["in"]).ToLowerInvariant();
+                if (place is not ("query" or "path")) continue;
+                if (place == "query" && Text(parameter["required"]).Equals("false", StringComparison.OrdinalIgnoreCase)) continue;
+                var name = Text(parameter["name"]).Trim();
+                // O nome vai para o código gerado: só identificador.
+                if (ContextName().IsMatch(name) && !names.Contains(name)) names.Add(name);
+            }
+        }
+        return names;
+    }
+
+    [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9_]{0,40}(Id|ID|_id)$")]
+    private static partial Regex ContextName();
+
+    /// <summary>Os valores de texto dos enums do contrato (estados, tipos, códigos de erro): o que a tela precisa nomear em vez de mostrar cru.</summary>
+    public static IReadOnlyList<string> Codes(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || Parse(text) is not { } root || root["paths"] is not JsonObject) return [];
+        var codes = new List<string>();
+        Walk(root);
+        return codes;
+
+        void Walk(JsonNode? node)
+        {
+            if (node is JsonArray list)
+            {
+                foreach (var item in list) Walk(item);
+                return;
+            }
+            // O enum de um parâmetro de ordenação nomeia campos, não o que a pessoa lê.
+            if (node is not JsonObject map || SortNames.Contains(Text(map["name"]).ToLowerInvariant())) return;
+            if (map["enum"] is JsonArray values)
+                foreach (var value in values.Select(Text))
+                    if (codes.Count < MaxCodes && CodeValue().IsMatch(value) && value.ToLowerInvariant() is not ("asc" or "desc" or "true" or "false") && !codes.Contains(value))
+                        codes.Add(value);
+            foreach (var (key, child) in map)
+                // Só o enum da própria ordenação fica de fora: um schema chamado Order não é ela.
+                if (key is not ("enum" or "servers") && !key.StartsWith("x-", StringComparison.Ordinal)
+                    && !(SortNames.Contains(key.ToLowerInvariant()) && child is JsonObject leaf && leaf["enum"] is not null))
+                    Walk(child);
+        }
+    }
+
+    private const int MaxCodes = 120;
+
+    [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9_\-]{1,59}$")]
+    private static partial Regex CodeValue();
+
+    private static string TitleOf(string name) => char.ToUpperInvariant(name[0]) + name[1..].Replace('-', ' ').Replace('_', ' ');
+
     // A operação exige chave quando declara segurança com algum esquema, ou quando herda a do contrato; "security: []" a abre.
     private static bool IsSecured(JsonObject root, JsonObject operation)
     {
@@ -120,7 +225,7 @@ internal static partial class OpenApiSurface
 
         public bool Any => _list || _detail || _update || _delete || _collectionPost || _taskLists > 0 || _actions > 0 || _children.Count > 0;
 
-        public string Title => char.ToUpperInvariant(name[0]) + name[1..].Replace('-', ' ').Replace('_', ' ');
+        public string Title => TitleOf(name);
 
         public void Add(JsonObject root, string verb, List<string> rest, JsonObject operation, JsonObject pathItem, bool secured)
         {

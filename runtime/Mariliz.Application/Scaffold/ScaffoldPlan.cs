@@ -122,7 +122,16 @@ public static partial class ScaffoldPlans
         // O .gitignore vem antes de qualquer arquivo gerado: o primeiro commit já nasce sem bin, obj, node_modules, dist nem .env.
         AddGitIgnore(steps, notes, files, backend, frontend);
         if (backend) AddBackend(steps, verification, name, byId["dotnet"]);
-        if (frontend) AddFrontend(steps, verification, api, auth, directory, folderName, ProductName(files, folderName), byId, kit, design?.Theme, layout);
+        // O contrato diz o que toda tela de dados vai precisar: o identificador que as leituras exigem e os códigos que viram rótulo.
+        var contract = layout is null ? null : InterfaceSignalReader.FindContract(files);
+        var required = OpenApiSurface.RequiredContext(contract);
+        var context = required is null ? null : new ScaffoldContextParameter(required.Parameter, ScaffoldContext.Label(required.Parameter), required.Resources);
+        var codes = OpenApiSurface.Codes(contract);
+        if (context is not null)
+            notes.Add($"Contexto: as leituras do contrato exigem {context.Parameter} e nenhuma rota lista os valores. O esqueleto traz o pedido do identificador, a troca no cabeçalho e a guarda (src/shared/context); as chamadas o levam com getContextId().");
+        if (codes.Count > 0)
+            notes.Add($"Códigos do contrato: {codes.Count} valor(es) de enum em src/shared/labels/code-labels.ts, sem rótulo. Preencha o nome em português de cada um antes de mostrá-lo na tela.");
+        if (frontend) AddFrontend(steps, verification, api, auth, directory, folderName, ProductName(files, folderName), byId, kit, design?.Theme, layout, context, codes);
         steps.Add(new("D1", ScaffoldDocker.Part, "Gravar o docker-compose.yml que sobe o projeto", ".", null, ScaffoldDocker.ComposeFile, ScaffoldDocker.Compose(backend, frontend, api, directory)));
         verification.Add(new("V6", ScaffoldDocker.Part, "Construir as imagens (só se o Docker estiver instalado)", ".", "docker compose build", null, null));
         var record = Record(technologies, notes, catalog.GeneratedAt);
@@ -288,7 +297,8 @@ public static partial class ScaffoldPlans
     }
 
     private static void AddFrontend(List<ScaffoldStep> steps, List<ScaffoldStep> verification, FrontendApi api, FrontendAuth auth, string directory,
-        string folderName, string productName, Dictionary<string, ScaffoldTechnology> byId, bool kit, InterfaceTheme? theme, InterfaceLayout? layout)
+        string folderName, string productName, Dictionary<string, ScaffoldTechnology> byId, bool kit, InterfaceTheme? theme, InterfaceLayout? layout,
+        ScaffoldContextParameter? context, IReadOnlyList<string> codes)
     {
         ScaffoldTechnology node = byId["node"], react = byId["react"], vite = byId["vite"], axios = byId["axios"], zod = byId["zod"], query = byId["tanstack-query"];
         var root = directory == RootDirectory;
@@ -310,7 +320,7 @@ public static partial class ScaffoldPlans
         steps.Add(new("F8", ScaffoldFrontend.Part, "Gravar o tsconfig.app.json com o alias @/", directory, null, ScaffoldFrontend.TsConfigFile, ScaffoldFrontend.TsConfigApp));
         AddHttpLayer(steps, auth, directory, kit);
         AddTests(steps, auth, directory, byId, structure: layout is null || ScaffoldStructure.Of(layout).UsesFeatureFolders);
-        if (kit) AddKit(steps, directory, layout, theme, new(productName, auth.Kind == FrontendAuthKind.ApiKeyHeader, api == FrontendApi.Existing));
+        if (kit) AddKit(steps, directory, layout, theme, new(productName, auth.Kind == FrontendAuthKind.ApiKeyHeader, api == FrontendApi.Existing, context, codes));
         else
         {
             steps.Add(new("A1", Frontend, "Remover a tela de exemplo do template do Vite", directory, ScaffoldFrontend.RemoveTemplateApp, null, null));

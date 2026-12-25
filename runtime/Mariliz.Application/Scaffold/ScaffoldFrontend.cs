@@ -87,7 +87,8 @@ internal static class ScaffoldFrontend
           resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
           build: { rolldownOptions: { output: { codeSplitting: { groups: vendorGroups } } } },
           // Cada teste fica ao lado da unidade que testa e os transversais em src/test; o setup liga os matchers do jest-dom e limpa o DOM a cada teste.
-          test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
+          // Os arquivos rodam em paralelo e disputam a máquina: o limite de 5 s do padrão reprova um teste diferente a cada rodada.
+          test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], include: ['src/**/*.test.{ts,tsx}'], testTimeout: 20_000 },
         })
 
         """;
@@ -117,7 +118,8 @@ internal static class ScaffoldFrontend
             build: { rolldownOptions: { output: { codeSplitting: { groups: vendorGroups } } } },
             server: apiProxy ? { proxy: { '/api': { target: apiProxy, changeOrigin: true } } } : undefined,
             // Cada teste fica ao lado da unidade que testa e os transversais em src/test; o setup liga os matchers do jest-dom e limpa o DOM a cada teste.
-            test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
+            // Os arquivos rodam em paralelo e disputam a máquina: o limite de 5 s do padrão reprova um teste diferente a cada rodada.
+            test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], include: ['src/**/*.test.{ts,tsx}'], testTimeout: 20_000 },
           }
         })
 
@@ -711,8 +713,11 @@ internal static class ScaffoldFrontend
 
     public const string TestSetup = """
         import '@testing-library/jest-dom/vitest'
-        import { cleanup } from '@testing-library/react'
+        import { cleanup, configure } from '@testing-library/react'
         import { afterEach } from 'vitest'
+
+        // Com a máquina ocupada, a tela carregada sob demanda passa de um segundo, o padrão do findBy.
+        configure({ asyncUtilTimeout: 10_000 })
 
         // Sem os globais do Vitest o Testing Library não limpa o DOM sozinho: cada teste começa com a tela vazia.
         afterEach(() => cleanup())

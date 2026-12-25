@@ -299,8 +299,10 @@ internal static class ScaffoldKit
         """;
 
     public const string Columns = """
-        import { useMediaQuery, useTheme } from '@mui/material'
+        import { Tooltip } from '@mariliz/ui-kit'
+        import { IconButton, useMediaQuery, useTheme } from '@mui/material'
         import type { GridColDef, GridColumnVisibilityModel, GridValidRowModel } from '@mui/x-data-grid'
+        import { createElement, type ComponentType } from 'react'
 
         // Colunas do DataTable: o kit centraliza a que não diz o alinhamento. Texto à esquerda, número à direita, e flex em vez de largura fixa,
         // para a tabela caber na tela sem rolagem horizontal.
@@ -326,6 +328,40 @@ internal static class ScaffoldKit
           const phone = useMediaQuery(theme.breakpoints.down('sm'))
           if (!phone) return {}
           return Object.fromEntries(columns.map((column) => [column.field, column.field === 'actions' || keep.includes(column.field)]))
+        }
+
+        export interface RowAction<R> {
+          /** O que o botão faz, em uma ou duas palavras: é o balão e o começo do nome acessível. */
+          label: string
+          icon: ComponentType
+          onClick: (row: R) => void
+          /** A ação que não vale para a linha não aparece. */
+          hidden?: (row: R) => boolean
+        }
+
+        /**
+         * A coluna "actions": um botão de ícone por ação, com o balão e o nome do registro no nome acessível. Botão com texto na linha quebra em duas
+         * no celular: o texto vai no balão.
+         */
+        export function actionsColumn<R extends GridValidRowModel>(actions: RowAction<R>[], nameOf: (row: R) => string): GridColDef<R> {
+          return {
+            field: 'actions',
+            headerName: 'Ações',
+            width: Math.max(96, 24 + actions.length * 44),
+            sortable: false,
+            align: 'right',
+            headerAlign: 'right',
+            renderCell: ({ row }) =>
+              actions
+                .filter((action) => !action.hidden?.(row))
+                .map((action) =>
+                  createElement(Tooltip, {
+                    key: action.label,
+                    title: action.label,
+                    children: createElement(IconButton, { 'aria-label': `${action.label} ${nameOf(row)}`, onClick: () => action.onClick(row) }, createElement(action.icon)),
+                  }),
+                ),
+          }
         }
 
         """;

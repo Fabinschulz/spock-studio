@@ -54,6 +54,7 @@ public static class InterfaceLayoutAnalyzer
 
         (resources, navigation) = ComposeScreens(resources, navigation, signals, declared, divergences);
         resources = ApplyLabels(resources, declared, divergences);
+        resources = AssignRoutes(resources, signals.Areas, _ => true);
         AskOpenQuestions(signals, kind, resources, questions);
 
         // A estrutura de pastas do código sai do framework e dos recursos já decididos; a escolha de outro estilo só vale com o motivo.
@@ -192,7 +193,8 @@ public static class InterfaceLayoutAnalyzer
         if (resource.Actions > 0) reasons.Add(ActionReason(resource));
 
         var area = string.IsNullOrWhiteSpace(resource.Area) ? null : resource.Area;
-        return new ResourceLayout(resource.Name, resource.Slug, area, list, filterForm, paginated, filterForm != FilterForms.None, create, edit, detail, resource.Delete, RouteOf(area, resource.Slug, signals), assumed, string.Join(" ", reasons), resource.Actions, resource.ImpactActions, resource.Workspace, resource.Label);
+        // O endereço só é decidido no fim (AssignRoutes), com os nomes de tela e as telas compostas já no lugar.
+        return new ResourceLayout(resource.Name, resource.Slug, area, list, filterForm, paginated, filterForm != FilterForms.None, create, edit, detail, resource.Delete, "", assumed, string.Join(" ", reasons), resource.Actions, resource.ImpactActions, resource.Workspace, resource.Label);
     }
 
     // As ações do contrato (POST/PUT/DELETE que não são cadastro): as de impacto, sem nada a preencher, confirmam numa janela; as que pedem dados seguem a regra de formulário.
@@ -294,7 +296,7 @@ public static class InterfaceLayoutAnalyzer
             if (covered.Count == 0) continue;
 
             var own = ResourceNames.Exact(choice.Name, names);
-            var screen = own >= 0 ? result[own] : ComposedScreen(choice, covered, signals);
+            var screen = own >= 0 ? result[own] : ComposedScreen(choice, covered);
             if (own >= 0 && choice.Label is not null) result[own] = screen = screen with { Label = choice.Label };
             var removed = covered.Where(resource => resource.Name != screen.Name).Select(resource => resource.Name).ToList();
             if (own < 0) result.Insert(result.IndexOf(covered[0]), screen);
@@ -313,18 +315,50 @@ public static class InterfaceLayoutAnalyzer
         return (result, navigation with { Areas = areas });
     }
 
-    private static ResourceLayout ComposedScreen(DeclaredResource choice, IReadOnlyList<ResourceLayout> covered, InterfaceSignals signals)
+    private static ResourceLayout ComposedScreen(DeclaredResource choice, IReadOnlyList<ResourceLayout> covered)
     {
         var slug = Slugs.Of(choice.Name);
         var area = covered[0].Area;
         return new ResourceLayout(choice.Name, slug, area, ListPresentations.None, FilterForms.None, false, false, null, null, InteractionPatterns.Page, false,
-            RouteOf(area, slug, signals), covered.Any(resource => resource.Assumed),
+            "", covered.Any(resource => resource.Assumed),
             $"Tela pedida que reúne {string.Join(", ", covered.Select(resource => resource.Name))}: cada parte segue o formato do recurso dela.",
             covered.Sum(resource => resource.Actions), covered.Sum(resource => resource.ConfirmActions), Workspace: true, Label: choice.Label);
     }
 
-    private static string RouteOf(string? area, string slug, InterfaceSignals signals) =>
-        area is not null && Slugs.Of(area) != Slugs.Of(DefaultArea) && signals.Areas >= 2 ? $"/{Slugs.Of(area)}/{slug}" : $"/{slug}";
+    /// <summary>
+    /// O endereço de cada tela, num idioma só. Sem área, segue o contrato. Sob a área (quando há mais de uma), o trecho é o nome de tela ou o do contrato;
+    /// um identificador em inglês sem nome de tela não fica ao lado da área em português: sozinho no grupo, o endereço é o da área; acompanhado, é só ele.
+    /// </summary>
+    internal static List<ResourceLayout> AssignRoutes(List<ResourceLayout> resources, int areas, Func<int, bool> recompute)
+    {
+        var result = new List<ResourceLayout>(resources);
+        var taken = new HashSet<string>(result.Where((_, index) => !recompute(index)).Select(resource => resource.Route), StringComparer.Ordinal) { "/" };
+        for (var index = 0; index < result.Count; index++)
+        {
+            if (!recompute(index)) continue;
+            var resource = result[index];
+            var candidates = new List<string>();
+            if (resource.Area is { } area && Slugs.Of(area) != Slugs.Of(DefaultArea) && areas >= 2)
+            {
+                var prefix = "/" + Slugs.Of(area);
+                var segment = resource.Label is { } label && Slugs.Of(label).Length > 0 ? Slugs.Of(label) : resource.Slug;
+                var foreign = resource.Label is null && ResourceLabels.IsEnglish(resource.Name);
+                var alone = result.Count(other => other.Area == resource.Area) == 1;
+                if (alone && (foreign || "/" + segment == prefix)) candidates.Add(prefix);
+                if (foreign) candidates.Add("/" + resource.Slug);
+                candidates.Add($"{prefix}/{segment}");
+                candidates.Add($"{prefix}/{resource.Slug}");
+            }
+            candidates.Add("/" + resource.Slug);
+
+            var route = candidates.FirstOrDefault(candidate => !taken.Contains(candidate));
+            for (var copy = 2; route is null; copy++)
+                if (!taken.Contains($"{candidates[0]}-{copy}")) route = $"{candidates[0]}-{copy}";
+            taken.Add(route);
+            result[index] = resource with { Route = route };
+        }
+        return result;
+    }
 
     private static string? Missing(string what, string? current, string? chosen) => current is null && chosen is not null ? what : null;
 

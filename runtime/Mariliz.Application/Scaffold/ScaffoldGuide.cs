@@ -24,7 +24,10 @@ internal static class ScaffoldGuide
         "  (PageContainer, PageHeader, ControlRow e Section), sem espaçamento próprio. O Provider já está no src/shared/ui/app-provider.tsx; formulários\n" +
         "  usam FormProvider com zodResolver; links e abas navegam por href. Toda tela que busca dados trata carregando, vazio e erro, e todo teste de tela\n" +
         "  inclui a verificação de acessibilidade (src/test/axe.ts). Não desligue o Provider nem troque a fonte. O \"Sem dado\" é o NO_DATA do modelo\n" +
-        "  de página, e o src/shared/ui/theme.test.ts reprova os dois traços em src/.\n";
+        "  de página, e o src/shared/ui/theme.test.ts reprova os dois traços em src/.\n" +
+        "- Lista, filtro, ações da linha, detalhe e confirmação já vêm prontos (src/shared/ui/list, ui/page/columns, ui/detail e ui/confirm): use-os, não escreva\n" +
+        "  outros. Código devolvido pela API vira rótulo por codeLabel (src/shared/labels). No SelectField as opções vão na prop options: MenuItem filho é\n" +
+        "  ignorado. Já na primeira tela pronta rode npm run check:visual, sem esperar o fim.\n";
 
     private static string AuthRule(FrontendAuth auth) => auth.Kind switch
     {

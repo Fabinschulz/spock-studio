@@ -3,10 +3,10 @@ using System.Text.Json;
 namespace Mariliz.Application.Scaffold;
 
 /// <summary>
-/// O que a casca do projeto novo precisa saber além das telas: o nome do produto, se há chave de acesso para pedir e para sair e se o
-/// frontend chama uma API que já existe.
+/// O que a casca do projeto novo precisa saber além das telas: o nome do produto, se há chave de acesso para pedir e para sair, se o
+/// frontend chama uma API que já existe, o identificador que as leituras exigem e os códigos que o contrato devolve.
 /// </summary>
-internal sealed record ScaffoldShell(string ProductName, bool KeyGate, bool ExistingApi = false)
+internal sealed record ScaffoldShell(string ProductName, bool KeyGate, bool ExistingApi = false, ScaffoldContextParameter? Context = null, IReadOnlyList<string>? Codes = null)
 {
     public static ScaffoldShell Plain(string productName) => new(productName, false);
 }

@@ -113,7 +113,9 @@ public sealed class ScaffoldClientFacingTests
         var files = Files(layout);
 
         var navigation = files[ScaffoldLayout.NavigationFile];
-        Assert.Contains("path: \"/catalogo\"", navigation);
+        // Sozinho no grupo e com o mesmo nome, o endereço é um trecho só, num idioma.
+        Assert.Contains("href: \"/catalogo\"", navigation);
+        Assert.DoesNotContain("/catalogo/catalog", navigation);
         Assert.DoesNotContain("title: \"Catálogo\"", navigation);
         Assert.Contains("if (group && !group.title) return", files["src/shared/layout/app-layout.tsx"]);
         Assert.Contains("const loose = navigation.filter((group) => !group.title)", files[ScaffoldKit.HomeFile]);
