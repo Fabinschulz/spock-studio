@@ -48,6 +48,7 @@ internal static class UiKitGuidance
         text.Append("- Colors, spacing, typography and radius come from the theme (`sx`, `useTheme`): no hex colors or ad hoc CSS for what the theme covers. Light and dark themes both must work.\n");
         text.Append("- The kit does not provide routing, data fetching or anything it does not export: use the libraries the project already has and style them with the theme.\n\n");
         AppendInventory(text, inventory);
+        AppendPieces(text);
         AppendTheme(text, decision?.Theme);
         AppendPageModel(text);
         AppendNavigation(text);
@@ -73,6 +74,20 @@ internal static class UiKitGuidance
         text.Append("Each tab is an address, so give each view its own route and, when the breadcrumb is built from `src/shared/layout/navigation.ts`, register its label in `pageLabels` there, or the breadcrumb shows the address. ");
         text.Append("`DataTable` already brings Portuguese pagination from the theme: ");
         text.Append("do not pass `labelRowsPerPage` or `localeText`, which replace the whole translation and bring the rest back in English.\n\n");
+    }
+
+    // O que o esqueleto já traz: sem dizer, cada tarefa escreve a própria tabela paginada, gaveta e confirmação, e o orçamento acaba antes das telas.
+    private static void AppendPieces(StringBuilder text)
+    {
+        text.Append("### Use the pieces the project already has\n\n");
+        text.Append("A project created by Spock ships these under `src/shared/`: when they exist, build every screen with them and never write a second version.\n\n");
+        text.Append("- List: `useListParams(['search'])` (`ui/list/use-list-params`) keeps page, page size and filters in the URL; `ListTable` (`ui/list/list-table`) takes the `useQuery` result and handles server ");
+        text.Append("pagination, loading, empty and error; `FilterBar` (`ui/list/filter-bar`) is the filter line, or a side panel with `drawer`.\n");
+        text.Append("- Row actions: `actionsColumn` (`ui/page/columns`), one icon button per action. A text button inside a cell breaks in two lines on a phone.\n");
+        text.Append("- Detail: `DetailDrawer` (`ui/detail/detail-drawer`). Confirmation: `ConfirmDialog` and `ActionBar` (`ui/confirm/`).\n");
+        text.Append("- Codes: what the API returns as a code or enum is never written on screen: `codeLabel` (`labels/code-labels`), with the Portuguese label filled in for every code, also in filter and form options.\n");
+        text.Append("- Required identifier (tenant, company): when `context/` exists, the header already switches it and `RequireContext` asks for it; calls read it with `getContextId()`. Do not build another selector.\n");
+        text.Append("- The kit's `SelectField` and `SelectFormField` take their options from the `options` prop (`[{ label, value }]`): `MenuItem` children are ignored and the list opens empty.\n\n");
     }
 
     private static void AppendTheme(StringBuilder text, InterfaceTheme? theme)
@@ -126,6 +141,7 @@ internal static class UiKitGuidance
     {
         text.Append("### Check the screen before delivering\n\n");
         text.Append("Check each screen as soon as it is ready, before starting the next one, not once at the end: a session that runs out at the end delivers screens nobody measured. ");
+        text.Append("Run it on the first screen as soon as it renders (`npm run check:visual -- part-of-the-name` opens only the matching screens): what it reports there, fix before repeating the pattern. ");
         text.Append("Tests, lint, build and review can all pass with a broken layout: jsdom does not draw. When the project has `npm run check:visual`, run it: it opens every screen on a phone, ");
         text.Append("an intermediate (1000px) and a desktop width, and fails on cut text or tabs, squeezed or overlapping elements, fields and buttons of different heights on one line and a lone dash; register new screens, dialogs and sample API responses in `scripts/visual-screens.mjs`; a sample response no screen asks for fails, so put the steps that pick the context (the tenant, for example) in `prepare`. ");
         text.Append("Without the script, run the app and open it at 1366x820 and 390x800, in the light and in the dark theme. ");
@@ -186,7 +202,10 @@ internal static class UiKitGuidance
                 lines.Add("Tabela: linha com a altura do conteúdo (getRowHeight 'auto', nunca a altura fixa, que sobrepõe o texto que quebra); no celular ficam a coluna que identifica, no máximo mais uma curta e as ações " +
                           "(columnVisibilityModel), o resto no detalhe da linha; sem detalhe, cartões no celular.");
                 lines.Add("Abas: o TabBar do kit sempre com variant=\"scrollable\" (sem isso, no celular as últimas ficam fora de alcance).");
-                lines.Add("A cada tela pronta, antes de começar a próxima (não só no fim), rode npm run check:visual (cada tela em celular, janela intermediária e computador; reprova corte, aperto, sobreposição, campo e botão de alturas diferentes e travessão no lugar de dado) e cadastre telas, janelas e " +
+                lines.Add("Peças prontas em src/shared, quando existirem, em vez de escrever outras: lista (useListParams, ListTable, FilterBar em ui/list), actionsColumn (ui/page/columns, botão de ícone: texto na célula quebra no celular), " +
+                          "DetailDrawer (ui/detail), ConfirmDialog (ui/confirm), codeLabel (labels/code-labels: preencha o rótulo de cada código, nenhum código cru na tela) e o contexto obrigatório (context/, com getContextId()). " +
+                          "No SelectField e no SelectFormField as opções vão na prop options: MenuItem filho é ignorado e a lista abre vazia.");
+                lines.Add("Já na primeira tela pronta, e depois a cada tela, antes de começar a próxima (não só no fim), rode npm run check:visual (cada tela em celular, janela intermediária e computador; reprova corte, aperto, sobreposição, campo e botão de alturas diferentes e travessão no lugar de dado) e cadastre telas, janelas e " +
                           "respostas de exemplo novas em scripts/visual-screens.mjs (resposta que nenhuma tela pede reprova: os passos que escolhem o contexto, como o tenant, vão em prepare); sem o script, abra o app em 1366x820 e 390x800, no claro e no escuro, e meça. Diga o que conferiu. " +
                           "Teclado e leitor de tela não conferidos são lacuna declarada, não pronto.");
                 break;

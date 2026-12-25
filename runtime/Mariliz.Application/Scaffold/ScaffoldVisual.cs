@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using Mariliz.Application.Design;
 
 namespace Mariliz.Application.Scaffold;
@@ -22,14 +23,16 @@ internal static class ScaffoldVisual
     public static readonly (string Package, string Version) Driver = ("playwright-core", "1.66.1");
 
     /// <param name="keyGate">O app pede a chave de acesso: a conferência passa pela tela de acesso antes de cada tela.</param>
-    public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout? layout, bool keyGate = false, bool existingApi = false) =>
+    /// <param name="contextRoute">Uma tela que depende do contexto: conferida também sem ele e com a troca aberta.</param>
+    public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout? layout, bool keyGate = false, bool existingApi = false,
+        ScaffoldContextParameter? context = null, string? contextRoute = null, IReadOnlyList<string>? codes = null) =>
     [
         (CheckFile, "Gravar a conferência visual: cada tela em celular, janela intermediária e computador", Check),
         (MeasureFile, "Gravar as medições da conferência visual: corte, aperto, sobreposição, altura, travessão e rolagem", Measure),
-        (ScreensFile, "Gravar o que a conferência visual abre, com os dados de exemplo da API", Screens(layout, keyGate, existingApi))
+        (ScreensFile, "Gravar o que a conferência visual abre, com os dados de exemplo da API", Screens(layout, keyGate, existingApi, context, contextRoute, codes ?? []))
     ];
 
-    private static string Screens(InterfaceLayout? layout, bool keyGate, bool existingApi)
+    private static string Screens(InterfaceLayout? layout, bool keyGate, bool existingApi, ScaffoldContextParameter? context, string? contextRoute, IReadOnlyList<string> codes)
     {
         var examples = layout is null ? [] : ScaffoldScreens.Examples(layout, existingApi);
         var api = new StringBuilder();
@@ -67,6 +70,12 @@ internal static class ScaffoldVisual
         text.Append("// \"open\" são os cliques, pelo papel e pelo nome acessível, até o estado a conferir.\n");
         // No celular o menu abre numa gaveta: confere também aberto.
         if (layout is not null) screens.Insert(0, "  { name: 'menu', route: '/', only: 'celular', open: [{ role: 'button', name: 'Abrir menu de navegação' }] },\n");
+        if (contextRoute is not null)
+        {
+            var route = JsonSerializer.Serialize(contextRoute);
+            screens.Append($"  {{ name: 'sem-contexto', route: {route}, storage: {{}} }},\n");
+            screens.Append($"  {{ name: 'trocar-contexto', route: {route}, open: [{{ role: 'button', name: /Trocar$/ }}] }},\n");
+        }
         // A tela de acesso é conferida como está, sem passar por ela.
         if (keyGate) screens.Insert(0, "  { name: 'acesso', route: '/', public: true },\n");
         text.Append("export const screens = [\n").Append(screens).Append("]\n\n");
@@ -76,9 +85,18 @@ internal static class ScaffoldVisual
             ? $"\n  {{ label: '{ScaffoldAccess.KeyLabel}', value: 'chave-de-exemplo' }},\n  {{ role: 'button', name: '{ScaffoldAccess.SubmitLabel}' }},\n"
             : "").Append("]\n\n");
         text.Append("// Os passos que escolhem o contexto sem o qual a tela fica vazia (tenant, empresa, unidade), depois do acesso e no mesmo formato.\n");
-        text.Append("export const prepare = []\n");
+        text.Append("export const prepare = []\n\n");
+        text.Append("// O que a tela lê do sessionStorage antes de abrir (o contexto escolhido). Uma entrada de screens pode trazer o próprio storage.\n");
+        text.Append("export const storage = {").Append(context is null ? "" : $"\n  '{ScaffoldContext.StorageKey(context)}': '{ScaffoldContext.Example}',\n").Append("}\n\n");
+        text.Append("// Os códigos do contrato: um deles escrito na tela reprova. Nos dados de exemplo, use os códigos como a API os devolve.\n");
+        text.Append("export const codes = [").Append(string.Join(", ", codes.Where(Unmistakable).Select(code => $"'{code}'"))).Append("]\n");
         return text.ToString();
     }
+
+    // Só o que não se confunde com uma palavra da tela: com separador, todo em maiúsculas ou duas palavras coladas.
+    private static bool Unmistakable(string code) =>
+        code.Contains('_') || code.Contains('-') || code.Length >= 3 && code.All(char.IsAsciiLetterUpper)
+        || code.Zip(code.Skip(1)).Any(pair => char.IsAsciiLetterLower(pair.First) && char.IsAsciiLetterUpper(pair.Second));
 
     private const string Check = """
         // Conferência visual: abre cada tela num navegador de verdade, em largura de celular e de computador (no tema claro e no escuro) e numa
@@ -98,7 +116,7 @@ internal static class ScaffoldVisual
         ]
         const themes = ['light', 'dark']
         const report = 'visual-report'
-        const { access, api, screens, prepare = [] } = project
+        const { access, api, screens, prepare = [], storage = {}, codes = [] } = project
         const PARALLEL = 4
 
         // O navegador do próprio computador serve: nada é baixado.
@@ -154,6 +172,9 @@ internal static class ScaffoldVisual
 
         async function open(browser, server, viewport, theme, screen, missing) {
           const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: 'reduce' })
+          await context.addInitScript((entries) => {
+            for (const [key, value] of Object.entries(entries)) sessionStorage.setItem(key, value)
+          }, screen.storage ?? storage)
           const page = await context.newPage()
           const errors = []
           page.on('pageerror', (error) => errors.push(`erro na tela: ${error.message}`))
@@ -200,7 +221,7 @@ internal static class ScaffoldVisual
           if (!access.length && !links.length && (await home.page.locator('input[type="password"]').count()))
             failures.push('a tela pede acesso: escreva os passos em access de scripts/visual-screens.mjs, ou nenhuma outra tela é conferida')
           await home.context.close()
-          const routes = [...new Set(['/', ...links])].filter((route) => !screens.some((screen) => screen.route === route && !screen.open && !screen.public))
+          const routes = [...new Set(['/', ...links])].filter((route) => !screens.some((screen) => screen.route === route && !screen.open && !screen.public && !screen.storage))
           const only = process.argv[2]
           const all = [...routes.map((route) => ({ name: route === '/' ? 'inicio' : route.slice(1).replaceAll('/', '-'), route })), ...screens].filter(
             (screen) => !only || screen.name.includes(only),
@@ -215,7 +236,7 @@ internal static class ScaffoldVisual
                 await opened.page.getByRole(step.role, { name: step.name }).first().click({ timeout: 10_000 })
                 await settle(opened.page)
               }
-              const problems = [...opened.errors, ...(await opened.page.evaluate(measure))]
+              const problems = [...opened.errors, ...(await opened.page.evaluate(measure, codes))]
               await opened.page.screenshot({ path: `${report}/${screen.name}-${viewport.id}-${theme}.png` })
               failures.push(...problems.map((problem) => `${label}: ${problem}`))
               checked++
@@ -254,7 +275,7 @@ internal static class ScaffoldVisual
 
     private const string Measure = """
         // Roda dentro da página (page.evaluate): mede o que o teste com jsdom não vê. Cada problema é uma frase; lista vazia é tela sem corte, aperto nem sobreposição.
-        export function measure() {
+        export function measure(codes = []) {
           const EDGE = 4
           const problems = []
           const width = document.documentElement.clientWidth
@@ -289,6 +310,15 @@ internal static class ScaffoldVisual
 
           if (document.documentElement.scrollWidth > width + 1) problems.push(`rolagem horizontal de ${document.documentElement.scrollWidth - width}px`)
 
+          // No celular o cabeçalho é uma linha só: menu, nome do produto e as ações que couberem.
+          const header = document.querySelector('header')
+          if (width < 600 && header && visible(header) && header.getBoundingClientRect().height > 80)
+            problems.push(`cabeçalho com ${Math.round(header.getBoundingClientRect().height)}px no celular: o que não couber numa linha vai para o menu`)
+
+          // Código do contrato escrito na tela: a pessoa lê o nome, não o valor que a API devolve.
+          const known = new Set(codes)
+          const rawCode = (text) => (known.has(text) ? text : /\b[A-Z]{2,}(?:_[A-Z]{2,})+\b/.exec(text)?.[0])
+
           // Botões e abas: rótulo numa linha só, dentro do botão, e o ícone com folga da borda.
           for (const button of document.querySelectorAll('button, [role="button"], a.MuiButton-root, [role="tab"]')) {
             if (!visible(button) || button.getBoundingClientRect().height > 120) continue
@@ -309,6 +339,9 @@ internal static class ScaffoldVisual
           for (const element of document.body.querySelectorAll('*')) {
             if (!visible(element) || element.closest('svg')) continue
             if (![...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim())) continue
+            const own = [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join('').trim()
+            const code = element.closest('code, pre') ? undefined : rawCode(own)
+            if (code) problems.push(`"${code}": código cru na tela; mostre o rótulo (src/shared/labels/code-labels.ts)`)
             // Dado ausente é "Sem dado": um texto que é só travessão ou meia-risca não diz nada.
             if (/^[\u2012-\u2015]+$/.test(element.textContent.trim())) problems.push(`${name(element.parentElement)}: só um traço no lugar do dado; escreva "Sem dado"`)
             const style = getComputedStyle(element)

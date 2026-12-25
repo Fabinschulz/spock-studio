@@ -42,6 +42,16 @@ internal static class ScaffoldLayout
         return screens;
     }
 
+    /// <summary>A tela mostra dado de um recurso cuja leitura exige o contexto, direto ou por reunir um deles.</summary>
+    internal static bool NeedsContext(InterfaceLayout layout, ScaffoldContextParameter? context, Screen screen)
+    {
+        if (context is null) return false;
+        var wanted = context.Resources.Select(Slugs.Of).ToHashSet(StringComparer.Ordinal);
+        var own = Slugs.Of(screen.Resource);
+        return wanted.Contains(own) || (layout.Declared?.Resources.Where(choice => choice.ComposesScreen && Slugs.Of(choice.Name) == own)
+            .SelectMany(choice => choice.Covers!).Any(name => wanted.Contains(Slugs.Of(name))) ?? false);
+    }
+
     /// <summary>Todos os arquivos da casca (menos o main.tsx, que já é o do kit): nome, título do passo e conteúdo.</summary>
     public static IReadOnlyList<(string File, string Title, string Content)> Files(InterfaceLayout layout, InterfaceTheme? theme = null, ScaffoldShell? shell = null)
     {
@@ -54,12 +64,13 @@ internal static class ScaffoldLayout
         // As telas que o desenho decidiu (lista, formulário, gaveta e confirmação) saem funcionando no lugar da partida.
         var examples = ScaffoldScreens.Files(layout, shell.ExistingApi);
         var working = examples.Select(file => file.File).ToHashSet(StringComparer.Ordinal);
+        var gated = screens.Where(screen => NeedsContext(layout, shell.Context, screen)).ToList();
         var files = new List<(string File, string Title, string Content)>
         {
             (NavigationFile, "Gravar a navegação do projeto, gerada da análise do formato da interface", Navigation(layout, screens, shell)),
             (LayoutFile, layout.UsesSidebar ? "Gravar o layout com o menu lateral" : "Gravar o layout com a barra superior", layout.UsesSidebar ? Sidebar(layout, shell) : TopBar(layout, shell)),
             (ScaffoldAccess.ProductFile, "Gravar o nome do produto", ScaffoldAccess.Product(shell.ProductName)),
-            (ScaffoldKit.AppFile, "Gravar o App com o layout e as rotas dos destinos", App(screens, features, ScaffoldScreens.Routes(layout, shell.ExistingApi), shell)),
+            (ScaffoldKit.AppFile, "Gravar o App com o layout e as rotas dos destinos", App(screens, features, ScaffoldScreens.Routes(layout, shell.ExistingApi), shell, gated)),
             (home, "Gravar a tela de partida, com o produto e os destinos", ScaffoldKit.ShellHome),
             (ScaffoldKit.LinkBehaviorFile, "Gravar a ligação do href do kit ao roteador", ScaffoldKit.LinkBehavior),
             (ScaffoldKit.ThemeFile, "Gravar o tema escolhido no desenho, com o roteador ligado", ScaffoldKit.Theme(theme)),
@@ -71,15 +82,17 @@ internal static class ScaffoldLayout
             (ScaffoldKit.AxeFile, "Gravar o auxiliar de acessibilidade dos testes", ScaffoldKit.Axe),
             (homeTest, "Gravar o teste da tela de partida, com acessibilidade", features ? ScaffoldKit.ShellHomeTest : ScaffoldKit.ShellHomeTest.Replace("from './index'", "from './home-page'")),
             (LayoutTestFile, "Gravar o teste do layout: navegação por teclado e acessibilidade", LayoutTest(shell)),
-            (RoutesTestFile, "Gravar o teste que abre cada rota do menu", RoutesTest(working.Count > 0, shell, layout.Navigation.Breadcrumb))
+            (RoutesTestFile, "Gravar o teste que abre cada rota do menu", RoutesTest(working.Count > 0, shell, layout.Navigation.Breadcrumb, gated.FirstOrDefault()?.Route))
         };
         files.AddRange(screens.Where(screen => !working.Contains(screen.File)).Select(screen => (screen.File, $"Gravar a tela de partida de {screen.Label}", Page(screen))));
         files.AddRange(ScaffoldExperience.Files);
+        files.AddRange(ScaffoldPieces.Files(shell.Codes ?? []));
+        if (shell.Context is { } context) files.AddRange(ScaffoldContext.Files(context));
         files.AddRange(examples);
         // Sem nenhuma lista no desenho, o exemplo da camada de service do primeiro domínio: o modelo que o agente copia nos outros.
         if (features && working.Count == 0 && ScaffoldScreens.Invents(layout, shell.ExistingApi)) files.AddRange(ScaffoldStructure.ServiceExample(layout, structure));
         if (shell.KeyGate) files.AddRange(ScaffoldAccess.Files(features));
-        files.AddRange(ScaffoldVisual.Files(layout, shell.KeyGate, shell.ExistingApi));
+        files.AddRange(ScaffoldVisual.Files(layout, shell.KeyGate, shell.ExistingApi, shell.Context, gated.FirstOrDefault()?.Route, shell.Codes));
         return files;
     }
 
@@ -140,11 +153,12 @@ internal static class ScaffoldLayout
         return items.All(item => item.Route.Count(character => character == '/') >= 2) && prefixes.Count == 1 ? prefixes[0] : null;
     }
 
-    private static string App(IReadOnlyList<Screen> screens, bool features, IReadOnlyList<(string Route, string Component, string Import)> extra, ScaffoldShell shell)
+    private static string App(IReadOnlyList<Screen> screens, bool features, IReadOnlyList<(string Route, string Component, string Import)> extra, ScaffoldShell shell, IReadOnlyList<Screen> gated)
     {
         var text = new StringBuilder();
         text.Append($"import {{ EmptyState }} from '@mariliz/ui-kit'\nimport {{ lazy{(shell.KeyGate ? ", Suspense" : "")} }} from 'react'\nimport {{ Route, Routes }} from 'react-router-dom'\n");
         if (shell.KeyGate) text.Append("import { useApiKey } from '@/shared/auth'\n");
+        if (gated.Count > 0) text.Append("import { RequireContext } from '@/shared/context'\n");
         text.Append("import { AppLayout } from '@/shared/layout/app-layout'\n");
         if (shell.KeyGate) text.Append("import { PageSkeleton } from '@/shared/ui/feedback/page-skeleton'\n");
         text.Append("import { PageContainer, PageHeader } from '@/shared/ui/page'\n\n");
@@ -158,7 +172,13 @@ internal static class ScaffoldLayout
         if (shell.KeyGate) text.Append(Gate);
         text.Append("  return (\n    <Routes>\n      <Route element={<AppLayout />}>\n");
         text.Append("        <Route path=\"/\" element={<HomePage />} />\n");
-        foreach (var screen in screens) text.Append($"        <Route path={{{Literal(screen.Route)}}} element={{<{screen.Component} />}} />\n");
+        foreach (var screen in screens)
+        {
+            var element = $"<{screen.Component} />";
+            // Sem o contexto a tela pede o identificador antes de buscar qualquer dado.
+            if (gated.Contains(screen)) element = $"<RequireContext title={{{Literal(screen.Label)}}}>{element}</RequireContext>";
+            text.Append($"        <Route path={{{Literal(screen.Route)}}} element={{{element}}} />\n");
+        }
         foreach (var page in extra) text.Append($"        <Route path={{{Literal(page.Route)}}} element={{<{page.Component} />}} />\n");
         text.Append("        <Route\n          path=\"*\"\n          element={\n            <PageContainer>\n              <PageHeader title=\"Página não encontrada\" />\n              <EmptyState title=\"Este endereço não existe\">Escolha um destino no menu.</EmptyState>\n            </PageContainer>\n          }\n        />\n");
         text.Append("      </Route>\n    </Routes>\n  )\n}\n");
@@ -201,11 +221,15 @@ internal static class ScaffoldLayout
         "import { useState } from 'react'\nimport { Outlet, useLocation } from 'react-router-dom'\n" +
         (pageWidth || layout.Navigation.Breadcrumb ? "import { PageWidth } from '@/shared/ui/page'\n" : "") +
         (shell.KeyGate ? "import { clearApiKey } from '@/shared/auth'\n" : "") +
+        (shell.Context is null ? "" : $"import {{ ContextSwitcher{(shell.KeyGate ? ", forgetContextId" : "")} }} from '@/shared/context'\n") +
         "import { PRODUCT_NAME } from '@/shared/product'\n" +
         "import { RouteBoundary } from '@/shared/ui/feedback/route-boundary'\n" +
         "import { controlHeight } from '@/shared/ui/theme'\n" +
         $"import {{ homeItem, isActive, navigation{(layout.Navigation.Breadcrumb ? ", pageLabels" : "")} }} from './navigation'\nimport {{ useFocusTitle }} from './use-focus-title'\n" +
-        "\nconst destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n";
+        "\nconst destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n" +
+        (shell is { KeyGate: true, Context: not null }
+            ? "\n// Sair encerra o uso: a chave e o contexto escolhido saem juntos.\nfunction leave() {\n  forgetContextId()\n  clearApiKey()\n}\n"
+            : "");
 
     // Menu lateral: o Menu do kit (recolhível, com ícone por destino), fixo ao lado do conteúdo, que recua pela largura medida. No celular ele não cabe:
     // os mesmos destinos abrem numa gaveta, com um só cabeçalho e sem botão de recolher. Sem submenu, porque o do kit ainda aninha controles e reprova no axe.
@@ -217,9 +241,9 @@ internal static class ScaffoldLayout
         "  const items: MenuItems[] = destinations.map((item) => ({\n    title: item.label,\n    href: item.href,\n    icon: <item.icon />,\n    active: isActive(pathname, item.href),\n  }))\n" +
         "\n  return (\n    <Box sx={{ minHeight: '100vh' }}>\n" + SkipLink.Replace("          ", "      ") +
         "      {wide && (\n        // Fora do fluxo: a gaveta do Menu é fixa, e o invólucro dela tem altura mínima própria.\n        <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ position: 'absolute' }}>\n          <Menu items={items} open={expanded} onOpenChange={setExpanded} drawerWidthMain={setMenuWidth} labels={{ account: '' }} />\n        </Box>\n      )}\n" +
-        "      <Box component=\"header\" sx={{ ml: wide ? `${menuWidth}px` : 0, display: 'flex', alignItems: 'center', gap: 2, px: 2, py: 1, borderBottom: 1, borderColor: 'divider' }}>\n" +
+        "      <Box component=\"header\" sx={{ ml: wide ? `${menuWidth}px` : 0, display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 1, borderBottom: 1, borderColor: 'divider' }}>\n" +
         "        {!wide && (\n" + MenuButton("          ") + "        )}\n" +
-        ProductName("        ", ", flexGrow: 1") + LeaveButton(shell, "        ") +
+        ProductName("        ", ", flexGrow: 1") + Switcher(shell, "        ") + WideLeaveButton(shell, "        ") +
         "      </Box>\n" +
         "      {!wide && (\n" +
         "        <Drawer anchor=\"left\" open={drawerOpen} onClose={() => setDrawerOpen(false)} title=\"Menu\" closeLabel=\"Fechar o menu\">\n" +
@@ -227,7 +251,7 @@ internal static class ScaffoldLayout
         "            {destinations.map((item) => (\n              <Button\n                key={item.href}\n                href={item.href}\n                variant=\"text\"\n" +
         "                startIcon={<item.icon />}\n                sx={{ justifyContent: 'flex-start', color: 'text.primary', bgcolor: isActive(pathname, item.href) ? 'action.selected' : 'transparent' }}\n" +
         "                aria-current={isActive(pathname, item.href) ? 'page' : undefined}\n                onClick={() => setDrawerOpen(false)}\n              >\n                {item.label}\n              </Button>\n            ))}\n" +
-        "          </Box>\n        </Drawer>\n      )}\n" +
+        "          </Box>\n" + LeaveButton(shell, "          ") + "        </Drawer>\n      )}\n" +
         "      <Box component=\"main\" id=\"conteudo\" tabIndex={-1} sx={{ ml: wide ? `${menuWidth}px` : 0 }}>\n" + Breadcrumbs(layout) + Content + "      </Box>\n    </Box>\n  )\n}\n";
 
     // Com o nome visível: um ícone sozinho passa despercebido, e o nome acessível contém o que se lê.
@@ -245,15 +269,23 @@ internal static class ScaffoldLayout
         "      <Box component=\"header\" sx={{ borderBottom: 1, borderColor: 'divider' }}>\n        <PageWidth>\n          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1 }}>\n" +
         "            {wide ? (\n              <>\n                {productName}\n                <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, flexGrow: 1 }}>\n                  {links}\n                </Box>\n              </>\n            ) : (\n              <>\n" +
         MenuButton("                ") +
-        "                <Drawer anchor=\"left\" open={drawerOpen} onClose={() => setDrawerOpen(false)} title=\"Menu\" closeLabel=\"Fechar o menu\">\n                  <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>\n                    {links}\n                  </Box>\n                </Drawer>\n                {productName}\n              </>\n            )}\n" + LeaveButton(shell, "            ") + "          </Box>\n        </PageWidth>\n      </Box>\n" +
+        "                <Drawer anchor=\"left\" open={drawerOpen} onClose={() => setDrawerOpen(false)} title=\"Menu\" closeLabel=\"Fechar o menu\">\n                  <Box component=\"nav\" aria-label=\"Navegação principal\" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>\n                    {links}\n                  </Box>\n" + LeaveButton(shell, "                  ") + "                </Drawer>\n                {productName}\n              </>\n            )}\n" + Switcher(shell, "            ") + WideLeaveButton(shell, "            ") + "          </Box>\n        </PageWidth>\n      </Box>\n" +
         "      <Box component=\"main\" id=\"conteudo\" tabIndex={-1}>\n" + Breadcrumbs(layout) + Content + "      </Box>\n    </Box>\n  )\n}\n";
 
+    // Numa linha só: o nome comprido termina em reticências em vez de empurrar o cabeçalho do celular para três linhas.
     private static string ProductName(string indent, string grow) =>
-        $"{indent}<Typography variant=\"subtitle1\" component=\"p\" sx={{{{ fontWeight: 600, minWidth: 0{grow} }}}}>\n{indent}  {{PRODUCT_NAME}}\n{indent}</Typography>\n";
+        $"{indent}<Typography variant=\"subtitle1\" component=\"p\" sx={{{{ fontWeight: 600, minWidth: 0{grow}, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}}}>\n{indent}  {{PRODUCT_NAME}}\n{indent}</Typography>\n";
+
+    private static string Switcher(ScaffoldShell shell, string indent) => shell.Context is null ? "" : $"{indent}<ContextSwitcher />\n";
 
     // Só há o que encerrar quando o app pede a chave.
     private static string LeaveButton(ScaffoldShell shell, string indent) => shell.KeyGate
-        ? $"{indent}<Button variant=\"text\" startIcon={{<LogoutIcon />}} sx={{{{ minHeight: controlHeight, flexShrink: 0, color: 'text.primary' }}}} onClick={{clearApiKey}}>\n{indent}  {ScaffoldAccess.LeaveLabel}\n{indent}</Button>\n"
+        ? $"{indent}<Button variant=\"text\" startIcon={{<LogoutIcon />}} sx={{{{ minHeight: controlHeight, flexShrink: 0, color: 'text.primary' }}}} onClick={{{(shell.Context is null ? "clearApiKey" : "leave")}}}>\n{indent}  {ScaffoldAccess.LeaveLabel}\n{indent}</Button>\n"
+        : "";
+
+    // No celular a saída fica no menu: no cabeçalho não sobra lugar.
+    private static string WideLeaveButton(ScaffoldShell shell, string indent) => shell.KeyGate
+        ? $"{indent}{{wide && (\n{LeaveButton(shell, indent + "  ")}{indent})}}\n"
         : "";
 
     private const string Content = "        <RouteBoundary routeKey={pathname}>\n          <Outlet />\n        </RouteBoundary>\n";
@@ -291,6 +323,7 @@ internal static class ScaffoldLayout
         "import { render, screen, within } from '@testing-library/react'\nimport userEvent from '@testing-library/user-event'\nimport { MemoryRouter, Route, Routes } from 'react-router-dom'\nimport { describe, expect, it } from 'vitest'\n" +
         "import { AppLayout } from './app-layout'\nimport { homeItem, navigation } from './navigation'\n" +
         (shell.KeyGate ? "import { getApiKey, setApiKey } from '@/shared/auth'\n" : "") +
+        (shell is { KeyGate: true, Context: not null } ? "import { getContextId, setContextId } from '@/shared/context'\n" : "") +
         "import { PRODUCT_NAME } from '@/shared/product'\nimport { AppProvider } from '@/shared/ui/app-provider'\nimport { accessibilityViolations } from '@/test/axe'\n\n" + ViewportHelper + "\n" +
         "function renderLayout() {\n  return render(\n    <AppProvider>\n      <MemoryRouter initialEntries={['/']}>\n        <Routes>\n          <Route element={<AppLayout />}>\n            <Route path=\"/\" element={<h1>Início</h1>} />\n          </Route>\n        </Routes>\n      </MemoryRouter>\n    </AppProvider>,\n  )\n}\n\n" +
         "const destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n\n" +
@@ -305,28 +338,35 @@ internal static class ScaffoldLayout
         "  it('oferece o atalho para o conteúdo', () => {\n    setViewport(true)\n    renderLayout()\n\n    expect(screen.getByRole('link', { name: 'Pular para o conteúdo' })).toHaveAttribute('href', '#conteudo')\n  })\n\n" +
         "  it.each([false, true])('mostra o nome do produto no cabeçalho (tela larga: %s)', (wide) => {\n    setViewport(wide)\n    renderLayout()\n\n    expect(screen.getByText(PRODUCT_NAME)).toBeInTheDocument()\n  })\n" +
         (shell.KeyGate
-            ? "\n  it('Sair apaga a chave de acesso', async () => {\n    setViewport(true)\n    setApiKey('chave-de-teste')\n    renderLayout()\n\n    await userEvent.click(screen.getByRole('button', { name: 'Sair' }))\n\n    expect(getApiKey()).toBeNull()\n  })\n"
+            ? "\n  it('Sair apaga a chave de acesso', async () => {\n    setViewport(true)\n    setApiKey('chave-de-teste')\n" +
+              (shell.Context is null ? "" : "    setContextId('contexto-de-teste')\n") +
+              "    renderLayout()\n\n    await userEvent.click(screen.getByRole('button', { name: 'Sair' }))\n\n    expect(getApiKey()).toBeNull()\n" +
+              (shell.Context is null ? "" : "    expect(getContextId()).toBe('')\n") + "  })\n" +
+              "\n  it('no celular, Sair fica no menu e não no cabeçalho', async () => {\n    setViewport(false)\n    setApiKey('chave-de-teste')\n    renderLayout()\n    expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument()\n\n" +
+              "    await userEvent.click(screen.getByRole('button', { name: 'Abrir menu de navegação' }))\n    await userEvent.click(await screen.findByRole('button', { name: 'Sair' }))\n\n    expect(getApiKey()).toBeNull()\n  })\n"
             : "") +
         "})\n";
 
-    private static string RoutesTest(bool fetches, ScaffoldShell shell, bool breadcrumb)
+    private static string RoutesTest(bool fetches, ScaffoldShell shell, bool breadcrumb, string? gatedRoute)
     {
+        var gated = gatedRoute is not null;
         var render = (string entry, string indent) =>
             $"{indent}<AppProvider>\n" + (fetches ? $"{indent}  <QueryClientProvider client={{new QueryClient()}}>\n" : "") +
             $"{indent}{(fetches ? "    " : "  ")}<MemoryRouter initialEntries={{[{entry}]}}>\n{indent}{(fetches ? "      " : "    ")}<App />\n{indent}{(fetches ? "    " : "  ")}</MemoryRouter>\n" +
             (fetches ? $"{indent}  </QueryClientProvider>\n" : "") + $"{indent}</AppProvider>,\n";
         return (fetches ? "import { QueryClient, QueryClientProvider } from '@tanstack/react-query'\n" : "") +
             "import { render, screen } from '@testing-library/react'\nimport { MemoryRouter } from 'react-router-dom'\n" +
-            $"import {{ {(shell.KeyGate ? "afterEach, " : "")}{(fetches || shell.KeyGate ? "beforeEach, " : "")}describe, expect, it{(fetches ? ", vi" : "")} }} from 'vitest'\nimport App from './App'\n" +
+            $"import {{ {(shell.KeyGate || gated ? "afterEach, " : "")}{(fetches || shell.KeyGate || gated ? "beforeEach, " : "")}describe, expect, it{(fetches ? ", vi" : "")} }} from 'vitest'\nimport App from './App'\n" +
             (breadcrumb ? "import appSource from './App.tsx?raw'\n" : "") +
             (fetches ? "import { http } from '@/shared/api'\n" : "") +
             (shell.KeyGate ? "import { clearApiKey, setApiKey } from '@/shared/auth'\n" : "") +
+            (gated ? "import { forgetContextId, setContextId } from '@/shared/context'\n" : "") +
             $"import {{ homeItem, navigation{(breadcrumb ? ", pageLabels" : "")} }} from '@/shared/layout/navigation'\nimport {{ AppProvider }} from '@/shared/ui/app-provider'\n\n" +
             "const destinations = [homeItem, ...navigation.flatMap((group) => group.items)]\n\n" +
             "describe('rotas', () => {\n" +
             // A chamada fica sem resposta: o teste é do endereço, não dos dados.
-            (fetches || shell.KeyGate
-                ? "  beforeEach(() => {\n" + (shell.KeyGate ? "    setApiKey('chave-de-teste')\n" : "") +
+            (fetches || shell.KeyGate || gated
+                ? "  beforeEach(() => {\n" + (shell.KeyGate ? "    setApiKey('chave-de-teste')\n" : "") + (gated ? "    setContextId('contexto-de-teste')\n" : "") +
                   (fetches ? "    vi.spyOn(http, 'get').mockReturnValue(new Promise(() => {}))\n" : "") + "  })\n\n"
                 : "") +
             (shell.KeyGate
@@ -335,6 +375,10 @@ internal static class ScaffoldLayout
                 : "") +
             "  it.each(destinations.map((item) => [item.label, item.href]))('abre %s em %s com um único título da página', async (label, href) => {\n    render(\n" + render("href!", "      ") + "    )\n\n" +
             "    expect(await screen.findAllByRole('heading', { level: 1 })).toHaveLength(1)\n    expect(screen.getAllByRole('main')).toHaveLength(1)\n    expect(label).toBeTruthy()\n  })\n\n" +
+            (gatedRoute is null
+                ? ""
+                : "  afterEach(() => forgetContextId())\n\n  it('sem o contexto, a tela que depende dele pede o identificador antes', async () => {\n    forgetContextId()\n    render(\n" +
+                  render(Literal(gatedRoute), "      ") + "    )\n\n    expect(await screen.findByRole('button', { name: 'Usar' })).toBeInTheDocument()\n  })\n\n") +
             // Sem o rótulo, o breadcrumb mostraria o endereço: a aba ou subpágina nova é cobrada aqui.
             (breadcrumb
                 ? "  it('todo endereço fixo do App tem rótulo no breadcrumb', () => {\n" +

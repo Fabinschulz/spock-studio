@@ -550,8 +550,32 @@ limite de gasto, ou uma pessoa na frente da tela:
     das operações do contrato continua em aberto.
   - **O `check:visual` usa o servidor de desenvolvimento:** erro que só aparece no app construído passa. Visto aqui: agrupar o
     `@mui/x-data-grid` compilava e quebrava a tela ao abrir.
-  - **Teste de rota com máquina carregada:** a tela carregada sob demanda às vezes passa do limite de 1 s do `findByRole` e o
-    teste falha; sem outra carga, passa.
+  - ~~**Teste de rota com máquina carregada**~~: resolvido na sexta criação do zero (limites de 20 s por teste e 5 s por
+    `findBy`).
+
+### Lacunas vistas na sexta criação do zero (2026-12-24)
+
+- **Origem:** o mesmo painel. Desenho e esqueleto passaram por inteiro; as quatro telas ficaram parciais por orçamento.
+- **Feito:**
+  - *Contexto obrigatório:* quando as leituras do contrato exigem um identificador (`tenantId`) e nenhuma rota lista os
+    valores, o esqueleto traz o pedido, a troca no cabeçalho, a guarda (só enquanto a aba está aberta) e as telas protegidas.
+  - *Peças que se repetiam:* lista com página e filtro na URL, barra ou gaveta de filtros, gaveta de detalhe, confirmação e
+    coluna de ações com botão de ícone, todas com teste. O pedido ao agente manda usá-las e rodar o `check:visual` já na
+    primeira tela pronta.
+  - *Testes instáveis:* 20 s por teste e 5 s de espera por elemento.
+  - *Códigos crus:* os enums do contrato viram `src/shared/labels/code-labels.ts`, e a conferência visual reprova o código
+    escrito na tela.
+  - *Cabeçalho no celular:* nome numa linha, Sair dentro do menu, e a conferência reprova cabeçalho acima de 80 px.
+  - *Endereços misturando idiomas:* nome em inglês dentro de área em português usa o endereço da área ou o próprio nome.
+  - *`SelectField`:* o pedido e as regras dizem que as opções vão na prop `options`.
+- **Falta:**
+  - **Prova com agente real** (custo por história e uso das peças).
+  - **Rótulos dos códigos em branco:** o motor não inventa o nome em português; quem preenche é o agente, e até lá o código
+    aparece cru.
+  - **Contexto fora do escopo:** identificador em cabeçalho (`X-Tenant-Id`), mais de um identificador, ou identificador que
+    uma rota lista (a escolha é da tela).
+  - **Nome em inglês fora do glossário** continua com o prefixo da área no endereço.
+  - **Conferência de `SelectField` sem opções:** só o texto das regras; não há detector na revisão.
 
 ### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
 

@@ -183,95 +183,79 @@ internal static partial class ScaffoldScreens
         """;
 
     private const string Screen = """
+        //#if createModal|createDrawer|createPage|delete|detail|cards
         import {
         //#if createModal|createDrawer|createPage
           AddIcon,
           Button,
-        //#elif filter|cardActions
+        //#elif cardActions
           Button,
-        //#end
-        //#if table
-          DataTable,
         //#end
         //#if delete
           DeleteIcon,
         //#end
+        //#if cards
           EmptyState,
           ErrorState,
+        //#end
         //#if detail
           EyeIcon,
         //#end
         //#if cards
           LoadingState,
-        //#end
-        //#if filter
-          SearchIcon,
-          TextField,
-        //#end
-        //#if filterDrawer
-          Drawer,
-        //#end
-        //#if table
-        //#if rowActions
-          Tooltip,
-        //#end
-        //#end
-        //#if cards
           Typography,
         //#end
         } from '@mariliz/ui-kit'
-        //#if table
-        //#if rowActions
-        import { IconButton, Stack } from '@mui/material'
-        //#else
-        import { Stack } from '@mui/material'
         //#end
-        //#elif paginated
+        //#if cardsPaged
         import { Box, Card, CardContent, Pagination, Stack } from '@mui/material'
-        //#else
+        //#elif cards
         import { Box, Card, CardContent, Stack } from '@mui/material'
         //#end
         //#if table
         import type { GridColDef } from '@mui/x-data-grid'
         //#end
-        //#if react
+        //#if overlay|createCard|cardsPaged
         import {
         //#if overlay
           lazy,
           Suspense,
         //#end
-        //#if paginated
+        //#if cardsPaged
           useEffect,
         //#end
-        //#if filter
-          useState,
-          type FormEvent,
-        //#elif overlay|createCard|localPage
+        //#if overlay|createCard
           useState,
         //#end
         } from 'react'
-        //#end
-        //#if url
-        import { useSearchParams } from 'react-router-dom'
         //#end
         import { use__Pascal__List, type __Pascal__Item } from '__service__'
         //#if createCard
         import { __Pascal__Form } from './__slug__-form'
         //#end
+        //#if cards
         import { useQueryApiError } from '@/shared/hooks/use-query-api-error'
-        //#if filter
-        //#if createCard
-        import { ControlRow, PageContainer, PageHeader, Section } from '@/shared/ui/page'
-        //#else
-        import { ControlRow, PageContainer, PageHeader } from '@/shared/ui/page'
         //#end
-        //#elif createCard
+        //#if filter
+        import { FilterBar } from '@/shared/ui/list/filter-bar'
+        //#end
+        //#if table
+        import { ListTable } from '@/shared/ui/list/list-table'
+        //#end
+        //#if url
+        import { useListParams } from '@/shared/ui/list/use-list-params'
+        //#end
+        //#if createCard
         import { PageContainer, PageHeader, Section } from '@/shared/ui/page'
         //#else
         import { PageContainer, PageHeader } from '@/shared/ui/page'
         //#end
         //#if table
-        import { textColumn, usePhoneColumns } from '@/shared/ui/page/columns'
+        //#if rowActions
+        import { actionsColumn, textColumn } from '@/shared/ui/page/columns'
+        //#else
+        import { textColumn } from '@/shared/ui/page/columns'
+        //#end
         //#end
         //#if overlay
 
@@ -288,10 +272,6 @@ internal static partial class ScaffoldScreens
         //#end
         //#if detail
         const __Pascal__DetailDrawer = lazy(() => import('./__slug__-detail-drawer').then((module) => ({ default: module.__Pascal__DetailDrawer })))
-        //#end
-        //#if paginated
-
-        const PAGE_SIZE = 10
         //#end
         //#if overlay
 
@@ -315,117 +295,61 @@ internal static partial class ScaffoldScreens
         //#end
         export function __Pascal__Page() {
         //#if url
-          const [params, setParams] = useSearchParams()
-        //#end
-        //#if paginated
-          const page = positive(params.get('page'), 1)
-          const pageSize = positive(params.get('pageSize'), PAGE_SIZE)
-        //#elif localPage
-          const [page, setPage] = useState(0)
-          const [pageSize, setPageSize] = useState(10)
-        //#end
-        //#if filter
-          const search = params.get('search') ?? ''
+          const params = useListParams(__filterNames__)
         //#end
         //#if paginated
         //#if filter
-          const list = use__Pascal__List({ page, pageSize, search: search || undefined })
+          const list = use__Pascal__List({ page: params.page, pageSize: params.pageSize, search: params.filters.search || undefined })
         //#else
-          const list = use__Pascal__List({ page, pageSize })
+          const list = use__Pascal__List({ page: params.page, pageSize: params.pageSize })
         //#end
         //#elif filter
-          const list = use__Pascal__List({ search: search || undefined })
+          const list = use__Pascal__List({ search: params.filters.search || undefined })
         //#else
           const list = use__Pascal__List()
         //#end
-          const problem = useQueryApiError(list.error, 'A lista')
         //#if overlay
           const [open, setOpen] = useState<Open>(null)
         //#end
         //#if createCard
           const [saved, setSaved] = useState(0)
         //#end
-          const items = list.data?.items ?? []
-        //#if paginated
-          const total = list.data?.total ?? 0
-          const lastPage = Math.max(1, Math.ceil(total / pageSize))
-        //#else
-          const total = items.length
-        //#end
-        //#if url
-          // Os dados anteriores ficam na tela enquanto os novos chegam; saindo de um recorte vazio não há o que manter, e o que aparece é o carregamento.
-          const waiting = list.isPending || (list.isPlaceholderData && list.data.items.length === 0)
-        //#else
-          const waiting = list.isPending
-        //#end
-        //#if url
-
-          function change(values: Record<string, string | number>) {
-            setParams((current) => {
-              const next = new URLSearchParams(current)
-              for (const [name, value] of Object.entries(values)) {
-        //#if paginated
-                if (value === '' || (name === 'page' && value === 1) || (name === 'pageSize' && value === PAGE_SIZE)) next.delete(name)
-        //#else
-                if (value === '') next.delete(name)
-        //#end
-                else next.set(name, String(value))
-              }
-              return next
-            })
-          }
-        //#end
-        //#if paginated
-
-          // Apagou o último item da página, ou o endereço pede uma página que não existe: vai para a última que existe.
-          const beyond = !list.isPlaceholderData && list.data?.items.length === 0 && page > lastPage
-          useEffect(() => {
-            if (!beyond) return
-            setParams(
-              (current) => {
-                const next = new URLSearchParams(current)
-                next.set('page', String(lastPage))
-                return next
-              },
-              { replace: true },
-            )
-          }, [beyond, lastPage, setParams])
-        //#end
         //#if table
 
           const columns: GridColDef<__Pascal__Item>[] = [
             textColumn<__Pascal__Item>('name', 'Nome'),
         //#if rowActions
-            {
-              field: 'actions',
-              headerName: 'Ações',
-              width: 112,
-              sortable: false,
-              align: 'right',
-              headerAlign: 'right',
-              renderCell: ({ row }) => (
-                <>
+            actionsColumn<__Pascal__Item>(
+              [
         //#if detail
-                  <Tooltip title="Ver detalhe">
-                    <IconButton aria-label={`Ver ${row.name}`} onClick={() => setOpen({ kind: 'detail', item: row })}>
-                      <EyeIcon />
-                    </IconButton>
-                  </Tooltip>
+                { label: 'Ver', icon: EyeIcon, onClick: (item) => setOpen({ kind: 'detail', item }) },
         //#end
         //#if delete
-                  <Tooltip title="Apagar">
-                    <IconButton aria-label={`Apagar ${row.name}`} onClick={() => setOpen({ kind: 'delete', item: row })}>
-                      <DeleteIcon />
-                    </IconButton>
-                  </Tooltip>
+                { label: 'Apagar', icon: DeleteIcon, onClick: (item) => setOpen({ kind: 'delete', item }) },
         //#end
-                </>
-              ),
-            },
+              ],
+              (item) => item.name,
+            ),
         //#end
           ]
-          // No celular ficam a coluna que identifica o registro e as ações; coluna nova entra aqui só se couber.
-          const visibleColumns = usePhoneColumns(columns, ['name'])
+        //#else
+          const problem = useQueryApiError(list.error, 'A lista')
+          const items = list.data?.items ?? []
+        //#if paginated
+          const total = list.data?.total ?? 0
+          const lastPage = Math.max(1, Math.ceil(total / params.pageSize))
+          // Os dados anteriores ficam na tela enquanto os novos chegam; saindo de um recorte vazio não há o que manter.
+          const waiting = list.isPending || (list.isPlaceholderData && items.length === 0)
+          // Apagou o último item da página, ou o endereço pede uma que não existe: vai para a última que existe.
+          const beyond = !list.isPlaceholderData && list.data?.items.length === 0 && params.page > lastPage
+          const { correctPage } = params
+          useEffect(() => {
+            if (beyond) correctPage(lastPage)
+          }, [beyond, lastPage, correctPage])
+        //#else
+          const total = items.length
+          const waiting = list.isPending
+        //#end
         //#end
 
           return (
@@ -456,53 +380,40 @@ internal static partial class ScaffoldScreens
                 <__Pascal__Form key={saved} onSaved={() => setSaved((current) => current + 1)} />
               </Section>
         //#end
-        //#if filterInline
-              <SearchForm key={search} initial={search} onSearch={(text) => change({ search: text__resetPage__ })} />
-        //#elif filterDrawer
-              <Filters key={search} initial={search} onSearch={(text) => change({ search: text__resetPage__ })} />
+        //#if filter
+              <FilterBar
+                filters={[{ name: 'search', label: 'Buscar' }]}
+                values={params.filters}
+                onApply={params.setFilters}
+        //#if filterDrawer
+                drawer
         //#end
+              />
+        //#end
+        //#if table
+              <ListTable<__Pascal__Item>
+                label={__title__}
+                columns={columns}
+                phone={['name']}
+                list={list}
+        //#if paginated
+                params={params}
+        //#end
+        //#if filter
+                empty={params.filtered ? 'Nenhum resultado para essa busca. Troque o texto ou limpe o filtro.' : 'Ainda não há registros.'}
+        //#end
+              />
+        //#else
               {list.isError ? (
                 <ErrorState onRetry={() => void list.refetch()}>{problem.message}</ErrorState>
               ) : !waiting && total === 0 ? (
                 <EmptyState title="Nada encontrado">
         //#if filter
-                  {search ? 'Nenhum resultado para essa busca. Troque o texto ou limpe o filtro.' : 'Ainda não há registros.'}
+                  {params.filtered ? 'Nenhum resultado para essa busca. Troque o texto ou limpe o filtro.' : 'Ainda não há registros.'}
         //#else
                   Ainda não há registros.
         //#end
                 </EmptyState>
-        //#if table
-              ) : (
-                <Stack>
-                  <DataTable<__Pascal__Item>
-                    aria-label={__title__}
-                    columns={columns}
-                    columnVisibilityModel={visibleColumns}
-                    rows={items}
-                    rowCount={total}
-        //#if paginated
-                    paginationMode="server"
-                    page={Math.min(page, lastPage) - 1}
-                    rowsPerPage={pageSize}
-                    // O kit chama os dois a cada troca: só grava o que mudou, e mudar o tamanho volta à primeira página.
-                    setPage={(index) => {
-                      if (index + 1 !== page) change({ page: index + 1 })
-                    }}
-                    setRowsPerPage={(size) => {
-                      if (size !== pageSize) change({ pageSize: size, page: 1 })
-                    }}
-                    loading={list.isFetching}
-        //#else
-                    page={page}
-                    rowsPerPage={pageSize}
-                    setPage={setPage}
-                    setRowsPerPage={setPageSize}
-        //#end
-                    skeleton={waiting}
-                  />
-                </Stack>
-              )}
-        //#else
               ) : waiting ? (
                 <LoadingState>Carregando a lista</LoadingState>
               ) : (
@@ -529,8 +440,8 @@ internal static partial class ScaffoldScreens
         //#if paginated
                   <Pagination
                     count={lastPage}
-                    page={Math.min(page, lastPage)}
-                    onChange={(_, next) => change({ page: next })}
+                    page={Math.min(params.page, lastPage)}
+                    onChange={(_, next) => params.setPage(next)}
                     getItemAriaLabel={(type, number, selected) =>
                       type === 'page' ? `${selected ? '' : 'Ir para a '}página ${number}` : type === 'next' ? 'Próxima página' : 'Página anterior'
                     }
@@ -558,66 +469,6 @@ internal static partial class ScaffoldScreens
             </PageContainer>
           )
         }
-        //#if filterInline
-
-        function SearchForm({ initial, onSearch }: { initial: string; onSearch: (text: string) => void }) {
-          const [text, setText] = useState(initial)
-
-          function submit(event: FormEvent) {
-            event.preventDefault()
-            onSearch(text.trim())
-          }
-
-          return (
-            <form role="search" onSubmit={submit}>
-              <ControlRow>
-                <TextField label="Buscar" value={text} onChange={(event) => setText(event.target.value)} />
-                <Button type="submit" variant="outlined" startIcon={<SearchIcon />}>
-                  Buscar
-                </Button>
-              </ControlRow>
-            </form>
-          )
-        }
-        //#elif filterDrawer
-
-        // Muitos filtros ficam numa gaveta: o botão abre, aplicar grava na URL e fecha.
-        function Filters({ initial, onSearch }: { initial: string; onSearch: (text: string) => void }) {
-          const [text, setText] = useState(initial)
-          const [open, setOpen] = useState(false)
-
-          function submit(event: FormEvent) {
-            event.preventDefault()
-            setOpen(false)
-            onSearch(text.trim())
-          }
-
-          return (
-            <ControlRow>
-              <Button variant="outlined" startIcon={<SearchIcon />} aria-expanded={open} onClick={() => setOpen(true)}>
-                Filtros
-              </Button>
-              <Drawer anchor="right" open={open} onClose={() => setOpen(false)} title="Filtros" closeLabel="Fechar os filtros">
-                <form role="search" onSubmit={submit}>
-                  <Stack spacing={2} sx={{ width: { xs: '100%', sm: 320 } }}>
-                    <TextField label="Buscar" value={text} onChange={(event) => setText(event.target.value)} />
-                    <Button type="submit" variant="contained">
-                      Aplicar filtros
-                    </Button>
-                  </Stack>
-                </form>
-              </Drawer>
-            </ControlRow>
-          )
-        }
-        //#end
-        //#if paginated
-
-        function positive(value: string | null, fallback: number): number {
-          const number = Number(value)
-          return Number.isInteger(number) && number > 0 ? number : fallback
-        }
-        //#end
         """;
 
     private const string ScreenTest = """
@@ -647,11 +498,6 @@ internal static partial class ScaffoldScreens
         import { accessibilityViolations } from '@/test/axe'
 
         const item = (number: number) => ({ id: String(number), name: `Item ${number}` })
-        //#if createModal|createDrawer|detail|delete
-
-        // Janela e gaveta chegam sob demanda: a primeira vez pode passar de um segundo numa máquina ocupada.
-        const slow = { timeout: 5000 }
-        //#end
 
         //#if paginated
         // A API de mentira: 23 registros, dez por página.
@@ -707,7 +553,7 @@ internal static partial class ScaffoldScreens
         //#if createModal|createDrawer
           open()
           await userEvent.click(await screen.findByRole('button', { name: 'Criar' }))
-          return within(await screen.findByRole('dialog', {}, slow))
+          return within(await screen.findByRole('dialog'))
         //#elif createPage
         //#if url
           open('/', <__Pascal__NewPage />)
@@ -767,7 +613,7 @@ internal static partial class ScaffoldScreens
             open(__startUrl__)
 
             await userEvent.click(await screen.findByRole('button', { name: 'Filtros' }))
-            const drawer = within(await screen.findByRole('dialog', {}, slow))
+            const drawer = within(await screen.findByRole('dialog'))
             await userEvent.type(drawer.getByLabelText('Buscar'), 'Item 2')
             await userEvent.click(drawer.getByRole('button', { name: 'Aplicar filtros' }))
 
@@ -782,7 +628,7 @@ internal static partial class ScaffoldScreens
 
             await userEvent.click(await screen.findByRole('button', { name: 'Ver Item 1' }))
 
-            expect(await within(await screen.findByRole('dialog', {}, slow)).findByText('Item 1')).toBeInTheDocument()
+            expect(await within(await screen.findByRole('dialog')).findByText('Item 1')).toBeInTheDocument()
           })
         //#end
         //#if createPage
@@ -825,7 +671,7 @@ internal static partial class ScaffoldScreens
             open()
 
             await userEvent.click(await screen.findByRole('button', { name: 'Apagar Item 1' }))
-            const dialog = within(await screen.findByRole('dialog', {}, slow))
+            const dialog = within(await screen.findByRole('dialog'))
             expect(remove).not.toHaveBeenCalled()
             await userEvent.click(dialog.getByRole('button', { name: 'Apagar' }))
 
@@ -979,10 +825,9 @@ internal static partial class ScaffoldScreens
         """;
 
     private const string DetailDrawer = """
-        import { Drawer, ErrorState, LoadingState, Typography } from '@mariliz/ui-kit'
-        import { Box } from '@mui/material'
         import { use__Pascal__Detail } from '__service__'
         import { useQueryApiError } from '@/shared/hooks/use-query-api-error'
+        import { DetailDrawer } from '@/shared/ui/detail/detail-drawer'
 
         // Detalhe em gaveta: o código e os dados só são buscados quando a pessoa abre.
         export function __Pascal__DetailDrawer({ id, onClose }: { id: string; onClose: () => void }) {
@@ -990,29 +835,19 @@ internal static partial class ScaffoldScreens
           const problem = useQueryApiError(detail.error, 'O item')
 
           return (
-            <Drawer anchor="right" open onClose={onClose} title="Detalhe" closeLabel="Fechar o detalhe">
-              <Box sx={{ width: { xs: '100%', sm: 360 } }}>
-                {detail.isPending ? (
-                  <LoadingState>Carregando o detalhe</LoadingState>
-                ) : detail.isError ? (
-                  <ErrorState onRetry={() => void detail.refetch()}>{problem.message}</ErrorState>
-                ) : (
-                  <Box component="dl" sx={{ m: 0 }}>
-                    <Typography variant="body2" component="dt" sx={{ color: 'text.secondary' }}>
-                      Nome
-                    </Typography>
-                    <Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere' }}>
-                      {detail.data.name}
-                    </Typography>
-                  </Box>
-                )}
-              </Box>
-            </Drawer>
+            <DetailDrawer
+              title="Detalhe"
+              onClose={onClose}
+              loading={detail.isPending}
+              error={detail.isError ? problem.message : null}
+              onRetry={() => void detail.refetch()}
+              fields={[{ label: 'Nome', value: detail.data?.name }]}
+            />
           )
         }
         """;
 
-    private const string ActionBar = """
+    internal const string ActionBar = """
         import { Box } from '@mui/material'
         import type { ReactNode } from 'react'
         import { controlHeight } from '@/shared/ui/theme'
@@ -1037,7 +872,7 @@ internal static partial class ScaffoldScreens
 
         """;
 
-    private const string ConfirmDialog = """
+    internal const string ConfirmDialog = """
         import { Button, InlineNotice, Modal } from '@mariliz/ui-kit'
         import { Stack } from '@mui/material'
         import type { ReactNode } from 'react'

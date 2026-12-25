@@ -71,9 +71,8 @@ internal static partial class ScaffoldScreens
         if (resource.ConfirmDelete) flags.Add("delete");
         if (flags.Contains("detail") || flags.Contains("delete")) flags.Add("rowActions");
         if (flags.Overlaps(["createModal", "createDrawer", "detail", "delete"])) flags.Add("overlay");
-        if (flags.Contains("table") && !flags.Contains("paginated")) flags.Add("localPage");
         if (flags.Contains("cards") && flags.Contains("rowActions")) flags.Add("cardActions");
-        if (flags.Overlaps(["overlay", "paginated", "filter", "createCard", "localPage"])) flags.Add("react");
+        if (flags.Contains("cards") && flags.Contains("paginated")) flags.Add("cardsPaged");
         return flags;
     }
 
@@ -89,11 +88,6 @@ internal static partial class ScaffoldScreens
         var examples = Examples(layout, existingApi);
         var files = new List<(string File, string Title, string Content)>();
         if (examples.Count == 0) return files;
-
-        if (examples.Any(example => example.Flags.Overlaps(["create", "delete"])))
-            files.Add((ActionBarFile, "Gravar a fileira de botões que empilha em tela estreita", ActionBar));
-        if (examples.Any(example => example.Flags.Contains("delete")))
-            files.Add((ConfirmDialogFile, "Gravar a janela de confirmação", ConfirmDialog));
 
         foreach (var example in examples) files.AddRange(FilesOf(example));
         foreach (var service in examples.GroupBy(example => example.Feature.ServicePath))
@@ -119,8 +113,7 @@ internal static partial class ScaffoldScreens
             ["route"] = Literal(example.Screen.Route),
             ["newRoute"] = Literal($"{example.Screen.Route}/novo"),
             ["service"] = "@/" + service[4..],
-            // Buscar de novo volta à primeira página.
-            ["resetPage"] = example.Flags.Contains("paginated") ? ", page: 1" : "",
+            ["filterNames"] = example.Flags.Contains("filter") ? "['search']" : "",
             // Sem paginação não há página para voltar: o teste parte do endereço vazio.
             ["startUrl"] = example.Flags.Contains("paginated") ? "'/?page=2'" : "",
             ["firstPage"] = example.Flags.Contains("paginated") ? " e volta à primeira página" : ""
