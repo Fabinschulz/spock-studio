@@ -54,7 +54,8 @@ public sealed record ParityObservedScenario(string Id, string Title, string Lega
 
 /// <param name="PlanHash">O hash do plano que a pessoa mandou executar neste lado.</param>
 /// <param name="RunId">A execução que a observação iniciou: só o resultado dela conta, nunca o de outra execução da mesma avaliação.</param>
-public sealed record ParityObservedSide(string ProjectId, string AssessmentId, string PlanHash, string RunId);
+/// <param name="DataPlanHash">O plano de dados de teste que a pessoa aprovou para este lado; nulo quando a avaliação não tinha plano de dados.</param>
+public sealed record ParityObservedSide(string ProjectId, string AssessmentId, string PlanHash, string RunId, string? DataPlanHash = null);
 
 /// <summary>
 /// O vínculo de uma observação: quais cenários a pessoa mandou executar e em qual avaliação do sistema de cada lado. Não guarda resultado: o

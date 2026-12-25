@@ -9,12 +9,13 @@ namespace Mariliz.Application.Analysis.Parity;
 /// </summary>
 public static class ParityObservationReading
 {
-    public static ParityObservationView Derive(ParityObservation link, ExecutionRecord? legacy, ExecutionRecord? modern)
+    /// <param name="legacyActive">A execução que a observação iniciou no legado ainda está em curso no motor, mesmo sem registro gravado.</param>
+    public static ParityObservationView Derive(ParityObservation link, ExecutionRecord? legacy, ExecutionRecord? modern, bool legacyActive = false, bool modernActive = false)
     {
         var scenarios = link.Scenarios.Select(scenario =>
         {
-            var legacySide = Side(link.Legacy, legacy, scenario.Id);
-            var modernSide = Side(link.Modern, modern, scenario.Id);
+            var legacySide = Side(link.Legacy, legacy, scenario.Id, legacyActive);
+            var modernSide = Side(link.Modern, modern, scenario.Id, modernActive);
             var (outcome, reason) = Outcome(legacySide.State, modernSide.State);
             return new ParityScenarioOutcome(scenario.Id, scenario.Title, scenario.LegacyCapabilityId, scenario.ModernCapabilityId, legacySide, modernSide, outcome, reason);
         }).ToList();
@@ -34,12 +35,15 @@ public static class ParityObservationReading
             running ? ParityObservationStates.Running : ParityObservationStates.Finished, scenarios, facts, totals, BlindSpots(totals));
     }
 
-    private static ParityScenarioSide Side(ParityObservedSide side, ExecutionRecord? execution, string scenarioId)
+    private static ParityScenarioSide Side(ParityObservedSide side, ExecutionRecord? execution, string scenarioId, bool active)
     {
+        var own = execution is not null && string.Equals(execution.RunId, side.RunId, StringComparison.Ordinal);
+        // Entre o pedido e o primeiro registro a avaliação ainda não tem nada desta execução, ou tem o resultado da anterior: ela está rodando.
+        if (!own && active) return new ParityScenarioSide(ParitySideStates.Running, null);
         if (execution is null) return new ParityScenarioSide(ParitySideStates.Missing, ParitySideCodes.ExecutionMissing);
         // A avaliação guarda um resultado por vez, e o anterior só some quando a execução nova começa a gravar: o que está lá pode ser de antes da
         // observação, ou de uma execução que a pessoa rodou depois. Nenhum dos dois é o dos cenários que ela mandou observar.
-        if (!string.Equals(execution.RunId, side.RunId, StringComparison.Ordinal)) return new ParityScenarioSide(ParitySideStates.Missing, ParitySideCodes.OtherExecution);
+        if (!own) return new ParityScenarioSide(ParitySideStates.Missing, ParitySideCodes.OtherExecution);
         // O resultado parcial de uma execução em andamento ainda muda: nada dele conta antes do fim.
         if (execution.State == ExecutionStates.Running) return new ParityScenarioSide(ParitySideStates.Running, null);
         var result = execution.Scenarios.FirstOrDefault(scenario => scenario.ScenarioId == scenarioId);

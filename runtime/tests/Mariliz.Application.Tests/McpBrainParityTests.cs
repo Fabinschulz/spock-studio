@@ -5,6 +5,7 @@ using Mariliz.Application.Boot;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Protocol;
+using Mariliz.Application.Quality.Assessment;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure;
@@ -286,6 +287,68 @@ public sealed class McpBrainParityTests : IDisposable
         Assert.Contains("\"não implementado\" diz que o casamento não achou par, não que a funcionalidade falta", text);
         Assert.Contains("Não há total nem proporção de migração", text);
         Golden("par-calculado-com-declaracoes", structured, pairId);
+    }
+
+    // ---- o comportamento observado: a única evidência que deixa um item sair validado ----
+
+    private static JsonObject ObservedRequest() =>
+        (JsonObject)ContractFiles.ReadFixture(Path.Combine("intelligence", "valid"), "ai.parity.state.start.v1--com-cenario-observado.json")!;
+
+    // A observação como fica gravada depois de a pessoa mandar executar pela tela: o vínculo do par e o resultado de cada lado na avaliação dele.
+    // Os cenários reproduzem os fatos do pedido da fixture: verde no legado sempre, e no moderno verde ou vermelho conforme o fato.
+    private void Observe(string pairId)
+    {
+        var scenarios = ObservedRequest()["observations"]!.AsArray().SelectMany((fact, at) => Enumerable
+            .Range(0, fact!["passed"]!.GetValue<int>() + fact["failed"]!.GetValue<int>())
+            .Select(index => (Id: $"c{at}-{index}", Legacy: fact["legacy"]!.GetValue<string>(), Modern: fact["modern"]!.GetValue<string>(), Green: index < fact["passed"]!.GetValue<int>()))).ToList();
+        ExecutionRecord Run(string assessmentId, string runId, bool modern)
+        {
+            ScenarioResult[] results = [.. scenarios.Select(item => new ScenarioResult(item.Id, $"Cenário {item.Id}", modern && !item.Green ? ScenarioStates.Failed : ScenarioStates.Passed, null, null, [], [], []))];
+            return new ExecutionRecord("quality.execution.v1", assessmentId, runId, "plano", ExecutionStates.Finished, Now, Now, null, results, ExecutionTotals.Of(results), []);
+        }
+        var assessments = new FileAssessmentStore(_dataDir);
+        foreach (var (projectId, assessmentId, runId) in new[] { (_legacyId, "asm-000000000001", "run-000000000001"), (_modernId, "asm-000000000002", "run-000000000002") })
+        {
+            assessments.Save(new AssessmentRecord(AssessmentContract.Version, assessmentId, projectId, Now, Now, AssessmentStates.Open,
+                new AssessmentEnvironment(EnvironmentKinds.Local, "http://localhost:3000", [], [], false, []), new AssessmentSource("repository", "main", "abc123", false),
+                new EnvironmentCheck(Now, true, 200, "http://localhost:3000", [], "none", null, null), [], []));
+            assessments.SaveExecution(projectId, assessmentId, Run(assessmentId, runId, modern: projectId == _modernId));
+        }
+        new FileParityObservationStore(_dataDir).Add(new ParityObservation(
+            ParityObservation.Version, "pob-000000000001", pairId, 1, new string('a', 64),
+            [.. scenarios.Select(item => new ParityObservedScenario(item.Id, $"Cenário {item.Id}", item.Legacy, item.Modern))],
+            new ParityObservedSide(_legacyId, "asm-000000000001", "plano-do-legado", "run-000000000001"), new ParityObservedSide(_modernId, "asm-000000000002", "plano-do-moderno", "run-000000000002"),
+            ApprovalOrigins.Person, Now.AddHours(-1)));
+    }
+
+    [Fact]
+    public void Com_cenario_verde_nos_dois_lados_o_item_sai_validado_e_o_ponto_cego_diz_o_alcance()
+    {
+        var pairId = Pair();
+        Observe(pairId);
+        _states = "com-cenario-observado";
+
+        var (structured, text) = Ask();
+
+        // O que chega aos estados são os fatos lidos das duas execuções gravadas: nenhum resultado escrito por agente entra no pedido.
+        Assert.Equal(ObservedRequest()["observations"]!.ToJsonString(), StateRequests()[^1]["observations"]!.ToJsonString());
+        var entrar = Item(structured, "/entrar");
+        Assert.Equal((ParityStates.Implemented, ParityValidations.Validated, ParitySustainedBy.Behavior),
+            (entrar["state"]!.GetValue<string>(), entrar["validation"]!.GetValue<string>(), entrar["sustainedBy"]!.GetValue<string>()));
+        // Um cenário vermelho no moderno não valida: vira comportamento diferente, que não é estado de presença.
+        var pedidos = Item(structured, "/pedidos");
+        Assert.Equal((ParityStates.DifferentBehavior, null, ParityStateReasons.ScenarioFailed, ParitySustainedBy.Behavior),
+            (pedidos["state"]!.GetValue<string>(), pedidos["validation"]?.GetValue<string>(), pedidos["reason"]!.GetValue<string>(), pedidos["sustainedBy"]!.GetValue<string>()));
+        // Validado é só o item com cenário observado: os outros dois seguem sem comportamento que os sustente.
+        Assert.Equal(["/entrar"], Result(structured)["items"]!.AsArray()
+            .Where(item => item!["validation"]?.GetValue<string>() == ParityValidations.Validated).Select(item => item!["capability"]!["path"]!.GetValue<string>()));
+        var implemented = Result(structured)["summary"]!["byState"]!.AsArray().Single(count => count!["state"]!.GetValue<string>() == ParityStates.Implemented)!;
+        Assert.Equal((1, 1, 0), (implemented["total"]!.GetValue<int>(), implemented["validated"]!.GetValue<int>(), implemented["notValidated"]!.GetValue<int>()));
+        Assert.True(HasSpot(structured, "behavior_by_scenario"));
+        Assert.False(HasSpot(structured, "behavior_not_observed"));
+        Assert.Contains("- page /entrar · lib/app_router.dart\n  Estado: implementado, validado", text);
+        Assert.DoesNotContain("page /pedidos · lib/app_router.dart\n  Estado: implementado", text);
+        Golden("com-cenario-observado", structured, pairId);
     }
 
     [Fact]
@@ -691,7 +754,7 @@ public sealed class McpBrainParityTests : IDisposable
     public void As_fixtures_do_contrato_cobrem_os_quatro_estados_da_leitura_e_as_cinco_recusas()
     {
         Assert.Equal(
-            ["casamento-desatualizado", "casamento-nao-calculado", "par-calculado-com-declaracoes", "sem-par", "uma-funcionalidade-em-detalhe"],
+            ["casamento-desatualizado", "casamento-nao-calculado", "com-cenario-observado", "par-calculado-com-declaracoes", "sem-par", "uma-funcionalidade-em-detalhe"],
             Fixtures("valid").Select(row => ((string)row[0])[FixturePrefix.Length..^5]).Order(StringComparer.Ordinal));
         Assert.Equal(
             ["com-percentual-de-migracao", "com-probabilidade-no-par", "estado-fora-do-vocabulario", "sem-pontos-cegos", "validacao-fora-do-vocabulario"],
