@@ -486,7 +486,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
       aplicativo instalado**.
     - **5.11 Comportamento observado.** **Começa por um levantamento** de como um resultado de teste chega ao Spock hoje (verificações do projeto, portões de entrega, cenários da
       avaliação do sistema) e segue a DD-PBI-16 (decidida: cenário de caixa-preta). Caminho recomendado: um par MCP `prepare` e `check` em que o agente escreve o cenário de caixa-preta de uma capacidade, o Spock
-      confere e o executa no legado e no moderno, e o resultado vira a evidência "comportamento observado" da 5.8. Pode virar duas entregas. **Virou duas: a primeira está feita** (nota "Entrega 5.11 feita"); a segunda é a tela e o que a nota lista.
+      confere e o executa no legado e no moderno, e o resultado vira a evidência "comportamento observado" da 5.8. Pode virar duas entregas. **Virou duas, as duas feitas** (notas "Entrega 5.11 feita, primeira de duas" e "segunda de duas"); falta só a prova num par real em pé.
     - **5.12 Plano por fatias com portões.** O passo do plano de modernização ganha a capacidade que ele entrega e só é concluído com os portões do documento 5, seção 7 (contrato
       compatível, comportamento observado, verificações do projeto, revisão humana de "diferente" e "necessita validação"). A entrega confere se o passo `rewrite` por capacidade
       cobre a migração direta; se o `upgrade-path` barrar um caso legítimo, a mudança da regra vira decisão do dono. Depende da 5.8 e da 5.11.
@@ -511,7 +511,7 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     critério de não regressão; "Gap" e "Capacidades" não entram como nome novo no código nem na tela.
 - **Fora da fase, declarado:** comportamentos implícitos (efeito colateral não declarado pede fluxo de dados, que o grafo não tem); documento que cita rota ou regra inexistente,
   além do ponto de entrada sem âncora de documento; requisitos não funcionais medidos; mudanças de quebra cruzadas com o uso do projeto; a comparação visual (fase 7).
-- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades), 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo), 5.7 (casamento determinístico por contrato, nota abaixo: o gabarito sintético fica nos pisos e o par real não, porque o contrato visível pelo fecho por arquivo não distingue as telas do legado), 5.8 (estados de paridade, declaração da pessoa e relatório, nota abaixo: validação como qualificador, declaração guardada no motor, e no par real 8 de 11 capacidades do legado saem "não implementado" porque o casamento não acha par) e 5.9 (tela de revisão da paridade, área "Paridade" em Arquitetura, nota abaixo: vista num navegador com as fixtures do contrato, não no aplicativo) estão feitas; a 5.13 (`spock_brain_parity`, a leitura da paridade para o agente, só leitura, nota abaixo) também; a 5.11 (comportamento observado) tem a primeira de duas entregas feita (nota abaixo: os cenários de caixa-preta rodam nos dois lados pela avaliação do sistema e o resultado chega aos estados como evidência; sem tela, e o par real não foi observado, porque não pode ser executado); as outras não começaram. A DD-PBI-14 (fecho por arquivo ou por chamada) foi **decidida pelo dono em 2026-12-24: fecho por arquivo** (item "DD-PBI-14 decidida", no fim das notas da fase). Decisões novas, ainda abertas: DD-PBI-15 (regras candidatas do
+- **Estado (2026-12-24):** divisão 5.1 a 5.17 **aprovada pelo dono** (#958); as entregas 5.1 (pontos de entrada no índice, nota abaixo), 5.2 (pontos de entrada do par, nota abaixo), 5.3 (bordas: chamada HTTP externa no índice e na capacidade candidata, nota abaixo: no par a borda não separa as capacidades onde o fecho não separa), 5.6 (par de projetos e espaço de comparação, nota abaixo), 5.10 (registro de decisão do destino, nota na própria entrega), 5.4 (fecho e capacidade candidata, nota abaixo: no Spock o fecho por arquivo não separa as capacidades), 5.5 (`spock_impact` com pontos de entrada e capacidades, nota abaixo), 5.7 (casamento determinístico por contrato, nota abaixo: o gabarito sintético fica nos pisos e o par real não, porque o contrato visível pelo fecho por arquivo não distingue as telas do legado), 5.8 (estados de paridade, declaração da pessoa e relatório, nota abaixo: validação como qualificador, declaração guardada no motor, e no par real 8 de 11 capacidades do legado saem "não implementado" porque o casamento não acha par) e 5.9 (tela de revisão da paridade, área "Paridade" em Arquitetura, nota abaixo: vista num navegador com as fixtures do contrato, não no aplicativo) estão feitas; a 5.13 (`spock_brain_parity`, a leitura da paridade para o agente, só leitura, nota abaixo) também; a 5.11 (comportamento observado) tem as duas entregas feitas (notas abaixo: os cenários de caixa-preta rodam nos dois lados pela avaliação do sistema e o resultado chega aos estados como evidência; a segunda trouxe a tela de observar na área "Paridade", o caminho próprio de cada lado no contrato `parity.scenarios.v2` e a aprovação dos dados de teste por lado; vista num navegador com as fixtures do contrato, não no aplicativo, e o par real não foi observado, porque não pode ser executado); as outras não começaram. A DD-PBI-14 (fecho por arquivo ou por chamada) foi **decidida pelo dono em 2026-12-24: fecho por arquivo** (item "DD-PBI-14 decidida", no fim das notas da fase). Decisões novas, ainda abertas: DD-PBI-15 (regras candidatas do
   código). A DD-PBI-16 (como observar comportamento num par de tecnologias diferentes) e a DD-PBI-17 (nomes na tela) foram **decididas pelo dono em 2026-12-24**, as duas como recomendado, ver a tabela. A aprovação decidiu a DD-PBI-8: paridade antes da
   experiência visual.
 - **Entrega feita (2026-12-23), 5.1 Pontos de entrada no índice:**
@@ -1425,6 +1425,72 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
     - O `prepare` lista até 50 pares, primeiro os sem cenário observado, e diz quantos ficaram de fora.
   - **Fica para a segunda entrega.** A tela (escolher a avaliação de cada lado, ler os cenários, aprovar, acompanhar e ver o desfecho de cada um); passos diferentes por
     lado além do endereço de entrada; a aprovação dos dados de teste na observação; e a prova num par real em pé, que depende de o dono ter um par que possa ser executado.
+- **Entrega 5.11 feita, segunda de duas: a tela de observar, o caminho de cada lado e os dados de teste (2026-12-24).** Fecha o que a primeira deixou, menos a prova num
+  par real, que segue dependendo de um par que possa ser executado.
+  - **Tela.** Dentro da área "Paridade" (5.9), depois das declarações e dos pontos cegos, o bloco "Comportamento observado". A pessoa lê os cenários gravados (arquivo,
+    impressão, e de cada cenário o par de funcionalidades pelo nome da leitura da paridade, o caminho de cada lado, os passos comuns e os avisos), escolhe a avaliação do
+    sistema de cada projeto (só entram as abertas com o ambiente conferido; as outras são contadas), aprova os dados de teste de cada lado, marca os cenários que
+    escrevem, aprova os cenários pela impressão e confirma. A confirmação diz que os cenários viram o plano de testes da avaliação de cada lado, no lugar do plano que ela
+    tinha, e quantos cenários com escrita ficaram sem confirmar. O resultado mostra o estado de cada cenário em cada lado, o desfecho (concorda, diverge, "Sem dado" com o
+    motivo), o total em contagem, de qual avaliação e de qual plano de dados veio cada lado, o aviso de que os cenários mudaram depois da observação e os pontos cegos que
+    o motor devolve. Enquanto um lado executa a leitura se refaz a cada 3 s, e quando as duas execuções terminam a paridade é lida de novo, porque os estados usam os
+    fatos da observação. Arquivo recusado mostra cada problema com o campo e não oferece executar; sem arquivo, a tela diz que isso não fala do comportamento.
+  - **Método novo, `modernization.parity.scenarios`** (aberto e só leitura, como `modernization.parity.observation`; na lista de métodos longos, porque consulta a
+    paridade): os cenários conferidos, os passos que rodam em cada lado com a contagem do caminho próprio, as escritas declaradas e os mesmos avisos que o `check` já
+    calculava (a regra saiu da ferramenta MCP para `ParityScenarioNotes`, usada pelos dois). Diz também se os pares foram conferidos contra a paridade (`checked`,
+    `partial`, `not_checked`): sem paridade calculada que valha, a tela avisa em vez de calar. Contrato com fixture gerada pelo teste de protocolo do motor
+    (`modernization-parity-scenarios.json`), `zod` e teste de contrato; o host e a lista de métodos da interface registram o nome.
+  - **Caminho por lado, `parity.scenarios.v2`.** O cenário ganhou `sideSteps`, opcional, com `legacy` e `modern`: os passos que só aquele lado roda **antes** dos passos
+    comuns (`steps`). **O que faz de dois cenários com passos diferentes o mesmo cenário:** um passo de `sideSteps` só pode ser de ação (abrir, clicar, preencher,
+    escolher, marcar, pressionar); toda expectativa (esperar ver, esperar texto, endereço, resposta, console limpo, `request`, acessibilidade) fica em `steps`, que é
+    um só para os dois lados. O caminho pode diferir; o que o cenário afirma, não. A conferência recusa expectativa em `sideSteps` e aponta o campo do arquivo
+    (`scenarios[i].sideSteps.legacy[j]`). O que roda em cada lado (o caminho dele e depois `steps`) precisa começar por `open` ou `request`, então, quando os dois lados
+    têm caminho próprio, `steps` pode trazer só as expectativas. O marcador de rota vale também nos passos de um lado. Campo desconhecido segue recusando o arquivo
+    inteiro, e o agente continua sem ter onde escrever resultado. A impressão cobre os dois planos montados: mudar um passo de um lado só troca a impressão.
+    **Arquivo antigo:** o `parity.scenarios.v1` continua aceito como está, sem `sideSteps` (usar o campo num arquivo v1 é recusado com a instrução de trocar o
+    contrato). A impressão de um arquivo v1 não muda, porque o contrato do arquivo entra nela e o plano de cada lado sai igual: uma observação anterior continua
+    valendo para ele. Isso foi conferido lendo a diferença do código, não rodando a versão anterior. O guia do `prepare` e o texto do `check` dizem a regra nova; os
+    schemas de saída das duas ferramentas não mudaram.
+  - **Dados de teste.** `modernization.parity.observe` aceita, por lado, `legacyDataPlanHash` e `legacyAcceptSharedData`, `modernDataPlanHash` e
+    `modernAcceptSharedData`, e os entrega à execução de cada avaliação, que já exige a aprovação quando a avaliação tem plano de dados. A aprovação de um lado não
+    vale para o outro. O vínculo guarda `dataPlanHash` de cada lado (nulo sem plano de dados), e a fixture `modernization-parity-observation.json` foi regravada com
+    o campo. Na tela, o bloco de aprovação é o mesmo componente da avaliação do sistema, por lado. Em `AssessmentExecutionService` entraram `RequireStartable`
+    (as conferências do início, sem iniciar), `DataPlanHash`, `ActiveRun` e `StopRun`; o caminho de `Start` não mudou de comportamento.
+  - **Os dois limites da primeira entrega, corrigidos no motor.**
+    - **Segundo lado que não começa.** Antes de iniciar qualquer lado, os dois são conferidos (`RequireStartable`, inclusive execução em andamento no projeto): se um
+      recusa, nenhum roda e o erro diz qual lado, com o código da recusa original. Sobra a janela entre a conferência e o início: se o moderno não começar depois de o
+      legado ter começado, o legado é interrompido, nenhum vínculo é gravado e o erro é `PARITY_OBSERVATION_SECOND_SIDE_NOT_STARTED`. A tela diz isso antes do pedido
+      e mostra a mensagem do motor. O registro da execução interrompida fica na avaliação do legado, como qualquer execução cancelada.
+    - **Entre o pedido e o primeiro registro.** A leitura passou a perguntar ao serviço de execução se a execução do vínculo está em curso: nesse intervalo o lado sai
+      "em andamento", não "sem execução". Vale no processo do motor; o processo do MCP não conhece execuções em curso e, nesse intervalo, o `spock_brain_parity` ainda
+      vê o lado como sem execução (não conta como fato de qualquer jeito).
+  - **Saída do `spock_brain_parity` com item validado.** Ganhou o teste que faltava: com um cenário verde nos dois lados num par que sustenta, o item sai
+    "implementado, validado", o par com cenário divergente sai "comportamento diferente", e o ponto cego é `behavior_by_scenario` (fixture
+    `spock_brain_parity.v1--com-cenario-observado`).
+  - **O que foi conferido.** Nesta máquina (Windows), com 0,0 a 0,7 GB de memória livre por causa de outras sessões, o que obrigou a rodar o motor em três partes. Motor, por
+    filtro: paridade, par, listas de métodos e papéis, contratos, esqueleto de projeto, tipografia e estrutura do código (935 aprovados, nenhuma falha); MCP, protocolo,
+    catálogo de capacidades, autenticação de ator e arquivos locais (869 aprovados e 1 estouro de tempo,
+    `ProtocolJourneyTests.Encerrar_o_motor_no_meio_de_uma_aplicacao_desfaz_o_que_foi_feito`, que passa quando a classe roda sozinha); a suíte da avaliação do sistema, como não
+    regressão do `AssessmentExecutionService` (470 aprovados e 1 falha de um teste de navegador de verdade,
+    `AssessmentRealBrowserTests.A_imagem_de_evidencia_e_um_png_de_verdade_e_o_passo_da_credencial_nao_deixa_imagem`: estourou o tempo na rodada inteira, saiu sem a imagem de um
+    cenário na segunda tentativa e passou na terceira, sozinho; o diff não toca o executor nem a evidência). Interface: `tsc` limpo; `eslint` e `prettier` nos arquivos tocados;
+    os testes da área Paridade (componente, domínio e o acompanhamento da observação), de `shared/schema`, de `shared/api` e da estrutura das features (390 aprovados em 26
+    arquivos; 16 de componente, 12 de domínio e 3 do acompanhamento são novos). `cargo fmt --check` do host. Nenhum travessão, nome privado ou atribuição nas linhas
+    adicionadas. **Visto num navegador**, numa página temporária com as fixtures do contrato e um motor de mentira (não entrou no commit), a 1024 px e a 646 px: os cenários com
+    o caminho de cada lado e os avisos; a escolha das duas avaliações; a aprovação dos dados de teste só no lado que tem plano de dados; a confirmação; o resultado com concorda
+    e diverge; "Sem dado" com o motivo e o aviso de cenários que mudaram; a observação em andamento; o arquivo recusado; o projeto sem cenários. A 646 px nada passa da largura
+    e a tabela do resultado vira uma ficha por cenário. O erro do segundo lado foi visto só no teste de componente. **Ficou para o CI:** a suíte inteira do motor, a suíte
+    inteira e o build da interface, os testes do host em Rust e a rodada no Ubuntu. A suíte do Python não foi rodada: nada do Python mudou. **Não conferido:** nada foi visto no
+    aplicativo instalado nem numa IDE real, e nenhum par real foi observado.
+  - **Limites, ditos.**
+    - **O par real não foi observado**, pelo mesmo motivo da primeira entrega: é somente leitura e não pode ser executado. Nenhum cenário de navegador rodou nos dois
+      lados contra aplicação de verdade; nos testes o navegador é o de mentira da suíte e as duas aplicações são as de mentira, uma por porta.
+    - A observação roda com o tamanho de janela padrão e sem acompanhamento ao vivo da página; quem quer ver a página abre a execução na avaliação do sistema do lado.
+    - A tela não leva a pessoa à avaliação do sistema do outro projeto: sem avaliação pronta num lado, ela diz o que fazer e a pessoa abre o projeto.
+    - A descrição da ferramenta `spock_parity_scenarios_prepare` ainda diz que os cenários "rodam iguais" nos dois lados; com caminho por lado, o que é igual são as
+      expectativas. O guia que ela devolve diz a regra certa. A descrição não foi mudada para não mexer na fixture do catálogo MCP, que é de outra entrega em curso.
+    - A regra da 5.8 que valida a capacidade com um só par observado não foi tocada e não atrapalhou.
+  - **Fica aberto.** A prova num par real em pé, quando o dono tiver um par que possa ser executado.
 - **Entrega 5.9 feita (2026-12-24): tela de revisão da paridade, em Arquitetura.** É a tela em que a revisão humana do aceite acontece. Tabela e texto, sem mapa.
   - **Onde fica.** Área nova "Paridade" na lista lateral de Arquitetura, no grupo "Evolução", logo depois de "Plano de modernização". Nada dela é lido ao abrir
     Arquitetura: os dois pedidos (`modernization.pair.list` e `modernization.parity.get`) só saem quando a pessoa abre a área, por isso o item da lista não traz resumo.
