@@ -1712,6 +1712,235 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 - **Aceite:** documento 7, seção 10.
 - **Riscos:** desempenho de desenho no teto; escopo de design.
 - **Complexidade:** G. **Benefício:** compreensão sem ler centenas de nós.
+- **Estado real do código antes da fase (mapeado em 2026-12-24, na `master` `135631c34`):**
+  - **Onde o mapa mora e o que ele é.** Conhecimento, área "Mapa do projeto" (`desktop/ui/src/features/project/components/brain` e `domain/brain`). Um só `BrainGraph` com quatro
+    vistas (`BrainViewKind` em `brain-toolbar.tsx`): Mapa (grafo de força em canvas 2D com câmera própria, `d3-force-3d` só para o layout), Lista (`TreeView`), Tabela e Evolução
+    (commits por mês e marcos). Há cinco recortes (`VIEW_MODES` em `brain-filters.ts`: Visão geral, Módulos, Dependências, Arquivos, Rede completa), que são combinações de filtro,
+    **não lentes**: nenhum muda a pintura. A porta de entrada de Conhecimento é "Visão geral" (índice, curadoria, fontes), e a de Arquitetura é "Avaliação do agente".
+  - **Níveis.** Projeto, módulo (pasta de primeiro nível) e arquivo (até 300 por módulo, os de maior grau). **Não há símbolo:** `engineering.knowledge.graph` devolve só módulos e
+    arquivos, e nenhuma operação do motor lista os símbolos de um arquivo. Tetos em `SCENE_LIMITS` (`brain-scene.ts`): 1.500 nós e 6.000 arestas; passou, a cena recolhe sozinha o
+    módulo aberto há mais tempo e avisa. Não há trilha de nível nem "subir um nível"; `Esc` limpa a escolha.
+  - **Pintura.** Uma regra só (`nodeTone` e `nodeMark`): escolhido, com violação (disco com exclamação), desatualizado (relógio), fonte externa, neutro. A "violação" é de
+    arquitetura: cada arquivo citado na evidência de um achado de gravidade `warning` da análise (`dependency-direction`, `framework-in-domain`,
+    `infrastructure-in-application`, `feature-cross-import`, `shared-imports-feature`) vira uma aresta `violates` no índice, e o mapa recebe só a **contagem** por arquivo e por
+    módulo, sem dizer qual regra nem qual relação viola.
+  - **Impacto.** O painel do arquivo chama `engineering.knowledge.reach` (a travessia da `spock_impact`: até 30 dependentes, distância, faixa de força, rota, testes, corte, pontos
+    cegos) e mostra uma lista. **O mapa não pinta o alcance:** a profundidade que o desenho usa (`sceneDepths`) é uma busca feita na tela sobre o que está carregado, até 6
+    saltos, sem força nem pontos cegos. Só o sentido "quem depende"; o sentido "o que este arquivo usa" e o caminho entre dois arquivos (`between`) só saem pelo MCP.
+  - **O que o motor calcula e a tela não recebe.** `ProjectStructureMap` tem cliente para `boundaries`, `attention`, `cycles`, `between`, `composition`, `revision`, `entryPoints` e
+    capacidades, e **nenhum deles tem método do protocolo**: chegam só ao agente, pelas ferramentas `spock_brain_*` da fase 6, e ao texto do `ContextEngine`. Pelo protocolo a tela
+    tem `engineering.knowledge` (arquivos e estado no índice), `.map` (totais), `.graph`, `.series` (commits por mês), `.reach`, `.search`, `.excerpts`, `context.focus` (texto),
+    `project.architecture` (achados da análise) e os métodos `modernization.*`. Ordem de atenção com os sinais (centralidade, ciclo, churn, violação, sem teste, tamanho,
+    complexidade), ciclo por arquivo, "sem teste direto" por arquivo e as métricas de tamanho e complexidade da 4.8 **não chegam à tela**.
+  - **Duas leituras de violação.** A área "Análise do Spock" lê `project.architecture`; as ferramentas da fase 6 leem o relatório guardado por revisão do grafo
+    (`ArchitectureReportService`). O levantamento indica que são caminhos diferentes de cálculo; se os números divergem no mesmo projeto não foi medido.
+  - **Séries de arquitetura.** Não existem. `graph_revisions` guarda totais de nós e arestas, `edge_events` guarda a diferença de arestas (detalhe nas últimas 200 revisões, depois
+    contagem por mês), `analysis_results` é cache apagado a cada escrita no índice e o relatório de arquitetura guarda as 3 últimas revisões. Acoplamento, ciclos e violações por
+    revisão não são gravados em lugar nenhum.
+  - **Paridade.** Arquitetura, área "Paridade" (5.9), em tabela e texto. A capacidade vem como `{id, kind, method, path, route}`, e `path` é a rota: **o arquivo do ponto de entrada
+    só aparece dentro do `id`**, e os arquivos do fecho não vêm. O grafo é lido de um projeto por chamada; a tela pode chamar duas vezes, com os dois projetos autorizados e indexados.
+  - **Acessibilidade.** A DD-PBI-10 está feita (canvas como apresentação, câmera por botões, marcas de estado, contraste medido por cálculo, `prefers-contrast`,
+    `forced-colors`, `prefers-reduced-motion` em tempo de execução). O que o código ainda deixa, conferido arquivo a arquivo, está na lista "O que pode começar já", abaixo.
+  - **Desempenho.** A referência (6,4 ms de p95 no teto) é da B3D-5: medida uma vez, à mão, por um roteiro de console que **não está no repositório**, num monitor de 144 Hz, e
+    **antes** de a DD-PBI-10 subir o piso de opacidade para 0,7 e acrescentar as marcas de estado. Não há trava automática: uma lente que dobre o custo do quadro passa na CI.
+  - **Bibliotecas.** `@mui/x-charts` já é dependência (gráficos da área Busca). Nada de mapa hierárquico nem de matriz.
+- **Onde o documento 7 e o código divergem, e o caminho proposto:**
+  - **Nível símbolo** (documento 7, seção 4): o motor não o entrega. Caminho: os níveis da fase são sistema, módulo e arquivo; símbolo fica fora, declarado (DD-PBI-19).
+  - **Cartão "Evolução" e linha do tempo de arquitetura** (seções 3 e 7): não há série por revisão e ela não se reconstrói com segurança do que existe. Caminho: gravar um registro
+    pequeno de números por revisão **a partir da entrega** (7.7), o que reabre a DD-B3D-11 (DD-PBI-20). A série começa no dia em que for ligada, e a tela diz isso.
+  - **Cartão "Dependências" com desatualizadas e com aviso** (seção 3): dependência desatualizada ou vulnerável é ponto cego do motor (`quality_dependencies`, 6.1). Caminho: o
+    cartão mostra as dependências internas (entre módulos, do `boundaries`) e diz "Sem dado" para as externas, com o ponto cego escrito. Não se constrói leitor novo nesta fase.
+  - **"O que rende mais" por esforço estimado** (seção 5): o projeto não informa esforço. Caminho: ordenar só pela redução de violações e de ciclos, como o próprio documento permite.
+  - **Busca em linguagem natural que vira foco** (seção 4): não existe; existem busca por nome e por conteúdo. Fica fora, declarado.
+  - **Histórico do nó, "revisões em que mudou"** (seção 4): o mapa tem a contagem de commits do arquivo; a lista de revisões do grafo em que o nó mudou pediria operação nova. Fica fora.
+  - **Destaque de caminho entre dois nós** (seção 4): `between` existe e só sai pelo MCP. Caminho: método do protocolo sobre o mesmo cliente (7.6).
+  - **Lente Impacto "pinta alcance por distância"** (seção 4): a travessia do motor devolve arquivos que podem estar em módulos fechados. Caminho: o arquivo carregado é pintado;
+    o que está em módulo fechado soma no nó do módulo, com a contagem, e a lista traz todos.
+  - **Comparação em duas colunas de mapas** (seção 6): a 5.4 mediu que o fecho por arquivo não separa as capacidades (no legado do par, 0 de 11 com parte própria), então pintar "os
+    arquivos da capacidade" pintaria quase tudo. Caminho: a comparação marca **o arquivo do ponto de entrada** e soma no módulo; a tabela da 5.9 continua a visão padrão. No par real
+    o casamento fica abaixo dos pisos e 8 de 11 capacidades do legado saem "não implementado": dois mapas mostrariam sobretudo "sem correspondência". Por isso a entrega é a
+    última e fica condicionada (DD-PBI-23).
+  - **"Esc sobe nível"** (seção 8): hoje `Esc` limpa a escolha. Caminho: com item escolhido, `Esc` limpa a escolha; sem item, sobe um nível. O botão "subir um nível" não depende de tecla.
+  - **Aceite "p95 abaixo de 16 ms"** (seção 10): o número de referência não é reproduzível hoje. Caminho: a régua entra no repositório antes de qualquer lente (7.3).
+- **Decisões de desenho da fase (propostas, sem bloquear):**
+  - **Reaproveitar antes de criar.** Nenhum cálculo novo de saúde, atenção, ciclo ou caminho: os métodos do protocolo desta fase passam pelos clientes de `ProjectStructureMap` que as
+    ferramentas `spock_brain_*` já usam. A tela e o agente leem o mesmo número.
+  - **Uma fonte só para "violação".** A 7.4 começa medindo, no Spock, se `project.architecture` e o relatório por revisão do grafo dão a mesma contagem; se não derem, o painel de saúde,
+    a lente Qualidade e a "Análise do Spock" passam a ler a mesma fonte, ou a diferença é escrita na tela.
+  - **Lente é pintura sobre o `BrainGraph`, não sobre o canvas.** Cada lente define de uma vez a cor e a marca no desenho, o marcador na lista, as colunas na tabela e a legenda. É o
+    que sustenta o aceite "todas as lentes têm equivalente em árvore e tabela" e o que deixa a visão que ganhar o teste de uso herdar as lentes sem refazê-las.
+  - **O dado da lente chega depois do mapa.** O mapa abre com o que abre hoje; qualidade e impacto vêm em chamada própria e pintam quando chegam, com o estado "lendo" visível.
+    Trocar de lente nunca recalcula o layout.
+  - **O canvas continua apresentação (DD-PBI-10).** Mapa hierárquico e matriz seguem a mesma regra: nada focável dentro do desenho, tudo na lista e na tabela. A matriz já é uma tabela.
+  - **Protótipo mínimo antes do teste, acabamento depois.** O mapa hierárquico e a matriz nascem com o bastante para o roteiro, marcados "em avaliação". Só a visão que o teste
+    escolher recebe mapa de calor, trilha de níveis e polimento.
+  - **Sem nota única.** Painel de saúde e lente Qualidade mostram contagens e faixas nomeadas com o texto da regra; um teste falha se a resposta do método de saúde tiver campo de nota.
+- **Padrões obrigatórios em toda entrega da fase:** os das fases 4 a 6 no que toca o motor (método só de leitura, envelope com `evidence[]`, `blindSpots[]`, `cut` e `stale`, `zod` em
+  `shared/schema`, fixture e teste de contrato dos dois lados, `MethodRoles`, sem campo numérico de probabilidade) mais: toda vista nova com `expectNoA11yViolations` no teste de
+  componente; toda cor nova do desenho no medidor `render/brain-contrast.ts`, nos dois temas (3:1 para gráfico, 4,5:1 para texto); nenhum estado só por cor (forma, ícone ou padrão, e
+  rótulo em texto); toda lente com as quatro saídas (desenho, lista, tabela, legenda), e um teste falha se faltar uma; dado ausente é "Sem dado"; nenhum conteúdo de arquivo na
+  interface; toda entrega que mexe no desenho publica no PR a tabela da régua da 7.3 (antes e depois) e respeita o orçamento abaixo; a entrega diz, com estas palavras, o que foi
+  "visto no aplicativo" e o que não foi; captura de tela de projeto privado não entra no repositório.
+- **Orçamento de desempenho de desenho (o risco declarado da fase):**
+  - **Condições da medida**, as da B3D-5, para o número ser comparável: aplicativo Tauri real (WebView2), janela de 1200 x 800, palco de 1100 x 650, giro ligado, as três cenas
+    sintéticas (53 itens e 160 ligações; 341 e 1.273; no teto, 1.481 e 5.750) e, no aceite, um projeto real. A máquina e a taxa do monitor vão escritas junto do número.
+
+    | O que | Orçamento | Hoje |
+    | --- | --- | --- |
+    | Desenho por quadro no teto, em qualquer lente | p95 de até 8 ms (alvo de trabalho); p95 abaixo de 16 ms é o limite do aceite | 6,4 ms de p95 e 12,2 ms de máximo, medidos antes da DD-PBI-10; a 7.3 refaz |
+    | Custo de uma lente sobre a Estrutura | até 25% a mais no p95 do quadro e nas operações de desenho por quadro | não há lente |
+    | Troca de lente | zero iteração de layout; primeiro quadro pintado em até 100 ms no teto | não se aplica |
+    | Tarefas longas (acima de 50 ms) ao girar, escolher, filtrar e trocar de lente | zero | zero ao girar; o resto não foi medido |
+    | Convergência do layout no teto | nenhum quadro acima de 50 ms enquanto converge | 3,7 s de CPU e pior iteração de 16 ms para uma fatia de 10 ms; a resposta da janela nunca foi medida |
+    | Mapa hierárquico | divisão dos blocos de 10.000 arquivos em até 50 ms, fora do quadro; desenho com p95 de até 8 ms com até 1.500 blocos visíveis, e agrupamento acima disso | não existe |
+    | Matriz de dependências | até 200 módulos (40.000 células) com p95 de até 8 ms; acima disso, agrupamento com aviso | não existe |
+    | Painel de saúde | primeira pintura sem carregar o desenho nem rodar layout; cartões pintados em até 100 ms depois da resposta; o método com p95 abaixo de 1 s em 10.000 arquivos | não existe |
+    | Comparação | o teto de 1.500 nós vale para a soma das duas colunas | não existe |
+    | Memória | 30 ciclos de criar, girar e soltar sem crescer mais de 1 MB e sem `canvas` na página | 42,5 MB contra 42,4 MB |
+
+  - **Como medir, em três camadas** (a 7.3 entrega as duas primeiras): (1) **trava na CI, sem relógio:** um contexto de canvas que só conta as operações de desenho por quadro, nas
+    três cenas, com teto por cena; pega a lente ou a marca que multiplica o trabalho, e não depende da máquina do runner; (2) **roteiro de medida no repositório**, que roda no
+    aplicativo real pelo modo de desenvolvimento, monta as cenas sintéticas com o código do produto e escreve um JSON com média, p95 e máximo do quadro, tarefas longas, tempo de layout,
+    pior iteração e heap; cada entrega de desenho roda e publica; (3) **rodada com projeto real** no aceite (7.20). Milissegundo não reprova na CI: runner compartilhado tem ruído
+    maior que a folga.
+- **Divisão em entregas (proposta, cada uma um PR coeso):**
+  - **Trilha A, o mapa de hoje: acessibilidade e régua** (não depende do motor nem de outra fase; **pode começar já**; 7.1 e 7.2 mexem na barra do mapa, **em sequência**; a 7.3 só
+    cria arquivos de teste e de medida, **ao lado**):
+    - **7.1 Violação na lista e na tabela.** O que entrega: o estado "com violação", que hoje só o desenho e o painel mostram, passa a existir no marcador da lista, na coluna
+      Estado da tabela (com ordenação) e num filtro "só com violação", ao lado de "só desatualizados" e "só com lacuna"; as células vazias da tabela trocam o hífen por "Sem dado".
+      Onde: `domain/brain/brain-table.ts`, `brain-filters.ts`, `components/brain/brain-outline.tsx`, `brain-table.tsx`, `brain-toolbar.tsx`. Depende de: nada. Confere-se por: teste de
+      componente (teclado e axe em `brain-explorer.test.tsx`) e teste de domínio. Tamanho: P.
+    - **7.2 Evolução e dicas pelo teclado.** O que entrega: `expectNoA11yViolations` na vista Evolução, a única do mapa sem ele; as dicas que hoje só existem no atributo `title`
+      (busca no conteúdo e contador em `brain-toolbar.tsx`, rótulos e restaurar em `brain-camera-controls.tsx`, legenda, menu de pergunta) passam a aparecer também no foco do
+      teclado; a lista de atalhos diz o que o duplo clique faz de fato (vai até o item e abre o módulo fechado). Onde: `components/brain/brain-evolution.tsx`, `brain-toolbar.tsx`,
+      `brain-camera-controls.tsx`, `brain-legend.tsx`, `brain-ask-menu.tsx`, `brain-canvas.tsx`. Depende de: 7.1 (mesmo arquivo da barra). Confere-se por: teste de componente com
+      foco pelo teclado; o que o leitor de tela anuncia fica para o roteiro da 7.20. Tamanho: P.
+    - **7.3 Régua de desempenho do desenho.** O que entrega: o gerador das três cenas sintéticas e o roteiro de medida no repositório, a trava de operações de desenho por quadro na CI e
+      a **linha de base refeita** no código de hoje (depois da DD-PBI-10), com a resposta da janela durante a convergência do layout, que a B3D-5 não mediu. Onde:
+      `desktop/ui/src/features/project/tests/support/` e `tests/components/brain/render/` (teste novo), um roteiro em `desktop/ui/scripts/` (pasta nova), números no `BRAIN_3D.md`, seção 8.5.
+      Não muda código de produto. Depende de: nada. Confere-se por: a trava na CI; os números **só se provam no aplicativo**. Tamanho: M.
+  - **Trilha B, o que a tela ainda não recebe do motor** (as quatro mexem em `ProtocolMethods.cs`, `MethodRoles`, `EngineeringRequestHandler.cs`, `protocol.rs`, `engine-client.ts` e
+    `shared/schema/engineering.ts`: **uma de cada vez, na ordem**):
+    - **7.4 Saúde pelo protocolo.** O que entrega: método de leitura (`engineering.knowledge.health`) com composição (módulos, arquivos, linguagens, linguagens sem extrator),
+      fronteiras (violações com a regra, ciclos), o topo da ordem de atenção com os sinais e o texto da regra, cobertura de conhecimento (regras aprovadas, âncoras `stale`), revisão do
+      grafo e estado do índice e das camadas. Sobre `CompositionAsync`, `BoundariesAsync`, `AttentionAsync` e `RevisionAsync`, os mesmos de `spock_brain_overview`, `spock_brain_critical`
+      e `spock_brain_revision`. Começa pela medida das duas leituras de violação. Onde: `runtime/Mariliz.Application/Engineering` e `Protocol`, host, `shared/schema`, fixtures em
+      `contracts/`. Depende de: nada. Confere-se por: teste de contrato dos dois lados, fixture, tempo e tamanho medidos no Spock e publicados. Tamanho: M.
+    - **7.5 Qualidade por nó.** O que entrega: método próprio (`engineering.knowledge.quality`), por projeto (módulos) e por módulo aberto (arquivos): faixa de atenção, sinais (ciclo,
+      violação com o código da regra, sem teste direto, tamanho, complexidade, churn) e pontos cegos. Método separado do `graph` para o mapa abrir sem esperar por ele. Onde: os mesmos
+      arquivos da 7.4. Depende de: 7.4. Confere-se por: contrato, fixture e o p95 abaixo de 1 s em 10.000 arquivos. Tamanho: M.
+    - **7.6 Caminho e sentido de saída.** O que entrega: método do protocolo sobre `BetweenAsync` (menor caminho, caminhos curtos e a classe do elo mais fraco; "sem caminho conhecido" com
+      pontos cegos) e `direction` no `engineering.knowledge.reach`, com o comportamento de hoje valendo sem o campo (teste de regressão). Onde: os mesmos arquivos. Depende de: 7.5.
+      Confere-se por: contrato e fixture. Tamanho: P a M.
+    - **7.7 Série de arquitetura por revisão (condicionada, DD-PBI-20).** O que entrega: um registro de números por revisão do grafo (pares de módulos ligados, ciclos, violações,
+      arquivos, arestas), gravado a partir da entrega, com a retenção da linha do tempo, e a leitura pelo protocolo. **Começa por um levantamento** de quanto dá para reconstruir de
+      `edge_events`; a expectativa é pouco, porque o evento guarda a chave do destino e não o arquivo resolvido. Onde: `intelligence/knowledge/` (esquema do índice sobe), cliente C#,
+      protocolo. Depende de: 7.6 e da decisão. Confere-se por: gabarito em fixtures de revisões, contrato, custo no sync publicado. Tamanho: M.
+  - **Trilha C, painel de saúde** (arquivos próprios; a área em que ele entra é a DD-PBI-18):
+    - **7.8 Painel de saúde, primeira entrega.** O que entrega: a porta de entrada com os cartões Componentes, Saúde arquitetural, Componentes críticos, Cobertura de conhecimento e
+      Última atualização, cada um com valor, motivo e a lista que o explica (a lista é a forma acessível: o painel não tem desenho); de cada item, "Ver no mapa". Estados de carregamento
+      por camada e "resultado parcial" escritos. Em uma coluna na janela estreita. Onde: pasta nova em `components/` (`health/`), `domain/`, `hooks/`, `service/project-api.ts`.
+      Depende de: 7.4 e DD-PBI-18. Confere-se por: teste de componente com axe sobre a fixture do contrato; um teste prova que abrir o painel não importa o desenho nem roda layout;
+      **só no aplicativo:** a leitura por uma pessoa. Tamanho: M.
+    - **7.9 Dívida e riscos.** O que entrega: a área de dívida em linguagem de tarefa ("este módulo é usado por 14 e não tem teste direto"): itens por módulo, as ligações que formam
+      ciclo ou violam camada, o que depende do componente, e a ordem por redução de violações e de ciclos; mais os cartões Dependências (internas; externas "Sem dado") e, quando o projeto
+      tem par, Modernização (contagem por estado, com o caminho para Paridade). Onde: `components/health/`, `domain/`. Depende de: 7.5 e 7.8. Confere-se por: teste de componente com
+      axe; teste de domínio da ordenação. Tamanho: M.
+  - **Trilha D, lentes do mapa** (todas mexem em `brain-workspace.tsx`, `brain-toolbar.tsx`, `brain-scene.ts`, `brain-legend.tsx` e `render/`: **uma de cada vez, na ordem**, e depois da trilha A):
+    - **7.10 Lentes como conceito.** O que entrega: a porta `BrainLens` (cor e marca, marcador da lista, colunas da tabela, legenda) e o seletor de lente, com a lente Estrutura
+      reproduzindo exatamente a pintura de hoje; o teste que reprova lente sem as quatro saídas e o que prova que trocar de lente não chama o layout. Nenhuma mudança visível além do
+      seletor. Onde: `domain/brain/` (arquivo novo de lentes), `brain-scene.ts`, `render/canvas-draw-nodes.ts`, `brain-outline.tsx`, `brain-table.ts`, `brain-legend.tsx`. Depende de:
+      7.2 e 7.3. Confere-se por: testes de domínio e de componente, a trava de operações da 7.3 sem mudança. Tamanho: M.
+    - **7.11 Lente Qualidade.** O que entrega: faixa de atenção e marcas próprias para violação, ciclo e sem teste (forma ou ícone e rótulo, nunca só cor), legenda da lente, colunas de
+      faixa e sinais na tabela, marcador na lista, filtro "só com problema" e, no painel do item, os sinais com o texto da regra. Onde: os da trilha, mais `hooks/` e `service/brain-api.ts`.
+      Depende de: 7.5 e 7.10. Confere-se por: teste de componente com axe, contraste medido das cores novas nos dois temas, tabela da régua no PR; **só no aplicativo:** se o desenho
+      continua legível no teto com as marcas. Tamanho: M.
+    - **7.12 Lente Impacto e caminho.** O que entrega: com um arquivo escolhido, o alcance pintado por distância a partir do `reach` do motor (não da busca feita na tela), com a faixa
+      de força, o que está em módulo fechado somado no módulo, testes a rodar e pontos cegos sempre visíveis; com dois itens escolhidos, o menor caminho e a classe do elo mais fraco;
+      "o que este arquivo usa" no painel. Lista e tabela com distância e força. Onde: os da trilha, mais `brain-impact.tsx`, `domain/brain/brain-reach.ts`. Depende de: 7.6 e 7.11.
+      Confere-se por: teste de componente com axe, régua no PR. Tamanho: M.
+    - **7.13 Trilha de níveis e densidade.** O que entrega: o caminho sempre visível (sistema, módulo, arquivo), "subir um nível", `Enter` entra e `Esc` sobe quando não há escolha, e
+      "mostrar mais" explícito no lugar de só recolher sozinho. Feita **sobre a visão que o teste escolher**. Onde: os da trilha, mais a pasta da visão macro. Depende de: 7.12 e 7.17.
+      Confere-se por: teste de teclado e axe. Tamanho: P a M.
+  - **Trilha E, teste de uso e visão macro:**
+    - **7.14 Mapa hierárquico, protótipo.** O que entrega: vista nova do mesmo `BrainGraph`, blocos proporcionais ao tamanho (arquivos por módulo, depois caracteres por arquivo), cor
+      pela faixa de atenção com padrão e ícone, clique mostra o item no painel; a tabela ordenada por tamanho é a forma acessível. Algoritmo próprio de divisão em blocos, sem dependência
+      nova (DD-PBI-21). Marcada "em avaliação". Onde: pasta nova `components/brain/treemap/`, `domain/brain/` (arquivo novo); só o registro da vista toca `brain-toolbar.tsx` e
+      `brain-workspace.tsx`. Depende de: 7.5 (a cor) e 7.3. Confere-se por: teste de domínio da divisão (áreas somam o todo, ordem estável), axe, régua. Tamanho: M.
+    - **7.15 Matriz de dependências, protótipo.** O que entrega: vista nova, módulos nas linhas e nas colunas, a célula com a contagem de relações, ciclo e violação marcados por forma e
+      texto, ordem que aproxima quem se liga; uma tabela de verdade (cabeçalhos de linha e de coluna, navegável por teclado) até um tamanho declarado, e desenho acima dele. Usa as
+      ligações entre módulos que o `graph` já devolve e os ciclos da 7.4. Marcada "em avaliação". Onde: pasta nova `components/brain/matrix/`, `domain/brain/` (arquivo novo); só o
+      registro da vista toca a barra. Depende de: 7.4 e 7.3. Confere-se por: teste de domínio, axe, régua com 200 módulos. Tamanho: M.
+    - **7.16 Teste de uso com roteiro.** **Precisa de pessoas** (DD-PBI-22). O roteiro, as medidas e a regra de decisão estão no item "Teste de uso", abaixo, e são fixados antes da
+      primeira sessão. Entrega o registro das sessões, sem nome de participante e sem tela de projeto privado, e a recomendação. Depende de: 7.8, 7.11, 7.14 e 7.15. Tamanho: M, de pessoa.
+    - **7.17 Visão macro consolidada.** O que entrega: a visão que o teste escolher vira a padrão do nível macro, recebe o mapa de calor de dívida do documento 7, seção 5, e as lentes;
+      a que perder sai ou fica como alternativa, por decisão do dono (DD-PBI-24); o grafo de força fica para a vizinhança de um item. Registro da decisão no `BRAIN_3D.md`, seção 9.
+      Depende de: 7.16 e DD-PBI-24. Confere-se por: testes de componente, axe, régua. Tamanho: M.
+  - **Trilha F, comparação:**
+    - **7.18 Comparação visual de legado e moderno (condicionada, DD-PBI-23).** O que entrega: duas colunas com navegação sincronizada, o estado de paridade marcado no arquivo do ponto
+      de entrada e somado no módulo (faixa de cor, ícone e rótulo), ligação fina só do item escolhido, contagem por estado sempre visível, filtros por estado, e a tabela da 5.9 como
+      visão padrão e forma acessível; aprovar ou recusar a correspondência pelo `modernization.parity.declare` que já existe. **Começa pelo contrato:** campo `file` explícito na
+      capacidade (hoje só dentro do `id`), versionado. Pode virar duas entregas (contrato e leitura dos dois grafos; tela). Onde: `components/parity/`, `domain/parity.ts`,
+      `intelligence/knowledge/parity/`, `shared/schema/parity.ts`. Depende de: 7.10, da segunda entrega da 5.11 (mesma pasta e o estado "validado") e, pela recomendação, da 5.14.
+      Confere-se por: contrato, teste de componente com axe sobre o par sintético, régua com as duas colunas; **só no aplicativo e com o par:** se a leitura serve. Tamanho: G.
+  - **Fechamento:**
+    - **7.19 Evolução com séries de arquitetura (condicionada à 7.7).** A vista Evolução e o cartão do painel ganham acoplamento, ciclos e violações por revisão, com a tabela ao lado
+      do gráfico e o aviso de desde quando a série existe. Onde: `brain-evolution.tsx`, `domain/brain/brain-series.ts`, `components/health/`. Depende de: 7.7 e 7.9. Tamanho: P a M.
+    - **7.20 Aceite da fase.** **Precisa de uma pessoa.** A régua no aplicativo com projeto real, no teto, em cada lente e em cada visão; contraste medido nos dois temas e zero violação
+      no axe em todas as vistas; o roteiro de leitor de tela (`docs/acessibilidade/ROTEIRO-LEITOR-DE-TELA.md` ganha a parte do mapa, do painel e das lentes) passado com Narrador ou NVDA
+      e com o alto contraste do Windows; a pergunta "onde está o maior risco e por quê?" refeita na versão final se a visão mudou depois do teste. Depende de: tudo o que foi feito.
+- **O que pode começar já (acessibilidade e medida do mapa atual, conferido no código):**
+  - A violação não tem equivalente fora do desenho: `marker` em `brain-outline.tsx` e `BrainRowStatus` em `brain-table.ts` só conhecem "desatualizado" e "com lacuna", e não há
+    filtro "só com violação". A nota da DD-PBI-10 diz que cada ação do desenho tem equivalente na lista e na tabela; para este estado, não tem (7.1).
+  - A tabela escreve hífen onde não há dado (`brain-table.tsx`, três colunas); a regra do projeto é "Sem dado" (7.1).
+  - A vista Evolução é a única do mapa sem o teste de acessibilidade automático (`brain-evolution.test.tsx`) (7.2).
+  - Dicas só no atributo `title`, que o foco do teclado não mostra, em quatro componentes do mapa (7.2).
+  - A lista de atalhos do palco diz "duplo clique vai até o item" e o duplo clique também abre o módulo (7.2).
+  - A régua de desempenho não está no repositório e a referência é anterior às marcas e ao piso de opacidade da DD-PBI-10 (7.3).
+  - **Não se corrige por código, é de pessoa:** nada do mapa foi conferido com leitor de tela nem com o alto contraste do sistema, e o desenho depois da DD-PBI-10 não foi visto
+    no aplicativo (7.20; o roteiro pode ser escrito junto com a 7.2).
+  - **Fica como está, de propósito:** o que o filtro esconde e o que o período esmaece continuam abaixo de 3:1 (estado inativo, dito em texto) e os alvos menores que 24 px do desenho
+    valem a exceção da alternativa equivalente, como registrado no `BRAIN_3D.md`, seção 8.9.
+- **Teste de uso (7.16): roteiro proposto, o que se mede e onde ele trava a ordem:**
+  - **Quem e onde.** De 3 a 5 pessoas, ao menos 2 que nunca viram o código do projeto do teste (a "pessoa nova" do aceite). O projeto é o repositório do próprio Spock (público, cerca
+    de 5.700 fontes), para nenhuma tela de projeto privado entrar no registro. Com uma pessoa só, a sessão vale como piloto e a decisão sai registrada como indicação de uma pessoa.
+  - **Desenho.** Cada pessoa usa as três visões (grafo de força, mapa hierárquico, matriz), em ordem rodada entre as pessoas, com um conjunto de perguntas equivalente e diferente em
+    cada visão, para ninguém responder de memória. O gabarito de cada pergunta é a resposta do próprio motor (`attention`, `boundaries`, `reach`), fixado antes da sessão.
+  - **Tarefas.** T1, o aceite: "onde está o maior risco e por quê?", começando do painel de saúde (certo é um dos três primeiros da ordem de atenção com ao menos um dos sinais
+    dele). T2: "quais módulos formam um ciclo?". T3: "de quem o módulo X mais depende, e quem mais depende dele?". T4: "o que pode quebrar se o arquivo Y mudar, e que testes rodar?"
+    (vizinhança, onde a hipótese é o grafo de força servir melhor). T5: "do módulo M, chegue ao arquivo com violação e diga a regra" (macro para micro). T6: uma pessoa refaz a T1 só
+    com o teclado.
+  - **O que se mede, por tarefa e por visão:** tempo até a resposta certa (teto de 3 minutos), acerto contra o gabarito, caminhos errados antes de acertar, se precisou de ajuda, a
+    facilidade dita pela pessoa numa escala de 1 a 7, e no fim a ordem de preferência com o motivo em palavras. Nenhuma nota única somando as medidas.
+  - **Regra de decisão, fixada antes:** uma visão vira a padrão do nível macro se tiver o maior acerto e a mediana de tempo ao menos 20% menor que a do grafo de força em 3 das 4
+    tarefas macro (T1, T2, T3, T5); se nenhuma alcançar, o grafo de força continua padrão e os protótipos ficam como alternativa ou saem. O aceite do documento 7 (T1 em menos de um
+    minuto) é lido à parte. Com 3 a 5 pessoas o resultado é indicação, não estatística, e o registro diz isso.
+  - **Onde trava.** Esperam o teste: 7.17 (visão macro e mapa de calor), 7.13 (trilha de níveis, feita sobre a visão escolhida) e 7.20. **Não esperam:** trilhas A, B e C, as lentes
+    7.10 a 7.12 (valem para qualquer visão) e a 7.18. O roteiro pode ser escrito e aprovado pelo dono já, em paralelo com a onda 1.
+- **O que depende de entrega que ainda não fechou, e o que não depende:**
+  - **5.12 (plano por fatias):** nada da fase 7 depende dela nem mexe nos arquivos dela (`components/modernization/`).
+  - **Segunda entrega da 5.11 (tela do comportamento observado):** só a 7.18 espera, porque mexe em `components/parity/` e porque o estado "validado" só existe com ela.
+  - **5.14 (medição no par real, de pessoa):** só a 7.18, pela recomendação da DD-PBI-23: pintar dois mapas com um casamento que ainda não foi medido contra a revisão humana é
+    desenhar em cima de dado que pode mudar.
+  - **6.12, 6.13 e 4.11:** nenhuma dependência.
+  - **Não dependem de nada aberto:** 7.1 a 7.17 e 7.19. As fases 4 e 6 já entregaram ao motor tudo o que as lentes de qualidade e de impacto precisam; falta o caminho até a tela (trilha B).
+- **Ordem:** onda 1, em paralelo: 7.1 (trilha A), 7.3 (trilha A, só arquivos novos) e 7.4 (trilha B), mais o roteiro do teste de uso, que é documento. Onda 2: 7.2 (depois da 7.1),
+  7.5 (depois da 7.4), 7.8 (depois da 7.4 e da DD-PBI-18) e 7.15 (depois da 7.4 e da 7.3). Onda 3: 7.10 (depois da 7.2 e da 7.3), 7.6 (depois da 7.5), 7.9 (depois da 7.5 e da 7.8) e
+  7.14 (depois da 7.5). Onda 4: 7.11 (depois da 7.10) e, se a DD-PBI-20 aprovar, 7.7 (depois da 7.6). **Antes da onda 5, o teste de uso (7.16) e a DD-PBI-24.** Onda 5: 7.12 (depois da
+  7.11 e da 7.6) e 7.17. Onda 6: 7.13 (depois da 7.12 e da 7.17), 7.19 (depois da 7.7 e da 7.9) e, condicionada, 7.18. Por último a 7.20. As trilhas B e D serializam a si mesmas e
+  ditam o calendário. Conflito esperado: no registro de vista em `brain-toolbar.tsx` e `brain-workspace.tsx` (7.14, 7.15 e 7.17 contra a trilha D, poucas linhas cada), em
+  `service/project-api.ts` e `shared/schema` entre as trilhas B e C, e em docs; quem entra depois traz a `master`.
+- **Cuidados:** o risco principal é o desenho no teto (por isso a régua vem antes de qualquer lente e cada entrega de desenho publica o antes e o depois); o segundo é o escopo de
+  design (protótipo mínimo até o teste, acabamento só na visão escolhida, nenhuma visão nova sem a forma em tabela); dois números diferentes para "violação" em duas telas destroem a
+  confiança no painel (a 7.4 mede antes de mostrar); a série de arquitetura começa vazia e a tela precisa dizer desde quando existe; a comparação visual em cima de um casamento
+  abaixo dos pisos pode parecer mais certa do que é (cada marca leva a classe de evidência e o estado "não validado" quando for o caso); três trilhas tocam a pasta do mapa, e o
+  checkout principal é compartilhado: cada entrega em worktree e PR próprios.
+- **Fora da fase, declarado:** nível símbolo no mapa; busca em linguagem natural que vira foco; dependências externas desatualizadas ou vulneráveis (ponto cego do motor); esforço
+  estimado na ordenação da dívida; histórico de revisões por nó; série de arquitetura anterior ao dia em que a 7.7 for ligada; desenho em 3D ou WebGL; tela para celular (a
+  responsividade é a janela estreita do aplicativo); aprovar, renomear ou agrupar capacidades; validação em projeto real grande e no aplicativo instalado (fase 8).
+- **Estado (2026-12-24):** divisão 7.1 a 7.20 **proposta, espera a aprovação do dono.** Nada começou e nenhum código de produto mudou. Decisões novas: DD-PBI-18 (onde fica o painel
+  de saúde), DD-PBI-19 (nível símbolo), DD-PBI-20 (série de arquitetura por revisão), DD-PBI-21 (dependência nova para as visões), DD-PBI-22 (participantes e regra do teste de uso),
+  DD-PBI-23 (comparação visual agora ou depois da 5.14) e DD-PBI-24 (destino das visões depois do teste), ver a tabela.
 
 ## Fase 8: Validação e produção
 
@@ -1747,6 +1976,13 @@ fase termina com números publicados e com a decisão do dono sobre a seguinte.
 | DD-PBI-15 | Regras de negócio candidatas extraídas do código (5.16) | não nesta fase: sem árvore sintática a posição de cada condição vira ruído; o estado "regra não identificada" usa as regras aprovadas do Registro | Aberta; não bloqueia a fase 5 |
 | DD-PBI-16 | Como observar comportamento num par de tecnologias diferentes (o teste do legado não roda no moderno) | cenário de caixa-preta, de navegador ou de API, no molde da avaliação do sistema; sem ele o melhor estado é "implementado, não validado" | **Decidida (2026-12-24):** cenário de caixa-preta, de navegador ou de API, no molde da avaliação do sistema, executado no legado e no moderno; o teste do legado não é portado. Enquanto a capacidade não tiver cenário verde nos dois lados, o melhor estado dela é "implementado, não validado", e o relatório diz. O mecanismo sai do levantamento que abre a 5.11 |
 | DD-PBI-17 | Nomes na tela: "Capacidades" e "lacuna" já têm outro sentido no produto | "Funcionalidades" para capacidade e "Paridade" para o GAP | **Decidida (2026-12-24):** na tela, "Funcionalidades" para capacidade e "Paridade" para o GAP; "Capacidades" e "lacuna" seguem com o sentido que já têm no produto. No código, `Capability` e `ParityState` |
+| DD-PBI-18 | Onde fica o painel de saúde, a porta de entrada da experiência 2.0 | em Arquitetura, como área padrão "Saúde" (antes de "Avaliação do agente"), com "Dívida e riscos" ao lado: é onde já estão a "Análise do Spock", o plano de modernização e a Paridade, e evita duas telas contando violação; o mapa segue em Conhecimento e cada item do painel leva a ele. Alternativa: refazer a "Visão geral" de Conhecimento, que hoje fala de índice e curadoria | Aberta; **bloqueia a 7.8** (e a 7.9, que vem depois dela); não bloqueia a onda 1 |
+| DD-PBI-19 | Nível símbolo no mapa (documento 7, seção 4) | não nesta fase: o motor não lista os símbolos de um arquivo, e o nó `symbol` só existe para tipos de C#, Java e Kotlin, sem linha; os níveis ficam sistema, módulo e arquivo | Aberta; não bloqueia nenhuma entrega |
+| DD-PBI-20 | Gravar um registro de números de arquitetura por revisão do grafo (acoplamento, ciclos, violações), o que reabre a DD-B3D-11 | sim, só números, a partir da entrega, com a retenção da linha do tempo (200 revisões e resumo mensal) e apagado junto com o índice; sem isso o cartão "Evolução" e a linha do tempo de arquitetura do documento 7 não têm de onde sair | Aberta; **bloqueia a 7.7 e a 7.19**; não bloqueia o resto |
+| DD-PBI-21 | Dependência nova para o mapa hierárquico e a matriz | nenhuma: algoritmo próprio de divisão em blocos e desenho no canvas que já existe; uma biblioteca só entra se o próprio não couber no orçamento de desenho, sob inventário de licenças | Aberta; não bloqueia (a 7.14 e a 7.15 seguem a recomendação) |
+| DD-PBI-22 | Teste de uso: quem participa, em que projeto e com que regra de decisão | de 3 a 5 pessoas, ao menos 2 que nunca viram o código, no repositório do próprio Spock, com a regra fixada antes (maior acerto e mediana de tempo 20% menor que a do grafo de força em 3 das 4 tarefas macro); com uma pessoa só, vale como piloto | Aberta; **bloqueia a 7.16** e, por ela, a 7.17, a 7.13 e a 7.20; não bloqueia as ondas 1 a 4 |
+| DD-PBI-23 | Comparação visual de legado e moderno (7.18): agora ou depois da 5.14 | depois: no par real o casamento fica abaixo dos pisos e a concordância com a revisão humana ainda não foi medida; até lá a tabela da 5.9 é a comparação, e a 7.18 marca só o arquivo do ponto de entrada, porque o fecho por arquivo não separa as capacidades | Aberta; **bloqueia a 7.18**; não bloqueia o resto |
+| DD-PBI-24 | O que acontece com cada visão depois do teste de uso (grafo de força, mapa hierárquico, matriz) | decidir com o resultado na mão: a que ganhar vira padrão do nível macro, o grafo de força fica para a vizinhança de um item e nunca sai sozinho, e a que perder sai se ninguém a preferiu | Aberta, só se decide depois da 7.16; **bloqueia a 7.17** |
 
 ## Riscos transversais
 
