@@ -91,6 +91,7 @@ public static class ProtocolMethods
     public const string ModernizationParityCompute = "modernization.parity.compute";
     public const string ModernizationParityDeclare = "modernization.parity.declare";
     public const string ModernizationParityObservation = "modernization.parity.observation";
+    public const string ModernizationParityScenarios = "modernization.parity.scenarios";
     public const string ModernizationParityObserve = "modernization.parity.observe";
     public const string DecisionList = "decision.list";
     public const string DecisionGet = "decision.get";
@@ -420,6 +421,8 @@ public static class ProtocolMethods
         ModernizationPairState, ModernizationPairRemove,
         // Os três perguntam ao runtime de IA pelos estados do par; calcular ainda lê o levantamento inteiro dos dois índices.
         ModernizationParityGet, ModernizationParityCompute, ModernizationParityDeclare,
+        // Confere os pares de capacidades dos cenários contra os mesmos estados.
+        ModernizationParityScenarios,
         AiToolList, ContextReview, ContextPromptBrief, ContextTaskContext, ContextFocus,
         // Roda a CLI da ferramenta (no máximo 30 s, duas vezes) ou grava o JSON dela.
         IdeConfigure,
@@ -507,7 +510,7 @@ public static class ProtocolMethods
 
     // Mandar executar os cenários nos dois lados é só da pessoa. Nenhum destes entra no catálogo do Boot nem no MCP: o agente escreve os cenários e
     // os confere por ferramenta própria, que não executa nada.
-    public static readonly IReadOnlyList<string> ModernizationObservation = [ModernizationParityObservation, ModernizationParityObserve];
+    public static readonly IReadOnlyList<string> ModernizationObservation = [ModernizationParityObservation, ModernizationParityScenarios, ModernizationParityObserve];
 
     public static readonly IReadOnlyList<string> Scaffold = [ProjectScaffold];
 

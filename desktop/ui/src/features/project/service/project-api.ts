@@ -22,6 +22,8 @@ import {
   modernizationPairListSchema,
   modernizationPairRemoveSchema,
   modernizationParityDeclareSchema,
+  modernizationParityObservationSchema,
+  modernizationParityScenariosSchema,
   modernizationParitySchema,
   profileResultSchema,
   projectArchitectureSchema,
@@ -48,6 +50,8 @@ import {
   type ModernizationPair,
   type ModernizationPairList,
   type ModernizationParity,
+  type ModernizationParityObservation,
+  type ParityScenarioReview,
   type ParityVerdict,
   type ProjectArchitecture,
   type ProjectKnowledge,
@@ -260,6 +264,46 @@ export interface ParityDeclarationRequest {
 /** Grava uma declaração nova da pessoa; a anterior do mesmo assunto continua guardada e passa a apontar para esta. */
 export function declareParity(client: EngineClient, pairId: string, request: ParityDeclarationRequest) {
   return client.request('modernization.parity.declare', { pairId, ...request }, modernizationParityDeclareSchema);
+}
+
+/** Os cenários de comportamento do par como a pessoa os lê antes de aprovar: os passos de cada lado e os avisos de cada par. Só lê. */
+export async function readParityScenarios(client: EngineClient, pairId: string): Promise<ParityScenarioReview | null> {
+  return (await client.request('modernization.parity.scenarios', { pairId }, modernizationParityScenariosSchema))
+    .scenarios;
+}
+
+/** A observação que vale para o par, com o desfecho de cada cenário lido das duas execuções gravadas. Só lê. */
+export function readParityObservation(client: EngineClient, pairId: string): Promise<ModernizationParityObservation> {
+  return client.request('modernization.parity.observation', { pairId }, modernizationParityObservationSchema);
+}
+
+/** A aprovação do plano de dados de teste de um lado; nula quando a avaliação daquele lado não tem plano de dados. */
+export type ParitySideDataApproval = { planHash: string; acceptShared: boolean } | null;
+
+export interface ParityObserveRequest {
+  /** A impressão dos cenários que a pessoa leu: se o arquivo mudou depois, o motor não executa. */
+  scenariosHash: string;
+  legacyAssessmentId: string;
+  modernAssessmentId: string;
+  confirmedScenarios: string[];
+  legacyData: ParitySideDataApproval;
+  modernData: ParitySideDataApproval;
+}
+
+const sideData = (role: 'legacy' | 'modern', data: ParitySideDataApproval) =>
+  data ? { [`${role}DataPlanHash`]: data.planHash, [`${role}AcceptSharedData`]: data.acceptShared } : {};
+
+/** Manda executar os cenários nos dois lados. Só a pessoa pede; a aprovação dos dados de cada lado vai separada, como na avaliação do sistema. */
+export function observeParity(
+  client: EngineClient,
+  pairId: string,
+  { legacyData, modernData, ...request }: ParityObserveRequest
+): Promise<ModernizationParityObservation> {
+  return client.request(
+    'modernization.parity.observe',
+    { pairId, ...request, ...sideData('legacy', legacyData), ...sideData('modern', modernData) },
+    modernizationParityObservationSchema
+  );
 }
 
 export function readHarness(client: EngineClient, projectId: string): Promise<HarnessStatus> {

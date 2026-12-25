@@ -122,6 +122,7 @@ export const ENGINE_METHODS = [
   'modernization.parity.compute',
   'modernization.parity.declare',
   'modernization.parity.observation',
+  'modernization.parity.scenarios',
   'modernization.parity.observe',
   'engineering.profile',
   'engineering.analyze',

@@ -39,7 +39,7 @@ public static class MethodRoles
             ProtocolMethods.ManagementInvestigate, ProtocolMethods.ManagementPortfolioEvidence, ProtocolMethods.ManagementPortfolioAsk,
             ProtocolMethods.DecisionList, ProtocolMethods.DecisionGet, ProtocolMethods.ModernizationPlan, ProtocolMethods.ModernizationDestinationGet,
             ProtocolMethods.ModernizationPairList, ProtocolMethods.ModernizationPairState, ProtocolMethods.ModernizationParityGet,
-            ProtocolMethods.ModernizationParityObservation,
+            ProtocolMethods.ModernizationParityObservation, ProtocolMethods.ModernizationParityScenarios,
             ProtocolMethods.KnowledgeRegistryList, ProtocolMethods.KnowledgeRegistryGet, ProtocolMethods.KnowledgeRegistryRepository,
             ProtocolMethods.KnowledgeSharedCheck, ProtocolMethods.KnowledgeSharedList, ProtocolMethods.KnowledgeSharedGet, ProtocolMethods.KnowledgeSharedConsumption,
             ProtocolMethods.EngineeringProfile, ProtocolMethods.EngineeringAnalyze, ProtocolMethods.EngineeringKnowledge, ProtocolMethods.EngineeringKnowledgeRefresh,

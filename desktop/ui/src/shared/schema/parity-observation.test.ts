@@ -1,7 +1,8 @@
 import observationFixture from '@contracts/fixtures/engineering/modernization-parity-observation.json';
+import scenariosFixture from '@contracts/fixtures/engineering/modernization-parity-scenarios.json';
 import { describe, expect, it } from 'vitest';
 
-import { modernizationParityObservationSchema } from './parity-observation';
+import { modernizationParityObservationSchema, modernizationParityScenariosSchema } from './parity-observation';
 
 // A resposta vem do motor de verdade (teste de protocolo no motor, com os cenários executados nos dois lados).
 describe('contrato do motor · comportamento observado de um par (fixture)', () => {
@@ -40,5 +41,42 @@ describe('contrato do motor · comportamento observado de um par (fixture)', () 
     const empty = modernizationParityObservationSchema.parse({ scenarios: null, observation: null, current: null });
 
     expect(empty).toEqual({ scenarios: null, observation: null, current: null });
+  });
+});
+
+// A resposta vem do motor de verdade (teste de protocolo no motor), com os ids da fixture dos estados de paridade.
+describe('contrato do motor · cenários de um par como a pessoa os lê (fixture)', () => {
+  it('traz os passos de cada lado, com o caminho próprio contado, e os avisos de cada par', () => {
+    const review = modernizationParityScenariosSchema.parse(scenariosFixture).scenarios;
+
+    expect(review?.valid).toBe(true);
+    expect(review?.contract).toBe('parity.scenarios.v2');
+    expect(review?.capabilities).toBe('checked');
+    expect(review?.scenarios.map((item) => [item.id, item.legacy.ownSteps, item.modern.ownSteps])).toEqual([
+      ['entrar', 2, 1],
+      ['cliente-novo', 0, 0],
+      ['pedidos-na-ajuda', 0, 0],
+      ['tela-antiga', 0, 0]
+    ]);
+    const [own, written, unproposed, unknown] = review!.scenarios;
+    expect(own!.legacy.steps.map((step) => step.kind)).toEqual(['open', 'click', 'wait_visible']);
+    expect(own!.modern.steps.map((step) => step.kind)).toEqual(['open', 'wait_visible']);
+    expect(written!.writes).toEqual([{ method: 'POST', path: '/api/clientes' }]);
+    expect(review!.scenarios.map((item) => item.notes.map((note) => note.code))).toEqual([
+      [],
+      ['PAIR_NOT_SUSTAINING'],
+      ['PAIR_NOT_PROPOSED'],
+      ['LEGACY_CAPABILITY_UNKNOWN']
+    ]);
+    expect(unproposed!.modernCapability?.path).toBe('/ajuda');
+    expect(unknown!.legacyCapability).toBeNull();
+  });
+
+  it('sem arquivo vem nulo, e uma conferência fora do vocabulário não passa', () => {
+    const withResult = structuredClone(scenariosFixture) as { scenarios: { capabilities: string } };
+    withResult.scenarios.capabilities = 'validated';
+
+    expect(modernizationParityScenariosSchema.parse({ scenarios: null })).toEqual({ scenarios: null });
+    expect(modernizationParityScenariosSchema.safeParse(withResult).success).toBe(false);
   });
 });

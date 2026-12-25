@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality.Assessment;
@@ -10,10 +12,15 @@ namespace Mariliz.Application.Analysis.Parity;
 
 public static class ParityScenarioContract
 {
-    public const string Version = "parity.scenarios.v1";
+    public const string Version = "parity.scenarios.v2";
 
-    // O único ponto em que os dois lados diferem: o endereço de entrada da capacidade em cada aplicação. Todo o resto do cenário é o mesmo.
+    // A versão anterior não tem sideSteps: os dois lados rodam os mesmos passos. Um arquivo dela continua lido como está, com o mesmo hash.
+    public const string Previous = "parity.scenarios.v1";
+
+    // O endereço de entrada da capacidade em cada aplicação. Vale como o campo path inteiro de um passo, comum ou de um lado só.
     public const string RouteMarker = "{{route}}";
+
+    public static bool Known(string? contract) => contract is Version or Previous;
 }
 
 public static class ParityScenarioProblems
@@ -24,26 +31,37 @@ public static class ParityScenarioProblems
     public const string Pair = "PARITY_SCENARIOS_PAIR";
     public const string Capability = "PARITY_SCENARIO_CAPABILITY";
     public const string Route = "PARITY_SCENARIO_ROUTE";
+    public const string SideSteps = "PARITY_SCENARIO_SIDE_STEPS";
 }
 
 /// <summary>O endereço de entrada da capacidade em cada lado, a partir da raiz da aplicação. Entra no lugar de <see cref="ParityScenarioContract.RouteMarker"/>.</summary>
 public sealed record ParityScenarioRoutes(string Legacy, string Modern);
 
 /// <summary>
-/// Um cenário de caixa-preta de um par de capacidades: os mesmos passos rodam no legado e no moderno. Os passos são os do plano de testes da
-/// avaliação do sistema, com o mesmo vocabulário fechado.
+/// O caminho até a capacidade em cada lado, quando ele não é o mesmo: passos de ação que rodam antes dos passos comuns, só naquele lado. Nenhum
+/// deles é expectativa: o que o cenário afirma fica nos passos comuns, iguais nos dois lados, e é isso que faz dele o mesmo cenário.
+/// </summary>
+public sealed record ParityScenarioSideSteps(IReadOnlyList<PlanStep>? Legacy = null, IReadOnlyList<PlanStep>? Modern = null);
+
+/// <summary>
+/// Um cenário de caixa-preta de um par de capacidades. Os passos comuns rodam iguais no legado e no moderno e trazem todas as expectativas; o
+/// caminho até elas pode ser de cada lado. Os passos são os do plano de testes da avaliação do sistema, com o mesmo vocabulário fechado.
 /// </summary>
 /// <param name="Legacy">O id da capacidade do legado, como a leitura da paridade o dá.</param>
 /// <param name="Modern">O id da capacidade do moderno.</param>
 public sealed record ParityScenario(string Id, string Title, string Legacy, string Modern, IReadOnlyList<PlanStep> Steps, IReadOnlyList<DeclaredWrite>? Writes = null,
-    ParityScenarioRoutes? Routes = null);
+    ParityScenarioRoutes? Routes = null, ParityScenarioSideSteps? SideSteps = null)
+{
+    /// <summary>Quantos passos do plano de um lado são só dele: os primeiros, antes dos comuns.</summary>
+    public int OwnSteps(string role) => (role == ParityRoles.Legacy ? SideSteps?.Legacy : SideSteps?.Modern)?.Count ?? 0;
+}
 
 public sealed record ParityScenarioSet(string Contract, string PairId, IReadOnlyList<ParityScenario> Scenarios);
 
 /// <param name="Path">Relativo ao projeto moderno.</param>
 /// <param name="Set">Os cenários conferidos; nulo quando o arquivo não é aceito.</param>
 /// <param name="Hash">Dos dois planos normalizados e do par de capacidades de cada cenário; nulo junto com <paramref name="Set"/>.</param>
-/// <param name="LegacyPlan">O plano que roda no legado: os mesmos cenários, com o endereço de entrada do legado.</param>
+/// <param name="LegacyPlan">O plano que roda no legado: os mesmos cenários, com o caminho e o endereço de entrada do legado.</param>
 public sealed record ParityScenarioProposal(string Path, ParityScenarioSet? Set, string? Hash, AssessmentPlan? LegacyPlan, AssessmentPlan? ModernPlan,
     IReadOnlyList<PlanProblem> Problems)
 {
@@ -54,7 +72,7 @@ public sealed record ParityScenarioProposal(string Path, ParityScenarioSet? Set,
 /// Os cenários de caixa-preta que o agente da sessão gravou no projeto moderno do par. O motor não chamou modelo e não executa nada aqui: confere
 /// o arquivo com o validador do plano de testes, uma vez para cada lado, e é esse par de planos que a pessoa manda executar.
 /// </summary>
-public static class ParityScenarioProposals
+public static partial class ParityScenarioProposals
 {
     private const int MaxCapabilityId = 700;
 
@@ -87,7 +105,7 @@ public static class ParityScenarioProposals
             return Rejected(path, ParityScenarioProblems.Empty, "scenarios", "O arquivo precisa ter ao menos um cenário.");
 
         var problems = new List<PlanProblem>();
-        if (set.Contract != ParityScenarioContract.Version)
+        if (!ParityScenarioContract.Known(set.Contract))
             problems.Add(new PlanProblem(ParityScenarioProblems.Contract, "contract", $"O contrato dos cenários precisa ser {ParityScenarioContract.Version}."));
         if (set.PairId != pairId)
             problems.Add(new PlanProblem(ParityScenarioProblems.Pair, "pairId", "O arquivo é de outro par de modernização: pairId precisa ser o id deste par."));
@@ -106,26 +124,74 @@ public static class ParityScenarioProposals
             if (legacy is null || modern is null)
                 problems.Add(new PlanProblem(ParityScenarioProblems.Capability, at, "legacy e modern são os ids das duas capacidades do par, como a leitura da paridade os dá."));
             problems.AddRange(RouteProblems(scenario, at));
+            problems.AddRange(SideStepProblems(scenario, at, set.Contract));
             scenarios.Add(scenario with { Legacy = legacy ?? "", Modern = modern ?? "" });
         }
 
         // O mesmo validador do plano de testes confere o que vai rodar em cada lado: um problema que os dois lados têm igual é dito uma vez.
-        var legacyCheck = PlanValidator.Check(Materialize(declared, scenario => scenario.Routes?.Legacy));
-        var modernCheck = PlanValidator.Check(Materialize(declared, scenario => scenario.Routes?.Modern));
-        problems.AddRange(legacyCheck.Problems);
-        problems.AddRange(modernCheck.Problems.Except(legacyCheck.Problems));
+        var legacyCheck = PlanValidator.Check(Materialize(declared, ParityRoles.Legacy));
+        var modernCheck = PlanValidator.Check(Materialize(declared, ParityRoles.Modern));
+        var legacyProblems = legacyCheck.Problems.Select(problem => Located(problem, declared, ParityRoles.Legacy)).ToList();
+        problems.AddRange(legacyProblems);
+        problems.AddRange(modernCheck.Problems.Select(problem => Located(problem, declared, ParityRoles.Modern)).Except(legacyProblems));
         if (problems.Count > 0 || !legacyCheck.Accepted || !modernCheck.Accepted)
             return new ParityScenarioProposal(path, null, null, null, null, [.. problems.Take(PlanValidator.MaxProblems)]);
 
-        var digest = new Digest(ParityScenarioContract.Version, pairId, legacyCheck.Hash!, modernCheck.Hash!, [.. scenarios.Select(scenario => new DigestScenario(scenario.Id, scenario.Legacy, scenario.Modern))]);
+        // O contrato do arquivo entra no hash como veio: o arquivo da versão anterior continua com o hash que a pessoa já aprovou.
+        var digest = new Digest(set.Contract, pairId, legacyCheck.Hash!, modernCheck.Hash!, [.. scenarios.Select(scenario => new DigestScenario(scenario.Id, scenario.Legacy, scenario.Modern))]);
         return new ParityScenarioProposal(
-            path, new ParityScenarioSet(ParityScenarioContract.Version, pairId, scenarios), Hashing.Sha256(JsonSerializer.Serialize(digest, IntegrationJson.Options)),
+            path, new ParityScenarioSet(set.Contract, pairId, scenarios), Hashing.Sha256(JsonSerializer.Serialize(digest, IntegrationJson.Options)),
             legacyCheck.Plan, modernCheck.Plan, []);
     }
 
+    private static IReadOnlyList<PlanStep> Own(ParityScenario scenario, string role) => (role == ParityRoles.Legacy ? scenario.SideSteps?.Legacy : scenario.SideSteps?.Modern) ?? [];
+
+    // O que só um lado tem é o caminho até a capacidade. Se um passo de um lado pudesse afirmar algo, os dois lados deixariam de ser julgados pela mesma coisa.
+    private static IEnumerable<PlanProblem> SideStepProblems(ParityScenario scenario, string at, string contract)
+    {
+        if (scenario.SideSteps is null) yield break;
+        if (contract == ParityScenarioContract.Previous)
+        {
+            yield return new PlanProblem(ParityScenarioProblems.SideSteps, $"{at}.sideSteps", $"sideSteps existe a partir de {ParityScenarioContract.Version}: troque o contrato do arquivo.");
+            yield break;
+        }
+        if (Own(scenario, ParityRoles.Legacy).Count + Own(scenario, ParityRoles.Modern).Count == 0)
+            yield return new PlanProblem(ParityScenarioProblems.SideSteps, $"{at}.sideSteps", "O cenário declara sideSteps sem passo em nenhum dos lados.");
+        foreach (var role in new[] { ParityRoles.Legacy, ParityRoles.Modern })
+        {
+            var own = Own(scenario, role);
+            for (var index = 0; index < own.Count; index++)
+            {
+                if (own[index] is { Kind: { } kind } && StepKinds.IsExpectation(kind))
+                    yield return new PlanProblem(ParityScenarioProblems.SideSteps, $"{at}.sideSteps.{role}[{index}]",
+                        $"O passo {kind} é uma expectativa: o que o cenário afirma fica em steps, igual nos dois lados. Em sideSteps só cabem passos de caminho (open, click, fill, select, check, press).");
+            }
+        }
+    }
+
+    // O validador vê o plano de um lado já montado, com os passos daquele lado na frente: o lugar do problema volta para o campo do arquivo.
+    private static PlanProblem Located(PlanProblem problem, IReadOnlyList<ParityScenario> declared, string role)
+    {
+        var match = StepPlace().Match(problem.Where);
+        if (!match.Success) return problem;
+        var scenario = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+        var step = int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
+        if (scenario >= declared.Count || declared[scenario] is not { } item) return problem;
+        var own = Own(item, role).Count;
+        return problem with
+        {
+            Where = step < own
+                ? $"scenarios[{scenario}].sideSteps.{role}[{step}]{match.Groups[3].Value}"
+                : $"scenarios[{scenario}].steps[{step - own}]{match.Groups[3].Value}"
+        };
+    }
+
+    [GeneratedRegex(@"\Ascenarios\[(\d+)\]\.steps\[(\d+)\](.*)\z", RegexOptions.Singleline)]
+    private static partial Regex StepPlace();
+
     private static IEnumerable<PlanProblem> RouteProblems(ParityScenario scenario, string at)
     {
-        var steps = (scenario.Steps ?? []).Where(step => step is not null).ToList();
+        var steps = (scenario.Steps ?? []).Concat(Own(scenario, ParityRoles.Legacy)).Concat(Own(scenario, ParityRoles.Modern)).Where(step => step is not null).ToList();
         var uses = steps.Any(step => step.Path == ParityScenarioContract.RouteMarker);
         var stray = steps.Any(step => (step.Path != ParityScenarioContract.RouteMarker && Marked(step.Path)) || Marked(step.Text) || Marked(step.Body) || Marked(step.Target?.Value))
             || (scenario.Writes ?? []).Any(write => Marked(write?.Path));
@@ -140,13 +206,18 @@ public static class ParityScenarioProposals
 
     private static bool Marked(string? text) => text is not null && text.Contains(ParityScenarioContract.RouteMarker, StringComparison.Ordinal);
 
-    private static AssessmentPlan Materialize(IReadOnlyList<ParityScenario> scenarios, Func<ParityScenario, string?> route) => new(
+    // O plano de um lado: o caminho daquele lado e depois os passos comuns, com o endereço de entrada dele no lugar do marcador.
+    private static AssessmentPlan Materialize(IReadOnlyList<ParityScenario> scenarios, string role) => new(
         PlanContract.Version,
         [
-            .. scenarios.Where(scenario => scenario is not null).Select(scenario => new PlanScenario(
-                scenario.Id, scenario.Title,
-                [.. (scenario.Steps ?? []).Select(step => step?.Path == ParityScenarioContract.RouteMarker && !string.IsNullOrWhiteSpace(route(scenario)) ? step with { Path = route(scenario)!.Trim() } : step!)],
-                scenario.Writes))
+            .. scenarios.Where(scenario => scenario is not null).Select(scenario =>
+            {
+                var route = role == ParityRoles.Legacy ? scenario.Routes?.Legacy : scenario.Routes?.Modern;
+                return new PlanScenario(
+                    scenario.Id, scenario.Title,
+                    [.. Own(scenario, role).Concat(scenario.Steps ?? []).Select(step => step?.Path == ParityScenarioContract.RouteMarker && !string.IsNullOrWhiteSpace(route) ? step with { Path = route.Trim() } : step!)],
+                    scenario.Writes);
+            })
         ]);
 
     private static string? CapabilityId(string? value)

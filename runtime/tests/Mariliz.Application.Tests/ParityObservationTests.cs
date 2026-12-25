@@ -3,16 +3,21 @@ using System.Net;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Analysis.Parity;
 using Mariliz.Application.Boot;
+using Mariliz.Application.Databases;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Network;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Quality.Assessment;
+using Mariliz.Application.Quality.Assessment.Data;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
+using Mariliz.Core.Policy;
 using Mariliz.Infrastructure;
+using Mariliz.Infrastructure.Databases;
+using Microsoft.Data.Sqlite;
 
 namespace Mariliz.Application.Tests;
 
@@ -31,6 +36,10 @@ public sealed class ParityObservationTests : IDisposable
     private readonly WorkspaceAuthorizer _workspace;
     private readonly FakeClock _clock = new() { UtcNow = Now };
     private readonly TwoApps _apps = new();
+    private readonly FakeBrowserDriver _browser = new();
+    private readonly RunsThatMayRefuse _runs;
+    private readonly DatabaseConnectionService _databases;
+    private readonly TestDataService _data;
     private readonly ParitySpaceClientTests.FakeRuntime _runtime = new();
     private readonly FileAssessmentStore _assessments;
     private readonly QualityAssessmentService _quality;
@@ -38,8 +47,8 @@ public sealed class ParityObservationTests : IDisposable
     private readonly FileParityObservationStore _store;
     private readonly ModernizationPairService _pairs;
     private readonly ParityObservationReader _reader;
-    private readonly ParityObservationService _service;
     private readonly ModernizationParityService _parity;
+    private readonly ParityObservationService _service;
     private readonly ModernizationPair _pair;
     private string _states = "sem-declaracao";
 
@@ -55,9 +64,12 @@ public sealed class ParityObservationTests : IDisposable
         _assessments = new FileAssessmentStore(DataDir);
         _quality = new QualityAssessmentService(_workspace, new GitRepositoryReader(new InterceptingRunner()), _assessments, new EnvironmentPolicy(resolver),
             new EnvironmentChecker(guard, new Up(), _clock), secrets, _clock, audit);
+        _runs = new RunsThatMayRefuse(new FileRunStore(DataDir));
+        _databases = new DatabaseConnectionService(_workspace, new TestFilesFactory(), new FileDatabaseConnectionStore(DataDir), new MemoryVault(), _clock);
+        _data = new TestDataService(_quality, _databases, new TestDataDatabase(), new FileAssessmentDataStore(DataDir), secrets, new AssessmentSecrets(_clock), _clock, audit).Protect();
         _executions = new AssessmentExecutionService(_quality, _assessments,
-            new ScenarioExecutor(new FakeBrowserDriver(), guard, _assessments, secrets, _clock, api: new ApiStepRunner(guard, _apps)),
-            new RunTracker(), new FileRunStore(DataDir), secrets, _clock, audit);
+            new ScenarioExecutor(_browser, guard, _assessments, secrets, _clock, api: new ApiStepRunner(guard, _apps)),
+            new RunTracker(), _runs, secrets, _clock, audit, _data);
         _store = new FileParityObservationStore(DataDir);
         var declarations = new FileParityDeclarationStore(DataDir);
         _runtime.Reply = request => request.Text("schema") switch
@@ -68,9 +80,9 @@ public sealed class ParityObservationTests : IDisposable
         };
         _pairs = new ModernizationPairService(_workspace, new FileModernizationPairStore(DataDir), _clock, new ParitySpaceClient(_runtime, DataDir),
             new ParityMatchClient(_runtime, DataDir), declarations, _store);
-        _reader = new ParityObservationReader(_store, _assessments);
-        _service = new ParityObservationService(_pairs, new ParityScenarioReader(_workspace, new LocalProjectFilesFactory()), _executions, _store, _reader, _clock);
+        _reader = new ParityObservationReader(_store, _assessments, _executions.ActiveRun);
         _parity = new ModernizationParityService(_pairs, declarations, new ParityStateClient(_runtime, DataDir), _clock, _reader);
+        _service = new ParityObservationService(_pairs, new ParityScenarioReader(_workspace, new LocalProjectFilesFactory()), _executions, _store, _reader, _clock, _parity);
         _pair = _pairs.Require(_pairs.Create(legacyId, modernId).Id);
     }
 
@@ -78,6 +90,7 @@ public sealed class ParityObservationTests : IDisposable
 
     public void Dispose()
     {
+        SqliteConnection.ClearAllPools();
         _legacy.Dispose();
         _modern.Dispose();
     }
@@ -92,9 +105,18 @@ public sealed class ParityObservationTests : IDisposable
 
         public ConcurrentQueue<Uri> Calls { get; } = new();
 
-        public Task<ApiTransportReply> SendAsync(ApiTransportRequest request, CancellationToken ct)
+        // A aplicação de uma porta só responde depois de liberada: a execução daquele lado fica em curso enquanto o teste olha.
+        public ConcurrentDictionary<int, TaskCompletionSource> Holds { get; } = new();
+
+        public async Task<ApiTransportReply> SendAsync(ApiTransportRequest request, CancellationToken ct)
         {
             Calls.Enqueue(request.Url);
+            if (Holds.TryGetValue(request.Url.Port, out var hold)) await hold.Task.WaitAsync(ct);
+            return await Reply(request);
+        }
+
+        private Task<ApiTransportReply> Reply(ApiTransportRequest request)
+        {
             var scenario = request.Url.Query.Replace("?cenario=", "", StringComparison.Ordinal);
             return States.GetValueOrDefault((request.Url.Port, scenario)) switch
             {
@@ -120,6 +142,27 @@ public sealed class ParityObservationTests : IDisposable
         public ConcurrentQueue<string> Actions { get; } = new();
 
         public void Record(string action, JsonObject detail) => Actions.Enqueue(action);
+    }
+
+    // O diário de execução de um projeto deixa de gravar: é assim que um lado falha ao começar depois de ter passado em toda a conferência.
+    private sealed class RunsThatMayRefuse(IRunStore inner) : IRunStore
+    {
+        public string? RefuseFor { get; set; }
+
+        public void SaveJournal(RunJournal journal)
+        {
+            if (journal.ProjectId == RefuseFor) throw new UnauthorizedAccessException("Arquivo somente leitura em C:\\dados-do-motor.");
+            inner.SaveJournal(journal);
+        }
+
+        public RunJournal? LoadJournal(string projectId, string id) => inner.LoadJournal(projectId, id);
+        public IReadOnlyList<RunJournal> ListJournals(string projectId) => inner.ListJournals(projectId);
+        public IReadOnlyList<string> ListProjectIds() => inner.ListProjectIds();
+        public IReadOnlyList<string> ListRunIds(string projectId) => inner.ListRunIds(projectId);
+        public void SaveBackup(string projectId, string id, string relativePath, byte[] content) => inner.SaveBackup(projectId, id, relativePath, content);
+        public byte[]? LoadBackup(string projectId, string id, string relativePath) => inner.LoadBackup(projectId, id, relativePath);
+        public void AppendEvent(string projectId, string id, JsonObject evt) => inner.AppendEvent(projectId, id, evt);
+        public IReadOnlyList<JsonObject> LoadEvents(string projectId, string id) => inner.LoadEvents(projectId, id);
     }
 
     // ---- o runtime de IA de mentira: as fixtures do contrato, com os ids do pedido ----
@@ -326,6 +369,24 @@ public sealed class ParityObservationTests : IDisposable
         Assert.Empty(view.Facts);
     }
 
+    [Fact]
+    public void Entre_o_pedido_e_o_primeiro_registro_o_lado_com_a_execucao_em_curso_aparece_em_andamento()
+    {
+        // O legado ainda não gravou nada, e o moderno guarda o resultado de uma execução anterior: os dois estão rodando a que a observação iniciou.
+        var known = ParityObservationReading.Derive(Link, null, Execution("run-de-antes", ScenarioStates.Passed), legacyActive: true, modernActive: true);
+        // Quem não sabe da execução em curso (o processo que só lê o disco) vê o mesmo instante como sem execução.
+        var unknown = ParityObservationReading.Derive(Link, null, Execution("run-de-antes", ScenarioStates.Passed));
+        // A execução em curso de outra rodada não muda um resultado já gravado desta.
+        var finished = ParityObservationReading.Derive(Link, Green(), Green(modern: true), legacyActive: true, modernActive: true);
+
+        Assert.Equal(ParityObservationStates.Running, known.State);
+        Assert.Equal((ParitySideStates.Running, ParitySideStates.Running, ParityOutcomes.NoData), (known.Scenarios[0].Legacy.State, known.Scenarios[0].Modern.State, known.Scenarios[0].Outcome));
+        Assert.Empty(known.Facts);
+        Assert.Equal(ParityObservationStates.Finished, unknown.State);
+        Assert.Equal((ParitySideCodes.ExecutionMissing, ParitySideCodes.OtherExecution), (unknown.Scenarios[0].Legacy.Code, unknown.Scenarios[0].Modern.Code));
+        Assert.Equal((ParityObservationStates.Finished, ParityOutcomes.Agree), (finished.State, finished.Scenarios[0].Outcome));
+    }
+
     [Theory]
     [InlineData(ScenarioStates.Passed, ScenarioStates.Passed, ParityOutcomes.Agree, null, 1, 0)]
     [InlineData(ScenarioStates.Passed, ScenarioStates.Failed, ParityOutcomes.Diverge, null, 0, 1)]
@@ -378,9 +439,133 @@ public sealed class ParityObservationTests : IDisposable
         Assert.NotEqual(first, otherStep);
     }
 
+    // ---- o caminho de cada lado: passos só do legado ou só do moderno, antes dos comuns ----
+
+    private const string Heading = """{ "kind": "wait_visible", "target": { "by": "role", "role": "heading", "value": "Rotas do dia" } }""";
+
+    // O legado chega à tela por um item de menu e o moderno abre direto: o que o cenário afirma é igual nos dois.
+    private JsonObject OwnPaths(string contract = ParityScenarioContract.Version) => (JsonObject)JsonNode.Parse($$"""
+        {
+          "contract": "{{contract}}", "pairId": "{{_pair.Id}}",
+          "scenarios": [ {
+            "id": "rotas", "title": "Ver as rotas do dia", "legacy": "page /painel/rotas", "modern": "page /logistica",
+            "routes": { "legacy": "/painel", "modern": "/logistica" },
+            "sideSteps": {
+              "legacy": [
+                { "kind": "open", "path": "{{ParityScenarioContract.RouteMarker}}" },
+                { "kind": "click", "target": { "by": "role", "role": "link", "value": "Rotas" } } ],
+              "modern": [ { "kind": "open", "path": "{{ParityScenarioContract.RouteMarker}}" } ]
+            },
+            "steps": [ {{Heading}} ]
+          } ]
+        }
+        """)!;
+
+    [Fact]
+    public void O_caminho_de_cada_lado_entra_na_frente_e_o_que_o_cenario_afirma_e_igual_nos_dois()
+    {
+        Write(OwnPaths());
+        var proposal = Proposal()!;
+
+        Assert.True(proposal.Valid, string.Join("; ", proposal.Problems.Select(problem => $"{problem.Code} {problem.Where}")));
+        Assert.Equal(ParityScenarioContract.Version, proposal.Set!.Contract);
+        var legacy = proposal.LegacyPlan!.Scenarios[0].Steps;
+        var modern = proposal.ModernPlan!.Scenarios[0].Steps;
+        Assert.Equal([Quality.Assessment.StepKinds.Open, Quality.Assessment.StepKinds.Click, Quality.Assessment.StepKinds.WaitVisible], legacy.Select(step => step.Kind));
+        Assert.Equal([Quality.Assessment.StepKinds.Open, Quality.Assessment.StepKinds.WaitVisible], modern.Select(step => step.Kind));
+        Assert.Equal(("/painel", "/logistica"), (legacy[0].Path, modern[0].Path));
+        Assert.Equal((2, 1), (proposal.Set.Scenarios[0].OwnSteps(ParityRoles.Legacy), proposal.Set.Scenarios[0].OwnSteps(ParityRoles.Modern)));
+        // Tirando o caminho de cada lado, sobra o mesmo: todas as expectativas, na mesma ordem.
+        Assert.Equal(legacy.Skip(2), modern.Skip(1));
+        Assert.All(legacy.Take(2).Concat(modern.Take(1)), step => Assert.False(Quality.Assessment.StepKinds.IsExpectation(step.Kind)));
+    }
+
+    [Fact]
+    public void O_hash_muda_com_um_passo_de_um_lado_so()
+    {
+        Write(OwnPaths());
+        var first = Proposal()!.Hash;
+        var file = OwnPaths();
+        file["scenarios"]![0]!["sideSteps"]!["legacy"]![1]!["target"]!["value"] = "Rotas de hoje";
+        Write(file);
+
+        Assert.NotEqual(first, Proposal()!.Hash);
+    }
+
+    public static TheoryData<string, string, string, Action<JsonObject>> RefusedPaths => new()
+    {
+        { "expectativa no caminho de um lado", ParityScenarioProblems.SideSteps, "scenarios[0].sideSteps.legacy[2]", file => file["scenarios"]![0]!["sideSteps"]!["legacy"]!.AsArray().Add(JsonNode.Parse(Heading)) },
+        { "requisição no caminho de um lado", ParityScenarioProblems.SideSteps, "scenarios[0].sideSteps.modern[1]", file => file["scenarios"]![0]!["sideSteps"]!["modern"]!.AsArray().Add(
+            new JsonObject { ["kind"] = Quality.Assessment.StepKinds.Request, ["method"] = "GET", ["path"] = "/api/rotas", ["status"] = 200 }) },
+        { "caminho no arquivo da versão anterior", ParityScenarioProblems.SideSteps, "scenarios[0].sideSteps", file => file["contract"] = ParityScenarioContract.Previous },
+        { "caminho declarado e vazio", ParityScenarioProblems.SideSteps, "scenarios[0].sideSteps", file =>
+        {
+            // Sem o caminho, cada lado abre a tela pelos passos comuns: o que sobra de errado é só o sideSteps vazio.
+            file["scenarios"]![0]!["sideSteps"] = new JsonObject { ["legacy"] = new JsonArray() };
+            file["scenarios"]![0]!["steps"]!.AsArray().Insert(0, new JsonObject { ["kind"] = Quality.Assessment.StepKinds.Open, ["path"] = ParityScenarioContract.RouteMarker });
+        } },
+        { "campo desconhecido no caminho", ParityScenarioProblems.Unreadable, "$.scenarios[0].sideSteps", file => file["scenarios"]![0]!["sideSteps"]!["both"] = new JsonArray() },
+        // O validador vê o plano de cada lado montado: o lugar do problema volta para o campo do arquivo.
+        { "passo do caminho fora do vocabulário", PlanProblems.StepField, "scenarios[0].sideSteps.legacy[1]", file => file["scenarios"]![0]!["sideSteps"]!["legacy"]![1]!.AsObject().Remove("target") },
+        { "passo comum fora do vocabulário", PlanProblems.StepField, "scenarios[0].steps[0]", file => file["scenarios"]![0]!["steps"]![0]!.AsObject().Remove("target") }
+    };
+
+    [Theory]
+    [MemberData(nameof(RefusedPaths))]
+    public void O_caminho_de_um_lado_so_leva_passo_de_acao_e_o_problema_diz_o_campo_do_arquivo(string what, string code, string where, Action<JsonObject> change)
+    {
+        var file = OwnPaths();
+        change(file);
+        Write(file);
+
+        var proposal = Proposal()!;
+
+        Assert.False(proposal.Valid, what);
+        Assert.Null(proposal.Hash);
+        Assert.Contains(proposal.Problems, problem => problem.Code == code && problem.Where.StartsWith(where, StringComparison.Ordinal));
+        Assert.Equal(proposal.Problems.Count, proposal.Problems.Distinct().Count());
+    }
+
+    [Fact]
+    public void O_arquivo_da_versao_anterior_continua_aceito_como_esta()
+    {
+        var previous = File_(Agree);
+        previous["contract"] = ParityScenarioContract.Previous;
+        Write(previous);
+        var old = Proposal()!;
+        Write(Agree);
+        var current = Proposal()!;
+
+        Assert.True(old.Valid, string.Join("; ", old.Problems.Select(problem => $"{problem.Code} {problem.Where}")));
+        Assert.Equal(ParityScenarioContract.Previous, old.Set!.Contract);
+        // Os mesmos planos nos dois lados; só o contrato declarado separa os dois arquivos, e ele entra no hash.
+        Assert.Equal(current.LegacyPlan!.Scenarios[0].Steps, old.LegacyPlan!.Scenarios[0].Steps);
+        Assert.Equal(current.ModernPlan!.Scenarios[0].Steps, old.ModernPlan!.Scenarios[0].Steps);
+        Assert.NotEqual(current.Hash, old.Hash);
+    }
+
+    [Fact]
+    public async Task Um_lado_roda_o_caminho_dele_e_os_dois_sao_julgados_pela_mesma_expectativa()
+    {
+        // O legado abre uma página antes da requisição; o moderno faz só a requisição. A expectativa (a resposta 200) é a mesma nos dois.
+        var file = File_(Agree);
+        file["scenarios"]![0]!["sideSteps"] = new JsonObject { ["legacy"] = new JsonArray(new JsonObject { ["kind"] = Quality.Assessment.StepKinds.Open, ["path"] = "/menu" }) };
+        _apps.States[(LegacyPort, Agree.Id)] = ScenarioStates.Passed;
+        _apps.States[(ModernPort, Agree.Id)] = ScenarioStates.Passed;
+        Write(file);
+
+        var view = await Observe();
+
+        Assert.Equal((ParityOutcomes.Agree, new ParityObservationTotals(1, 0, 0)), (view.Scenarios[0].Outcome, view.Totals));
+        // Só o legado abriu página, e só com o passo dele: a requisição comum não passa pelo navegador.
+        var page = Assert.Single(_browser.Pages);
+        Assert.Equal([Quality.Assessment.StepKinds.Open], page.Steps.Select(step => step.Kind));
+        Assert.Equal((1, 1), (_apps.Calls.Count(url => url.Port == LegacyPort), _apps.Calls.Count(url => url.Port == ModernPort)));
+    }
+
     public static TheoryData<string, string, Action<JsonObject>> Refused => new()
     {
-        { "contrato de outra versão", ParityScenarioProblems.Contract, file => file["contract"] = "parity.scenarios.v2" },
+        { "contrato de outra versão", ParityScenarioProblems.Contract, file => file["contract"] = "parity.scenarios.v3" },
         { "arquivo de outro par", ParityScenarioProblems.Pair, file => file["pairId"] = "pair-eeeeeeeeeeee" },
         { "sem cenário", ParityScenarioProblems.Empty, file => file["scenarios"] = new JsonArray() },
         { "campo desconhecido", ParityScenarioProblems.Unreadable, file => file["scenarios"]![0]!["expected"] = "passed" },
@@ -462,6 +647,146 @@ public sealed class ParityObservationTests : IDisposable
         Assert.Empty(_apps.Calls);
         Assert.Null(_assessments.FindExecution(_pair.LegacyProjectId, legacy));
         Assert.Null(_service.Read(_pair.Id).Observation);
+    }
+
+    // ---- o segundo lado: ou os dois começam, ou nenhum fica rodando ----
+
+    private const string OtherPlan = """
+        { "contract": "quality.plan.v1", "scenarios": [ { "id": "outro", "title": "Outro plano", "steps": [ { "kind": "request", "method": "GET", "path": "/entrar?cenario=entrar", "status": 200 } ] } ] }
+        """;
+
+    private static async Task Until(Func<bool> done)
+    {
+        var limit = DateTime.UtcNow.AddSeconds(30);
+        while (!done())
+        {
+            Assert.True(DateTime.UtcNow < limit, "A condição esperada não chegou em 30 segundos.");
+            await Task.Delay(20);
+        }
+    }
+
+    [Fact]
+    public async Task Se_o_moderno_nao_pode_comecar_nenhum_lado_roda_e_o_erro_diz_o_lado()
+    {
+        Write(Agree);
+        var (legacy, modern) = await NewAssessments();
+        // Outra avaliação do projeto moderno está executando: a aplicação dele só responde quando o teste libera.
+        var busy = await NewAssessment(_pair.ModernProjectId, ModernPort);
+        var hold = _apps.Holds[ModernPort] = new TaskCompletionSource();
+        var other = _executions.Start(_pair.ModernProjectId, busy, _executions.SetPlan(_pair.ModernProjectId, busy, JsonNode.Parse(OtherPlan)).Stored!.Hash, []);
+
+        var refused = Assert.Throws<EngineException>(() => _service.Observe(_pair.Id, Proposal()!.Hash!, legacy, modern, []));
+        hold.SetResult();
+        await other.Completion!.WaitAsync(TimeSpan.FromSeconds(30));
+
+        // O código é o da recusa original, e o texto diz qual lado e que o outro não rodou.
+        Assert.Equal(EngineErrors.RunInProgress().Code, refused.Code);
+        Assert.Contains("moderno", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Nada foi executado em nenhum dos lados", refused.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(_apps.Calls, url => url.Port == LegacyPort);
+        Assert.Null(_assessments.FindExecution(_pair.LegacyProjectId, legacy));
+        Assert.Empty(_store.List(_pair.Id));
+    }
+
+    [Fact]
+    public async Task Se_o_moderno_falha_ao_comecar_depois_do_legado_o_legado_e_interrompido_e_nada_e_gravado()
+    {
+        Write(Agree);
+        var (legacy, modern) = await NewAssessments();
+        _apps.Holds[LegacyPort] = new TaskCompletionSource();
+        _runs.RefuseFor = _pair.ModernProjectId;
+
+        var failed = Assert.Throws<EngineException>(() => _service.Observe(_pair.Id, Proposal()!.Hash!, legacy, modern, []));
+        await Until(() => _executions.ActiveRun(legacy) is null);
+
+        Assert.Equal(ParityObservationService.SecondSideNotStarted, failed.Code);
+        Assert.Contains("A do legado foi interrompida", failed.Message, StringComparison.Ordinal);
+        // O texto de uma falha de disco não vai para a pessoa.
+        Assert.DoesNotContain("dados-do-motor", failed.Message, StringComparison.Ordinal);
+        Assert.Empty(_store.List(_pair.Id));
+        Assert.Null(_service.Read(_pair.Id).Observation);
+        Assert.NotEqual(ExecutionStates.Finished, _assessments.FindExecution(_pair.LegacyProjectId, legacy)?.State);
+        Assert.Null(_assessments.FindExecution(_pair.ModernProjectId, modern));
+        // O legado ficou livre: a pessoa manda de novo e a observação acontece.
+        _runs.RefuseFor = null;
+        _apps.Holds.Clear();
+        Assert.Equal(new ParityObservationTotals(1, 0, 0), (await Observe((legacy, modern))).Totals);
+    }
+
+    // ---- os dados de teste: a aprovação de cada lado, como a avaliação do sistema a pede ----
+
+    private string ModernDatabase => Path.Combine(_modern.Root, "db", "dev.sqlite");
+
+    private long Customers()
+    {
+        using var connection = new SqliteConnection($"Data Source={ModernDatabase};Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM customers";
+        return (long)command.ExecuteScalar()!;
+    }
+
+    // A avaliação do moderno ganha um banco marcado como de teste e um plano de dados com uma linha a criar.
+    private async Task<StoredDataPlan> ModernDataPlan(string assessmentId)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(ModernDatabase)!);
+        using (var connection = new SqliteConnection($"Data Source={ModernDatabase};Pooling=False"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE customers (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)";
+            command.ExecuteNonQuery();
+        }
+        _databases.Save(_pair.ModernProjectId, new DatabaseInput("local", "sqlite", false, "db/dev.sqlite", null, "", null, "", "", ""));
+        _data.SetTarget(_pair.ModernProjectId, assessmentId, "local", true, DataIsolation.Database, "banco so de teste");
+        var submission = await _data.SetPlanAsync(_pair.ModernProjectId, assessmentId, new JsonObject
+        {
+            ["contract"] = DataContract.Version,
+            ["operations"] = new JsonArray(new JsonObject
+            {
+                ["id"] = "c1", ["kind"] = "insert", ["table"] = "customers",
+                ["fields"] = new JsonArray(new JsonObject { ["column"] = "name", ["value"] = new JsonObject { ["kind"] = "literal", ["value"] = "Cliente sintetico" } })
+            })
+        }, CancellationToken.None);
+        Assert.True(submission.Accepted, string.Join("; ", submission.Problems.Select(problem => $"{problem.Code} {problem.Where}")));
+        return submission.Stored!;
+    }
+
+    [Fact]
+    public async Task O_plano_de_dados_de_um_lado_pede_a_aprovacao_dele_e_sem_ela_nenhum_lado_roda()
+    {
+        // O banco só se configura num projeto com id gravado na declaração.
+        _modern.Write(HarnessNaming.Spock.Declaration, "schema: 1\nproject:\n  id: spk-01M7GTEK00ABCDEFGHJKMNPQRS\n  name: moderno\nimplementationModel: mariliz\naiEnvironment: claude-code\n");
+        Write(Agree);
+        var (legacy, modern) = await NewAssessments();
+        var dataPlan = await ModernDataPlan(modern);
+        var hash = Proposal()!.Hash!;
+
+        var unapproved = Assert.Throws<EngineException>(() => _service.Observe(_pair.Id, hash, legacy, modern, []));
+        var otherPlan = Assert.Throws<EngineException>(() => _service.Observe(_pair.Id, hash, legacy, modern, [], new ParityDataApprovals(null, new DataApproval(new string('0', 64), false))));
+        // A aprovação dada ao lado errado não vale para o outro.
+        var wrongSide = Assert.Throws<EngineException>(() => _service.Observe(_pair.Id, hash, legacy, modern, [], new ParityDataApprovals(new DataApproval(dataPlan.Hash, false), null)));
+
+        Assert.Equal((DataErrors.PlanNotApproved, DataErrors.PlanChanged, DataErrors.PlanNotApproved), (unapproved.Code, otherPlan.Code, wrongSide.Code));
+        Assert.All(new[] { unapproved, otherPlan, wrongSide }, refused => Assert.Contains("A avaliação do moderno não pode executar agora", refused.Message, StringComparison.Ordinal));
+        Assert.Empty(_apps.Calls);
+        Assert.Empty(_store.List(_pair.Id));
+        Assert.Null(_assessments.FindExecution(_pair.LegacyProjectId, legacy));
+        Assert.Equal(0, Customers());
+
+        _service.Observe(_pair.Id, hash, legacy, modern, [], new ParityDataApprovals(null, new DataApproval(dataPlan.Hash, false)));
+        var view = await Finished();
+        await Until(() => _executions.ActiveRun(modern) is null);
+
+        // O vínculo guarda qual plano de dados a pessoa aprovou em cada lado, e o lado sem plano de dados fica sem.
+        var link = Assert.Single(_store.List(_pair.Id));
+        Assert.Equal((null, dataPlan.Hash), (link.Legacy.DataPlanHash, link.Modern.DataPlanHash));
+        Assert.Equal((null, dataPlan.Hash), (view.Legacy.DataPlanHash, view.Modern.DataPlanHash));
+        Assert.Equal(new ParityObservationTotals(1, 0, 0), view.Totals);
+        // A linha foi criada para a execução e limpa no fim, como em qualquer execução da avaliação do sistema.
+        var inventory = _data.FindInventory(_pair.ModernProjectId, modern)!;
+        Assert.Equal(0, TestDataService.Cleanable(inventory));
+        Assert.Equal(0, Customers());
     }
 
     [Fact]
@@ -587,6 +912,7 @@ public sealed class ParityObservationTests : IDisposable
     {
         Assert.Equal(MethodRoles.Person, MethodRoles.Required(ProtocolMethods.ModernizationParityObserve));
         Assert.Equal(MethodRoles.Open, MethodRoles.Required(ProtocolMethods.ModernizationParityObservation));
+        Assert.Equal(MethodRoles.Open, MethodRoles.Required(ProtocolMethods.ModernizationParityScenarios));
         Assert.DoesNotContain(CapabilityCatalog.All, capability => capability.Methods.Intersect(ProtocolMethods.ModernizationObservation).Any());
     }
 
@@ -661,5 +987,90 @@ public sealed class ParityObservationTests : IDisposable
             .Replace(observation["id"]!.GetValue<string>(), "pob-000000000001").Replace(observation["scenariosHash"]!.GetValue<string>(), new string('a', 64))
             .Replace(observation["legacy"]!["runId"]!.GetValue<string>(), "run-000000000001").Replace(observation["modern"]!["runId"]!.GetValue<string>(), "run-000000000002");
         ModernizationDestinationTests.Golden("modernization-parity-observation.json", after, Normalize);
+    }
+
+    // Os ids são os da fixture dos estados: um par que sustenta, um em aberto, um que o casamento não propõe e uma capacidade que a leitura não tem.
+    private JsonObject Reviewed() => (JsonObject)JsonNode.Parse($$"""
+        {
+          "contract": "{{ParityScenarioContract.Version}}", "pairId": "{{_pair.Id}}",
+          "scenarios": [
+            {
+              "id": "entrar", "title": "Abrir a tela de entrada",
+              "legacy": "capability:entry_point:lib/app_router.dart#ep:page /entrar", "modern": "capability:entry_point:src/app/entrar/page.tsx#ep:page /entrar",
+              "routes": { "legacy": "/inicio", "modern": "/entrar" },
+              "sideSteps": {
+                "legacy": [
+                  { "kind": "open", "path": "{{ParityScenarioContract.RouteMarker}}" },
+                  { "kind": "click", "target": { "by": "role", "role": "link", "value": "Entrar" } } ],
+                "modern": [ { "kind": "open", "path": "{{ParityScenarioContract.RouteMarker}}" } ]
+              },
+              "steps": [ { "kind": "wait_visible", "target": { "by": "role", "role": "heading", "value": "Entrar" } } ]
+            },
+            {
+              "id": "cliente-novo", "title": "Cadastrar um cliente",
+              "legacy": "capability:entry_point:lib/app_router.dart#ep:page /clientes", "modern": "capability:entry_point:src/app/clientes/novo/page.tsx#ep:page /clientes/novo",
+              "steps": [ { "kind": "request", "method": "POST", "path": "/api/clientes", "status": 201, "body": "{\"nome\":\"Cliente de teste\"}" } ],
+              "writes": [ { "method": "POST", "path": "/api/clientes" } ]
+            },
+            {
+              "id": "pedidos-na-ajuda", "title": "Listar os pedidos",
+              "legacy": "capability:entry_point:lib/app_router.dart#ep:page /pedidos", "modern": "capability:entry_point:src/app/ajuda/page.tsx#ep:page /ajuda",
+              "routes": { "legacy": "/api/pedidos", "modern": "/api/encomendas" },
+              "steps": [ { "kind": "request", "method": "GET", "path": "{{ParityScenarioContract.RouteMarker}}", "status": 200 } ]
+            },
+            {
+              "id": "tela-antiga", "title": "Abrir uma tela que a leitura não tem",
+              "legacy": "capability:entry_point:lib/antiga.dart#ep:page /antiga", "modern": "capability:entry_point:src/app/entrar/page.tsx#ep:page /entrar",
+              "steps": [ { "kind": "request", "method": "GET", "path": "/api/antiga", "status": 200 } ]
+            }
+          ]
+        }
+        """)!;
+
+    [Fact]
+    public void Pelo_protocolo_a_pessoa_le_os_passos_de_cada_lado_e_o_que_a_paridade_diz_de_cada_par()
+    {
+        var session = Session();
+        JsonNode Scenarios() => session.Handle(Line(ProtocolMethods.ModernizationParityScenarios, new JsonObject { ["pairId"] = _pair.Id })).Response["result"]!;
+        var empty = Scenarios();
+        var broken = Reviewed();
+        broken["results"] = new JsonArray();
+        Write(broken);
+        var refused = Scenarios()["scenarios"]!;
+        var asked = StateRequests().Count;
+        Write(Reviewed());
+
+        var result = Scenarios();
+
+        Assert.Null(empty["scenarios"]);
+        // O arquivo recusado volta com o problema e sem cenário, e a leitura da paridade nem é pedida.
+        Assert.Equal((false, null, ParityCapabilityChecks.NotChecked), (refused["valid"]!.GetValue<bool>(), refused["hash"], refused["capabilities"]!.GetValue<string>()));
+        Assert.Equal(ParityScenarioProblems.Unreadable, Assert.Single(refused["problems"]!.AsArray())!["code"]!.GetValue<string>());
+        Assert.Empty(refused["scenarios"]!.AsArray());
+        Assert.Equal(0, asked);
+        var read = result["scenarios"]!;
+        Assert.Equal((true, ParityCapabilityChecks.Checked, ParityScenarioContract.Version), (read["valid"]!.GetValue<bool>(), read["capabilities"]!.GetValue<string>(), read["contract"]!.GetValue<string>()));
+        Assert.Equal(Proposal()!.Hash, read["hash"]!.GetValue<string>());
+        var scenarios = read["scenarios"]!.AsArray();
+        // O caminho de cada lado vem na frente e contado; o resto é o que os dois lados têm igual.
+        Assert.Equal((2, 3, 1, 2), (
+            scenarios[0]!["legacy"]!["ownSteps"]!.GetValue<int>(), scenarios[0]!["legacy"]!["steps"]!.AsArray().Count,
+            scenarios[0]!["modern"]!["ownSteps"]!.GetValue<int>(), scenarios[0]!["modern"]!["steps"]!.AsArray().Count));
+        Assert.Equal(("/inicio", "/entrar"), (scenarios[0]!["legacy"]!["steps"]![0]!["path"]!.GetValue<string>(), scenarios[0]!["modern"]!["steps"]![0]!["path"]!.GetValue<string>()));
+        Assert.Equal(("/api/pedidos", "/api/encomendas"), (scenarios[2]!["legacy"]!["steps"]![0]!["path"]!.GetValue<string>(), scenarios[2]!["modern"]!["steps"]![0]!["path"]!.GetValue<string>()));
+        Assert.Equal("POST", Assert.Single(scenarios[1]!["writes"]!.AsArray())!["method"]!.GetValue<string>());
+        // Os avisos são os mesmos que o agente recebe ao conferir, e a capacidade que a leitura não conhece fica só com o id.
+        Assert.Equal(
+            [[], [ParityScenarioNoteCodes.PairNotSustaining], [ParityScenarioNoteCodes.PairNotProposed], [ParityScenarioNoteCodes.LegacyUnknown]],
+            scenarios.Select(item => item!["notes"]!.AsArray().Select(note => note!["code"]!.GetValue<string>()).ToArray()));
+        Assert.Equal("/entrar", scenarios[0]!["legacyCapability"]!["path"]!.GetValue<string>());
+        Assert.Equal("/ajuda", scenarios[2]!["modernCapability"]!["path"]!.GetValue<string>());
+        Assert.Null(scenarios[3]!["legacyCapability"]);
+        // Ler não executa nem grava nada.
+        Assert.Empty(_apps.Calls);
+        Assert.Empty(_store.List(_pair.Id));
+
+        ModernizationDestinationTests.Golden("modernization-parity-scenarios.json", result,
+            text => text.Replace(_pair.Id, "pair-000000000001").Replace(read["hash"]!.GetValue<string>(), new string('a', 64)));
     }
 }

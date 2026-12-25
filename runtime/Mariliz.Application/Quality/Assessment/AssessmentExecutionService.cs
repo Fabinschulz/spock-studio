@@ -103,10 +103,11 @@ public sealed class AssessmentExecutionService(
     /// <summary>O gráfico de tendência só aparece com este número de execuções terminadas; abaixo dele, só a tabela de contagens.</summary>
     public const int TrendMinimum = 10;
 
-    /// <param name="dataApproval">A aprovação do plano de dados de teste. Havendo plano de dados na avaliação, sem ela a execução não roda.</param>
-    /// <param name="liveView">A pessoa pediu para acompanhar a página: o motor guarda os últimos quadros na memória, e só lá.</param>
-    /// <param name="viewport">Um dos tamanhos de <see cref="BrowserViewports"/>; nulo vale o padrão. Qualquer outro valor é recusado antes de a execução começar.</param>
-    public RunHandle Start(string projectId, string assessmentId, string planHash, IReadOnlyList<string> confirmedScenarios, DataApproval? dataApproval = null, bool liveView = false, string? viewport = null)
+    /// <summary>O que a execução precisa ter conferido antes de ocupar a vaga do projeto.</summary>
+    private sealed record Ready(AssessmentRecord Record, StoredPlan Plan, BrowserViewport? Size, bool UseData);
+
+    // Tudo o que pode recusar a execução sem tocar em nada: o erro volta para a pessoa em vez de virar falha de uma execução em segundo plano.
+    private Ready RequireReady(string projectId, string assessmentId, string planHash, DataApproval? dataApproval, string? viewport)
     {
         var record = assessments.RequireOpen(projectId, assessmentId);
         var size = viewport is null ? null : BrowserViewports.Find(viewport)
@@ -131,6 +132,34 @@ public sealed class AssessmentExecutionService(
         // Escrever no banco de teste é outra aprovação, presa à impressão do plano de dados: sem ela, ou com o plano mudado, nada roda.
         var useData = data is not null && data.HasPlan(projectId, record.Id);
         if (useData) data!.RequireReady(record, dataApproval);
+        return new Ready(record, plan, size, useData);
+    }
+
+    /// <summary>
+    /// As mesmas conferências de <see cref="Start"/>, sem iniciar nada: para quem precisa de mais de uma execução começando junto saber antes
+    /// se todas podem. Entre esta conferência e o início outra execução ainda pode ocupar a vaga do projeto.
+    /// </summary>
+    public void RequireStartable(string projectId, string assessmentId, string planHash, DataApproval? dataApproval = null)
+    {
+        RequireReady(projectId, assessmentId, planHash, dataApproval, null);
+        if (tracker.IsBusy(projectId)) throw EngineErrors.RunInProgress();
+    }
+
+    /// <summary>A impressão do plano de dados de teste da avaliação; nula quando ela não tem plano de dados.</summary>
+    public string? DataPlanHash(string projectId, string assessmentId) => data?.GetPlan(projectId, assessmentId)?.Hash;
+
+    /// <summary>A execução em curso desta avaliação, pelo id; nula quando não há.</summary>
+    public string? ActiveRun(string assessmentId) => _running.TryGetValue(assessmentId, out var running) ? running.RunId : null;
+
+    /// <summary>Interrompe a execução em curso e deixa a avaliação aberta. Sem execução em curso não faz nada.</summary>
+    public void StopRun(string projectId, string assessmentId) => CancelRun(projectId, assessmentId);
+
+    /// <param name="dataApproval">A aprovação do plano de dados de teste. Havendo plano de dados na avaliação, sem ela a execução não roda.</param>
+    /// <param name="liveView">A pessoa pediu para acompanhar a página: o motor guarda os últimos quadros na memória, e só lá.</param>
+    /// <param name="viewport">Um dos tamanhos de <see cref="BrowserViewports"/>; nulo vale o padrão. Qualquer outro valor é recusado antes de a execução começar.</param>
+    public RunHandle Start(string projectId, string assessmentId, string planHash, IReadOnlyList<string> confirmedScenarios, DataApproval? dataApproval = null, bool liveView = false, string? viewport = null)
+    {
+        var (record, plan, size, useData) = RequireReady(projectId, assessmentId, planHash, dataApproval, viewport);
         if (!tracker.TryStart(projectId, RunKinds.Assessment, out var run) || run is null) throw EngineErrors.RunInProgress();
 
         var journal = new RunJournal { RunId = run.RunId, ProjectId = projectId, Kind = RunKinds.Assessment, State = RunStates.Running, StartedAt = clock.UtcNow };

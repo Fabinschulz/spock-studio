@@ -27,7 +27,7 @@ public sealed class RunTracker
     {
         lock (_gate)
         {
-            if (_activeByProject.TryGetValue(projectId, out var active) && _runs.TryGetValue(active, out var current) && !RunStates.IsTerminal(current.State))
+            if (IsBusy(projectId))
             {
                 handle = null;
                 return false;
@@ -39,6 +39,12 @@ public sealed class RunTracker
         }
     }
 
+    /// <summary>Há uma execução em curso no projeto: a próxima só começa quando ela terminar.</summary>
+    public bool IsBusy(string projectId)
+    {
+        lock (_gate) return _activeByProject.TryGetValue(projectId, out var active) && _runs.TryGetValue(active, out var current) && !RunStates.IsTerminal(current.State);
+    }
+
     public RunHandle? Find(string runId)
     {
         lock (_gate) return _runs.GetValueOrDefault(runId);
@@ -48,9 +54,7 @@ public sealed class RunTracker
     {
         lock (_gate)
         {
-            if (_runs.ContainsKey(runId)) return null;
-            if (_activeByProject.TryGetValue(projectId, out var active) && _runs.TryGetValue(active, out var current) && !RunStates.IsTerminal(current.State))
-                return null;
+            if (_runs.ContainsKey(runId) || IsBusy(projectId)) return null;
             var handle = new RunHandle(runId, projectId, kind, _emit, _clock);
             Track(handle);
             return handle;

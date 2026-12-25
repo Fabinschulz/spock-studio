@@ -33,7 +33,7 @@ export const parityVerdictSchema = z.enum(['confirm', 'refuse', 'replaced', 'not
 export const parityDeclarationEffectSchema = z.enum(['applied', 'idle', 'overridden', 'orphaned']);
 const parityRoleSchema = z.enum(['legacy', 'modern']);
 
-const parityCapabilitySchema = z.object({
+export const parityCapabilitySchema = z.object({
   id: z.string(),
   kind: z.string(),
   method: z.string().nullable(),

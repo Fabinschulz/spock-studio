@@ -123,7 +123,7 @@ public sealed class ParityScenarioTools(Func<WorkspaceAuthorizer> workspaces, IP
         };
 
         if (proposal is null)
-            return new McpReply($"Nenhum cenário gravado em {target.Path}. Grave o arquivo no formato de {PrepareTool} e chame de novo.", Body(false, CapabilityChecks.NotChecked, []));
+            return new McpReply($"Nenhum cenário gravado em {target.Path}. Grave o arquivo no formato de {PrepareTool} e chame de novo.", Body(false, ParityCapabilityChecks.NotChecked, []));
         if (!proposal.Valid)
         {
             var failed = new StringBuilder($"Os cenários não passam: {proposal.Problems.Count} problema(s).");
@@ -131,17 +131,19 @@ public sealed class ParityScenarioTools(Func<WorkspaceAuthorizer> workspaces, IP
                 failed.Append($"\n- {problem.Where}: {problem.Message} ({problem.Code})");
             if (proposal.Problems.Count > 20) failed.Append($"\n- e mais {proposal.Problems.Count - 20}; corrija estes e confira de novo.");
             failed.Append("\nCorrija o arquivo e confira de novo.");
-            return new McpReply(failed.ToString(), Body(true, CapabilityChecks.NotChecked, []));
+            return new McpReply(failed.ToString(), Body(true, ParityCapabilityChecks.NotChecked, []));
         }
 
         var report = await ReportAsync(target, call.Ct);
-        var (capabilities, notes) = Notes(proposal.Set!.Scenarios, report);
-        var scenarios = proposal.Set.Scenarios;
-        var text = new StringBuilder($"Os cenários passam na conferência: {scenarios.Count} cenário(s), {scenarios.Sum(scenario => scenario.Steps.Count)} passo(s), os mesmos nos dois lados.");
+        var scenarios = proposal.Set!.Scenarios;
+        var (capabilities, notes) = ParityScenarioNotes.Of(scenarios, report);
+        var ownPath = scenarios.Count(scenario => scenario.SideSteps is not null);
+        var text = new StringBuilder($"Os cenários passam na conferência: {scenarios.Count} cenário(s), {scenarios.Sum(scenario => scenario.Steps.Count)} passo(s) comuns aos dois lados.");
+        if (ownPath > 0) text.Append($" {ownPath} cenário(s) têm caminho próprio em um dos lados (sideSteps); as expectativas são as mesmas nos dois.");
         text.Append(capabilities switch
         {
-            CapabilityChecks.NotChecked => "\nOs pares de capacidades não foram conferidos: a paridade deste par não está calculada para a revisão atual dos dois índices.",
-            CapabilityChecks.Partial => "\nA leitura da paridade veio cortada: um id que não aparece nela não pôde ser conferido.",
+            ParityCapabilityChecks.NotChecked => "\nOs pares de capacidades não foram conferidos: a paridade deste par não está calculada para a revisão atual dos dois índices.",
+            ParityCapabilityChecks.Partial => "\nA leitura da paridade veio cortada: um id que não aparece nela não pôde ser conferido.",
             _ => ""
         });
         foreach (var note in notes)
@@ -152,22 +154,6 @@ public sealed class ParityScenarioTools(Func<WorkspaceAuthorizer> workspaces, IP
             ["scenario"] = note.Scenario, ["code"] = note.Code, ["message"] = note.Message
         })));
     }
-
-    private static class CapabilityChecks
-    {
-        public const string Checked = "checked";
-        public const string Partial = "partial";
-        public const string NotChecked = "not_checked";
-    }
-
-    private static class NoteCodes
-    {
-        public const string LegacyUnknown = "LEGACY_CAPABILITY_UNKNOWN";
-        public const string PairNotProposed = "PAIR_NOT_PROPOSED";
-        public const string PairNotSustaining = "PAIR_NOT_SUSTAINING";
-    }
-
-    private sealed record Note(string Scenario, string Code, string Message);
 
     private sealed record SustainedPair(ParityCapabilityRef Legacy, ParityCapabilityRef Modern, ParityObserved Observed);
 
@@ -180,29 +166,6 @@ public sealed class ParityScenarioTools(Func<WorkspaceAuthorizer> workspaces, IP
             .OrderBy(pair => pair.Observed.Passed + pair.Observed.Failed)
     ];
 
-    /// <summary>O que a leitura da paridade diz de cada par de capacidades citado. Aviso, não recusa: o cenário roda, mas o resultado pode não contar em estado nenhum.</summary>
-    private static (string Capabilities, List<Note> Notes) Notes(IReadOnlyList<ParityScenario> scenarios, ParityStateReport report)
-    {
-        if (!report.Matching.Valid) return (CapabilityChecks.NotChecked, []);
-        var items = report.Items.ToDictionary(item => item.Capability.Id, StringComparer.Ordinal);
-        var cut = report.Cut.Items > 0;
-        var notes = new List<Note>();
-        foreach (var scenario in scenarios)
-        {
-            if (!items.TryGetValue(scenario.Legacy, out var item))
-            {
-                if (!cut) notes.Add(new Note(scenario.Id, NoteCodes.LegacyUnknown, "A capacidade do legado não existe na leitura atual da paridade: o resultado não conta em estado nenhum."));
-                continue;
-            }
-            var counterpart = item.Counterparts.FirstOrDefault(pair => pair.Modern.Id == scenario.Modern);
-            if (counterpart is null)
-                notes.Add(new Note(scenario.Id, NoteCodes.PairNotProposed, "O casamento não propõe este par e a pessoa não o confirmou: o resultado não conta em estado nenhum."));
-            else if (counterpart.Role != ParityCounterpartRoles.Sustains)
-                notes.Add(new Note(scenario.Id, NoteCodes.PairNotSustaining, "O par não sustenta presença no destino (está em aberto ou foi recusado): o resultado fica dito no par, mas não valida a capacidade."));
-        }
-        return (cut ? CapabilityChecks.Partial : CapabilityChecks.Checked, notes);
-    }
-
     private static JsonObject Capability(ParityCapabilityRef capability) => new()
     {
         ["id"] = capability.Id, ["kind"] = capability.Kind, ["method"] = capability.Method, ["path"] = capability.Path, ["route"] = capability.Route
@@ -214,7 +177,7 @@ public sealed class ParityScenarioTools(Func<WorkspaceAuthorizer> workspaces, IP
     private static string Guide(string path, string pairId) => $$"""
         ## Como escrever os cenários
 
-        Grave um arquivo JSON em {{path}} e chame {{CheckTool}}. O arquivo segue o contrato "{{ParityScenarioContract.Version}}". Cada cenário é de um par de capacidades (legacy e modern são os ids da lista acima) e descreve, de fora, o que a capacidade faz: os mesmos passos rodam no legado e no moderno. Campo desconhecido recusa o arquivo inteiro.
+        Grave um arquivo JSON em {{path}} e chame {{CheckTool}}. O arquivo segue o contrato "{{ParityScenarioContract.Version}}". Cada cenário é de um par de capacidades (legacy e modern são os ids da lista acima) e descreve, de fora, o que a capacidade faz: os passos de steps rodam iguais no legado e no moderno. Campo desconhecido recusa o arquivo inteiro.
 
         ```json
         {
@@ -240,7 +203,10 @@ public sealed class ParityScenarioTools(Func<WorkspaceAuthorizer> workspaces, IP
         ## Regras
 
         - Os passos são os do plano de testes da avaliação do sistema, com o mesmo vocabulário fechado ({{string.Join(", ", StepKinds.All)}}); os campos e limites de cada passo estão em spock_assessment_plan_prepare.
-        - A única diferença permitida entre os lados é o endereço de entrada: declare routes com o caminho no legado e no moderno e use {{ParityScenarioContract.RouteMarker}} como o campo path inteiro do passo. Sem routes, o cenário roda o mesmo caminho nos dois lados.
+        - Quando só o endereço de entrada muda entre os lados, declare routes com o caminho no legado e no moderno e use {{ParityScenarioContract.RouteMarker}} como o campo path inteiro do passo. Sem routes, o cenário roda o mesmo caminho nos dois lados.
+        - Quando o caminho até a capacidade é outro em um dos lados (um menu a mais, um rótulo de campo diferente), declare sideSteps com os passos de cada lado: "sideSteps": { "legacy": [ ... ], "modern": [ ... ] }. Eles rodam antes de steps, só naquele lado, e só podem ser passos de caminho ({{string.Join(", ", StepKinds.All.Where(kind => !StepKinds.IsExpectation(kind)))}}). Um lado pode ficar sem passos próprios.
+        - Toda expectativa fica em steps e é a mesma nos dois lados: é isso que faz dos dois o mesmo cenário. Um passo de sideSteps nunca afirma nada. O que roda em cada lado (o caminho dele e depois steps) precisa começar com open ou request: quando os dois lados têm caminho próprio, steps pode trazer só as expectativas.
+        - Um arquivo no contrato anterior ({{ParityScenarioContract.Previous}}) continua aceito, sem sideSteps.
         - Caixa-preta: afirme o que a pessoa vê e o que a aplicação responde (texto, rótulo, papel acessível, status e forma da resposta). Nada de detalhe de implementação de um lado, como seletor ou identificador de teste que só um deles tem.
         - Prefira cenários que só leem. Escrita (POST, PUT, PATCH, DELETE) só vale declarada em writes, com método e caminho exatos, e a pessoa confirma o cenário antes de rodar.
         - Nunca escreva usuário nem senha: no passo fill, use "secret": "username" ou "password". A pessoa informa a credencial de cada aplicação no Spock.
@@ -368,11 +334,11 @@ public sealed class ParityScenarioTools(Func<WorkspaceAuthorizer> workspaces, IP
         ["writes"] = NullableCount("Escritas declaradas em todos os cenários; nulo quando o arquivo não é aceito ou não existe."),
         ["capabilities"] = Enum(
             "Se os pares de capacidades foram conferidos contra a leitura da paridade: checked, partial (a leitura veio cortada) ou not_checked (arquivo não aceito ou paridade não calculada).",
-            CapabilityChecks.Checked, CapabilityChecks.Partial, CapabilityChecks.NotChecked),
+            ParityCapabilityChecks.Checked, ParityCapabilityChecks.Partial, ParityCapabilityChecks.NotChecked),
         ["notes"] = List(Object("Um aviso sobre o par de capacidades de um cenário. Não recusa o arquivo.", new JsonObject
         {
             ["scenario"] = Text("O id do cenário."),
-            ["code"] = Enum("O aviso.", NoteCodes.LegacyUnknown, NoteCodes.PairNotProposed, NoteCodes.PairNotSustaining),
+            ["code"] = Enum("O aviso.", [.. ParityScenarioNoteCodes.All]),
             ["message"] = Text("O que a leitura da paridade diz do par e o que isso muda no resultado.")
         }), "Cenários cujo resultado não vai validar a capacidade; vazio quando todos falam de um par que sustenta."),
         ["problems"] = List(Object("Um problema do arquivo.", new JsonObject

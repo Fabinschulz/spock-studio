@@ -1,0 +1,267 @@
+{
+  "scenarios": {
+    "path": ".spock/parity-scenarios.json",
+    "contract": "parity.scenarios.v2",
+    "valid": true,
+    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "capabilities": "checked",
+    "scenarios": [
+      {
+        "id": "entrar",
+        "title": "Abrir a tela de entrada",
+        "legacyCapabilityId": "capability:entry_point:lib/app_router.dart#ep:page /entrar",
+        "modernCapabilityId": "capability:entry_point:src/app/entrar/page.tsx#ep:page /entrar",
+        "legacyCapability": {
+          "id": "capability:entry_point:lib/app_router.dart#ep:page /entrar",
+          "kind": "page",
+          "method": null,
+          "path": "/entrar",
+          "route": "/entrar"
+        },
+        "modernCapability": {
+          "id": "capability:entry_point:src/app/entrar/page.tsx#ep:page /entrar",
+          "kind": "page",
+          "method": null,
+          "path": "/entrar",
+          "route": "/entrar"
+        },
+        "legacy": {
+          "ownSteps": 2,
+          "steps": [
+            {
+              "kind": "open",
+              "target": null,
+              "text": null,
+              "secret": null,
+              "path": "/inicio",
+              "method": null,
+              "status": null
+            },
+            {
+              "kind": "click",
+              "target": {
+                "by": "role",
+                "role": "link",
+                "value": "Entrar"
+              },
+              "text": null,
+              "secret": null,
+              "path": null,
+              "method": null,
+              "status": null
+            },
+            {
+              "kind": "wait_visible",
+              "target": {
+                "by": "role",
+                "role": "heading",
+                "value": "Entrar"
+              },
+              "text": null,
+              "secret": null,
+              "path": null,
+              "method": null,
+              "status": null
+            }
+          ]
+        },
+        "modern": {
+          "ownSteps": 1,
+          "steps": [
+            {
+              "kind": "open",
+              "target": null,
+              "text": null,
+              "secret": null,
+              "path": "/entrar",
+              "method": null,
+              "status": null
+            },
+            {
+              "kind": "wait_visible",
+              "target": {
+                "by": "role",
+                "role": "heading",
+                "value": "Entrar"
+              },
+              "text": null,
+              "secret": null,
+              "path": null,
+              "method": null,
+              "status": null
+            }
+          ]
+        },
+        "writes": [],
+        "notes": []
+      },
+      {
+        "id": "cliente-novo",
+        "title": "Cadastrar um cliente",
+        "legacyCapabilityId": "capability:entry_point:lib/app_router.dart#ep:page /clientes",
+        "modernCapabilityId": "capability:entry_point:src/app/clientes/novo/page.tsx#ep:page /clientes/novo",
+        "legacyCapability": {
+          "id": "capability:entry_point:lib/app_router.dart#ep:page /clientes",
+          "kind": "page",
+          "method": null,
+          "path": "/clientes",
+          "route": "/clientes"
+        },
+        "modernCapability": {
+          "id": "capability:entry_point:src/app/clientes/novo/page.tsx#ep:page /clientes/novo",
+          "kind": "page",
+          "method": null,
+          "path": "/clientes/novo",
+          "route": "/clientes/novo"
+        },
+        "legacy": {
+          "ownSteps": 0,
+          "steps": [
+            {
+              "kind": "request",
+              "target": null,
+              "text": null,
+              "secret": null,
+              "path": "/api/clientes",
+              "method": "POST",
+              "status": 201,
+              "body": "{\"nome\":\"Cliente de teste\"}"
+            }
+          ]
+        },
+        "modern": {
+          "ownSteps": 0,
+          "steps": [
+            {
+              "kind": "request",
+              "target": null,
+              "text": null,
+              "secret": null,
+              "path": "/api/clientes",
+              "method": "POST",
+              "status": 201,
+              "body": "{\"nome\":\"Cliente de teste\"}"
+            }
+          ]
+        },
+        "writes": [
+          {
+            "method": "POST",
+            "path": "/api/clientes"
+          }
+        ],
+        "notes": [
+          {
+            "code": "PAIR_NOT_SUSTAINING",
+            "message": "O par não sustenta presença no destino (está em aberto ou foi recusado): o resultado fica dito no par, mas não valida a capacidade."
+          }
+        ]
+      },
+      {
+        "id": "pedidos-na-ajuda",
+        "title": "Listar os pedidos",
+        "legacyCapabilityId": "capability:entry_point:lib/app_router.dart#ep:page /pedidos",
+        "modernCapabilityId": "capability:entry_point:src/app/ajuda/page.tsx#ep:page /ajuda",
+        "legacyCapability": {
+          "id": "capability:entry_point:lib/app_router.dart#ep:page /pedidos",
+          "kind": "page",
+          "method": null,
+          "path": "/pedidos",
+          "route": "/pedidos"
+        },
+        "modernCapability": {
+          "id": "capability:entry_point:src/app/ajuda/page.tsx#ep:page /ajuda",
+          "kind": "page",
+          "method": null,
+          "path": "/ajuda",
+          "route": "/ajuda"
+        },
+        "legacy": {
+          "ownSteps": 0,
+          "steps": [
+            {
+              "kind": "request",
+              "target": null,
+              "text": null,
+              "secret": null,
+              "path": "/api/pedidos",
+              "method": "GET",
+              "status": 200
+            }
+          ]
+        },
+        "modern": {
+          "ownSteps": 0,
+          "steps": [
+            {
+              "kind": "request",
+              "target": null,
+              "text": null,
+              "secret": null,
+              "path": "/api/encomendas",
+              "method": "GET",
+              "status": 200
+            }
+          ]
+        },
+        "writes": [],
+        "notes": [
+          {
+            "code": "PAIR_NOT_PROPOSED",
+            "message": "O casamento não propõe este par e a pessoa não o confirmou: o resultado não conta em estado nenhum."
+          }
+        ]
+      },
+      {
+        "id": "tela-antiga",
+        "title": "Abrir uma tela que a leitura não tem",
+        "legacyCapabilityId": "capability:entry_point:lib/antiga.dart#ep:page /antiga",
+        "modernCapabilityId": "capability:entry_point:src/app/entrar/page.tsx#ep:page /entrar",
+        "legacyCapability": null,
+        "modernCapability": {
+          "id": "capability:entry_point:src/app/entrar/page.tsx#ep:page /entrar",
+          "kind": "page",
+          "method": null,
+          "path": "/entrar",
+          "route": "/entrar"
+        },
+        "legacy": {
+          "ownSteps": 0,
+          "steps": [
+            {
+              "kind": "request",
+              "target": null,
+              "text": null,
+              "secret": null,
+              "path": "/api/antiga",
+              "method": "GET",
+              "status": 200
+            }
+          ]
+        },
+        "modern": {
+          "ownSteps": 0,
+          "steps": [
+            {
+              "kind": "request",
+              "target": null,
+              "text": null,
+              "secret": null,
+              "path": "/api/antiga",
+              "method": "GET",
+              "status": 200
+            }
+          ]
+        },
+        "writes": [],
+        "notes": [
+          {
+            "code": "LEGACY_CAPABILITY_UNKNOWN",
+            "message": "A capacidade do legado não existe na leitura atual da paridade: o resultado não conta em estado nenhum."
+          }
+        ]
+      }
+    ],
+    "problems": []
+  }
+}

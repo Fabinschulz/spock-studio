@@ -203,6 +203,43 @@ public sealed class ParityScenarioToolsTests : IDisposable
     }
 
     [Fact]
+    public async Task Conferir_aceita_o_caminho_de_cada_lado_recusa_expectativa_nele_e_o_guia_diz_a_regra()
+    {
+        var (legacy, modern) = PairOf(ParityCounterpartRoles.Sustains);
+        JsonObject File_(params JsonObject[] modernPath) => new()
+        {
+            ["contract"] = ParityScenarioContract.Version, ["pairId"] = _pair.Id,
+            ["scenarios"] = new JsonArray(new JsonObject
+            {
+                ["id"] = "lista", ["title"] = "A lista abre", ["legacy"] = legacy, ["modern"] = modern,
+                ["sideSteps"] = new JsonObject
+                {
+                    ["legacy"] = new JsonArray(new JsonObject { ["kind"] = "open", ["path"] = "/painel" }, new JsonObject { ["kind"] = "press", ["text"] = "Enter" }),
+                    ["modern"] = new JsonArray([.. modernPath])
+                },
+                ["steps"] = new JsonArray(new JsonObject { ["kind"] = "wait_text", ["text"] = "Pedidos" })
+            })
+        };
+        var open = new JsonObject { ["kind"] = "open", ["path"] = "/pedidos" };
+
+        _modern.Write(ScenariosFile, File_(open).ToJsonString());
+        var accepted = await Check();
+        _modern.Write(ScenariosFile, File_(open.DeepClone().AsObject(), new JsonObject { ["kind"] = "wait_text", ["text"] = "Pedidos" }).ToJsonString());
+        var refused = await Check();
+        var guide = (await Prepare()).Structured!.Text("guide");
+
+        Assert.True(accepted.Structured!["valid"]!.GetValue<bool>(), accepted.Text);
+        Assert.Contains("1 passo(s) comuns aos dois lados. 1 cenário(s) têm caminho próprio em um dos lados (sideSteps)", accepted.Text);
+        Assert.False(refused.Structured!["valid"]!.GetValue<bool>());
+        var problem = Assert.Single(refused.Structured["problems"]!.AsArray())!;
+        Assert.Equal((ParityScenarioProblems.SideSteps, "scenarios[0].sideSteps.modern[1]"), (problem["code"]!.GetValue<string>(), problem["where"]!.GetValue<string>()));
+        Assert.Contains("\"sideSteps\": { \"legacy\": [ ... ], \"modern\": [ ... ] }", guide);
+        Assert.Contains("open, click, fill, select, check, press", guide);
+        Assert.Contains("Toda expectativa fica em steps e é a mesma nos dois lados", guide);
+        Assert.Contains($"contrato anterior ({ParityScenarioContract.Previous}) continua aceito", guide);
+    }
+
+    [Fact]
     public async Task O_par_so_aparece_com_os_dois_projetos_no_escopo_da_conexao()
     {
         var onlyModern = await Assert.ThrowsAsync<McpToolException>(() => Call(Tools(null, _pair.ModernProjectId), ParityScenarioTools.PrepareTool));

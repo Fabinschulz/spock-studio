@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+import { parityCapabilitySchema } from './parity';
+import { planProblemSchema, planStepSchema } from './quality-assessment';
+
 /**
  * O que a execução de um cenário deu num lado. Verde é `passed`, vermelho é `failed`, e todo o resto é "Sem dado":
  * nunca reprovação. `missing` quer dizer que a avaliação daquele lado não tem o resultado da execução observada.
@@ -29,7 +32,9 @@ const parityObservedSideSchema = z.object({
   projectId: z.string(),
   assessmentId: z.string(),
   planHash: z.string(),
-  runId: z.string()
+  runId: z.string(),
+  /** O plano de dados de teste que a pessoa aprovou para este lado; nulo quando a avaliação não tinha plano de dados. */
+  dataPlanHash: z.string().nullable()
 });
 
 const parityScenarioOutcomeSchema = z.object({
@@ -76,8 +81,48 @@ export const parityScenariosSchema = z.object({
       writes: z.number()
     })
   ),
-  problems: z.array(z.object({ code: z.string(), where: z.string(), message: z.string() }))
+  problems: z.array(planProblemSchema)
 });
+
+/** O que roda num lado: os passos do plano dele. Os `ownSteps` primeiros são o caminho só daquele lado; o resto é comum. */
+const parityScenarioPathSchema = z.object({ ownSteps: z.number(), steps: z.array(planStepSchema) });
+
+/** Um aviso sobre o par de funcionalidades do cenário. Não recusa o arquivo: o cenário roda, mas pode não contar em estado nenhum. */
+const parityScenarioNoteSchema = z.object({
+  /** `LEGACY_CAPABILITY_UNKNOWN`, `PAIR_NOT_PROPOSED` ou `PAIR_NOT_SUSTAINING`. */
+  code: z.string(),
+  message: z.string()
+});
+
+/** Os cenários como a pessoa os lê antes de mandar executar: os passos de cada lado e o que a paridade diz de cada par citado. */
+export const parityScenarioReviewSchema = z.object({
+  path: z.string(),
+  /** Nulo quando o arquivo não passa na conferência. */
+  contract: z.string().nullable(),
+  valid: z.boolean(),
+  hash: z.string().nullable(),
+  /** `partial`: a leitura da paridade veio cortada; `not_checked`: não há paridade calculada que valha, ou o arquivo foi recusado. */
+  capabilities: z.enum(['checked', 'partial', 'not_checked']),
+  scenarios: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      legacyCapabilityId: z.string(),
+      modernCapabilityId: z.string(),
+      /** Nulo quando a leitura da paridade não conhece a funcionalidade: a tela mostra só o id. */
+      legacyCapability: parityCapabilitySchema.nullable(),
+      modernCapability: parityCapabilitySchema.nullable(),
+      legacy: parityScenarioPathSchema,
+      modern: parityScenarioPathSchema,
+      writes: z.array(z.object({ method: z.string(), path: z.string() })),
+      notes: z.array(parityScenarioNoteSchema)
+    })
+  ),
+  problems: z.array(planProblemSchema)
+});
+
+/** A resposta de `modernization.parity.scenarios`; sem arquivo no projeto moderno, `scenarios` vem nulo. */
+export const modernizationParityScenariosSchema = z.object({ scenarios: parityScenarioReviewSchema.nullable() });
 
 /** A resposta de `modernization.parity.observation` e de `modernization.parity.observe`. */
 export const modernizationParityObservationSchema = z.object({
@@ -89,4 +134,6 @@ export const modernizationParityObservationSchema = z.object({
 
 export type ParityObservation = z.infer<typeof parityObservationSchema>;
 export type ParityScenarios = z.infer<typeof parityScenariosSchema>;
+export type ParityScenarioReview = z.infer<typeof parityScenarioReviewSchema>;
+export type ParityReviewedScenario = ParityScenarioReview['scenarios'][number];
 export type ModernizationParityObservation = z.infer<typeof modernizationParityObservationSchema>;
