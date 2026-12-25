@@ -30,13 +30,7 @@ public sealed class ModernizationPlanTests : IDisposable
 
     public ModernizationPlanTests()
     {
-        Csproj("Svc.Domain/Svc.Domain.csproj");
-        Csproj("Svc.Application/Svc.Application.csproj", Reference(@"..\Svc.Domain\Svc.Domain.csproj") + Reference(@"..\Svc.Infrastructure\Svc.Infrastructure.csproj"));
-        Csproj("Svc.Infrastructure/Svc.Infrastructure.csproj", Reference(@"..\Svc.Domain\Svc.Domain.csproj"));
-        Csproj("Svc.Api/Svc.Api.csproj", Reference(@"..\Svc.Application\Svc.Application.csproj") + Reference(@"..\Svc.Infrastructure\Svc.Infrastructure.csproj"));
-        _project.Write("Svc.Application/Pedidos/CriarPedido.cs", "namespace Svc.Application.Pedidos;\npublic sealed class CriarPedido { }\n");
-        _project.Write("Svc.Api/Program.cs", "var app = WebApplication.Create();\n");
-        _project.Write(".spock/architecture-assessment.json", Assessment().ToJsonString());
+        Seed(_project);
         _workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_project.DataDir));
         _projectId = _workspace.Authorize(_project.Root).Project!.ProjectId;
         _decisions = new FileDecisionStore(_project.DataDir);
@@ -49,8 +43,18 @@ public sealed class ModernizationPlanTests : IDisposable
 
     public void Dispose() => _project.Dispose();
 
-    private void Csproj(string path, string items = "") =>
-        _project.Write(path, $"<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup>{items}</ItemGroup></Project>");
+    // O projeto em que o plano de Valid() passa: as camadas, os arquivos citados e a avaliação de arquitetura gravada.
+    internal static void Seed(TempProject project)
+    {
+        void Csproj(string path, string items = "") => project.Write(path, $"<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup>{items}</ItemGroup></Project>");
+        Csproj("Svc.Domain/Svc.Domain.csproj");
+        Csproj("Svc.Application/Svc.Application.csproj", Reference(@"..\Svc.Domain\Svc.Domain.csproj") + Reference(@"..\Svc.Infrastructure\Svc.Infrastructure.csproj"));
+        Csproj("Svc.Infrastructure/Svc.Infrastructure.csproj", Reference(@"..\Svc.Domain\Svc.Domain.csproj"));
+        Csproj("Svc.Api/Svc.Api.csproj", Reference(@"..\Svc.Application\Svc.Application.csproj") + Reference(@"..\Svc.Infrastructure\Svc.Infrastructure.csproj"));
+        project.Write("Svc.Application/Pedidos/CriarPedido.cs", "namespace Svc.Application.Pedidos;\npublic sealed class CriarPedido { }\n");
+        project.Write("Svc.Api/Program.cs", "var app = WebApplication.Create();\n");
+        project.Write(".spock/architecture-assessment.json", Assessment().ToJsonString());
+    }
 
     private static string Reference(string include) => $"<ProjectReference Include=\"{include}\" />";
 
@@ -78,7 +82,7 @@ public sealed class ModernizationPlanTests : IDisposable
             })
     };
 
-    private static JsonObject Valid() => new()
+    internal static JsonObject Valid() => new()
     {
         ["goal"] = "Inverter a dependência da aplicação sem mudar o contrato HTTP.",
         ["characterization"] = new JsonArray(new JsonObject

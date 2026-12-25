@@ -1,6 +1,8 @@
 import architectureFixture from '@contracts/fixtures/engineering/architecture.json';
 import modernizationFixture from '@contracts/fixtures/engineering/modernization.json';
+import completeFixture from '@contracts/fixtures/engineering/modernization-complete.json';
 import destinationFixture from '@contracts/fixtures/engineering/modernization-destination.json';
+import gatesFixture from '@contracts/fixtures/engineering/modernization-gates.json';
 import pairsFixture from '@contracts/fixtures/engineering/modernization-pairs.json';
 import parityFixture from '@contracts/fixtures/engineering/modernization-parity.json';
 import upgradeFixture from '@contracts/fixtures/engineering/modernization-upgrade.json';
@@ -27,14 +29,19 @@ const noDestination = {
 };
 
 /** Cada método tem a própria fila de respostas; a última se repete. */
-function clientWith(architecture: unknown[], modernization: unknown[] = [withoutPlan]) {
+function clientWith(
+  architecture: unknown[],
+  modernization: unknown[] = [withoutPlan],
+  others: Record<string, unknown[]> = {}
+) {
   const queues: Record<string, unknown[]> = {
     'project.architecture': [...architecture],
     'modernization.plan': [...modernization],
     'modernization.decide': [...modernization],
     'modernization.destination.get': [noDestination],
     'modernization.pair.list': [pairsFixture],
-    'modernization.parity.get': [parityFixture]
+    'modernization.parity.get': [parityFixture],
+    ...others
   };
   const request = vi.fn(async (method: string, _params: unknown, schema: { parse(value: unknown): unknown }) => {
     const queue = queues[method];
@@ -324,6 +331,146 @@ describe('Plano de modernização', () => {
       expect.anything()
     );
     expect(await screen.findByText('S2 aprovado e registrado nas decisões do projeto.')).toBeInTheDocument();
+  });
+
+  // O plano da fixture de conclusão antes de a pessoa concluir: o segundo passo entrega uma funcionalidade do legado.
+  const linkedPlan = {
+    modernization: {
+      ...completeFixture.modernization,
+      steps: completeFixture.modernization.steps.map((step) => ({ ...step, completion: null }))
+    }
+  };
+
+  it('plano sem vínculo com funcionalidade não lê portões e diz "Sem dado" na funcionalidade do passo', async () => {
+    const { client, request } = clientWith([architectureFixture], [modernizationFixture]);
+    renderPage(client);
+    await openArea('Plano de modernização');
+
+    const first = await screen.findByLabelText('Passo S1');
+    await userEvent.click(within(first).getByText('Prender o comportamento de hoje'));
+
+    expect(within(first).getByText('Funcionalidade').nextElementSibling).toHaveTextContent('Sem dado');
+    expect(within(first).queryByLabelText('Portões de S1')).not.toBeInTheDocument();
+    expect(request.mock.calls.map(([method]) => method)).not.toContain('modernization.gates');
+  });
+
+  it('passo que entrega uma funcionalidade mostra os quatro portões e a pessoa conclui com confirmação', async () => {
+    const { client, request } = clientWith([architectureFixture], [linkedPlan, completeFixture], {
+      'modernization.gates': [gatesFixture, { gates: completeFixture.gates }],
+      'modernization.complete': [completeFixture]
+    });
+    const { container } = renderPage(client);
+    await openArea('Plano de modernização');
+
+    const second = await screen.findByLabelText('Passo S2');
+    await userEvent.click(within(second).getByText('Interface do repositório'));
+    const gates = await within(second).findByLabelText('Portões de S2');
+
+    expect(within(second).getByText('Funcionalidade').nextElementSibling).toHaveTextContent(
+      '/entrar · Implementado, validado'
+    );
+    expect(gates).toHaveTextContent('4 de 4 portões passam');
+    expect(
+      within(gates)
+        .getAllByRole('listitem')
+        .map((item) => item.querySelector('span span')?.textContent)
+    ).toEqual(['Contrato compatível', 'Comportamento observado', 'Verificações do projeto', 'Revisão humana']);
+    expect(gates).toHaveTextContent('2 cenário(s) verdes no legado e no moderno, nenhum divergente.');
+    await expectNoA11yViolations(container);
+
+    // Concluir pede confirmação: o primeiro clique não manda nada ao motor.
+    await userEvent.click(within(gates).getByRole('button', { name: 'Concluir S2' }));
+    expect(request.mock.calls.map(([method]) => method)).not.toContain('modernization.complete');
+    await userEvent.click(await within(second).findByRole('button', { name: 'Concluir' }));
+
+    expect(request).toHaveBeenCalledWith(
+      'modernization.complete',
+      { projectId: project.projectId, stepId: 'S2' },
+      expect.anything()
+    );
+    expect(await screen.findByText('S2 concluído e registrado nas decisões do projeto.')).toBeInTheDocument();
+    const done = await within(screen.getByLabelText('Passo S2')).findByLabelText('Portões de S2');
+    expect(await within(done).findByText(/^Concluído em /)).toBeInTheDocument();
+    expect(within(done).queryByRole('button', { name: 'Concluir S2' })).not.toBeInTheDocument();
+    // Passo concluído não volta a ser decidido.
+    expect(
+      within(screen.getByLabelText('Passo S2')).queryByRole('button', { name: 'Aprovar S2' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('portão sem dado mostra o motivo, não vale como aprovação e não oferece concluir', async () => {
+    const blocked = 'Nenhum cenário verde no legado e no moderno num correspondente que sustenta a funcionalidade.';
+    const waiting = {
+      gates: {
+        ...gatesFixture.gates,
+        steps: gatesFixture.gates.steps.map((step) =>
+          step.stepId !== 'S2'
+            ? step
+            : {
+                ...step,
+                completable: false,
+                blocked: `1 de 4 portões não passam: ${blocked}`,
+                gates: step.gates.map((gate) =>
+                  gate.id === 'behavior' ? { ...gate, status: 'no_data', reason: blocked } : gate
+                )
+              }
+        )
+      }
+    };
+    const { client } = clientWith([architectureFixture], [linkedPlan], { 'modernization.gates': [waiting] });
+    renderPage(client);
+    await openArea('Plano de modernização');
+
+    const second = await screen.findByLabelText('Passo S2');
+    await userEvent.click(within(second).getByText('Interface do repositório'));
+    const gates = await within(second).findByLabelText('Portões de S2');
+
+    expect(gates).toHaveTextContent('3 de 4 portões passam');
+    const behavior = within(gates).getAllByRole('listitem')[1]!;
+    expect(behavior).toHaveTextContent('Comportamento observado');
+    expect(behavior).toHaveTextContent('Sem dado');
+    expect(behavior).toHaveTextContent(blocked);
+    expect(gates).toHaveTextContent('Ainda não dá para concluir');
+    expect(within(gates).queryByRole('button', { name: 'Concluir S2' })).not.toBeInTheDocument();
+  });
+
+  it('sem a paridade do par, o motivo aparece uma vez e os portões ficam sem dado', async () => {
+    const reason = 'A paridade deste par ainda não foi calculada. Calcule na área Paridade.';
+    const unavailable = {
+      gates: {
+        ...gatesFixture.gates,
+        limitations: [reason],
+        steps: gatesFixture.gates.steps.map((step) =>
+          step.stepId !== 'S2'
+            ? step
+            : {
+                ...step,
+                link: 'parity_unavailable',
+                linkReason: reason,
+                capability: null,
+                completable: false,
+                blocked: reason,
+                gates: step.gates.map((gate) => (gate.id === 'checks' ? gate : { ...gate, status: 'no_data', reason }))
+              }
+        )
+      }
+    };
+    const { client } = clientWith([architectureFixture], [linkedPlan], { 'modernization.gates': [unavailable] });
+    renderPage(client);
+    await openArea('Plano de modernização');
+
+    const second = await screen.findByLabelText('Passo S2');
+    await userEvent.click(within(second).getByText('Interface do repositório'));
+    const gates = await within(second).findByLabelText('Portões de S2');
+
+    expect(gates).toHaveTextContent('1 de 4 portões passam');
+    expect(within(gates).getAllByText(reason)).toHaveLength(1);
+    expect(within(gates).getAllByText('Sem dado')).toHaveLength(3);
+    // Sem a leitura da paridade, a funcionalidade aparece pelo id que está no plano.
+    expect(within(second).getByText('Funcionalidade').nextElementSibling).toHaveTextContent(
+      'capability:entry_point:lib/app_router.dart#ep:page /entrar'
+    );
+    expect(screen.getByLabelText('Limites da leitura dos portões')).toHaveTextContent(reason);
   });
 
   it('plano que não passa nas verificações mostra o que falha e não deixa decidir', async () => {

@@ -10,8 +10,9 @@ namespace Mariliz.Application.Analysis;
 
 /// <param name="Path">Relativo ao projeto.</param>
 /// <param name="Goal">Nulo quando o arquivo não é o objeto esperado ou não traz objetivo.</param>
+/// <param name="PairId">O par de modernização em que os passos entregam funcionalidade; nulo no plano que não liga passo a funcionalidade.</param>
 public sealed record ModernizationPlan(string Path, string? Goal, IReadOnlyList<CharacterizationItem> Characterization,
-    IReadOnlyList<ModernizationStep> Steps, IReadOnlyList<AssessmentCheck> Checks, bool Valid);
+    IReadOnlyList<ModernizationStep> Steps, IReadOnlyList<AssessmentCheck> Checks, bool Valid, string? PairId = null);
 
 // Caracterização: o comportamento de hoje que a mudança tem de preservar e o teste que o prende antes de mexer.
 public sealed record CharacterizationItem(string Behavior, IReadOnlyList<string> Files, string Test);
@@ -23,9 +24,10 @@ public sealed record CharacterizationItem(string Behavior, IReadOnlyList<string>
 /// <param name="Cost">Obrigatório só em rewrite.</param>
 /// <param name="Coexistence">Como o código novo e o antigo convivem durante a troca; obrigatório só em rewrite.</param>
 /// <param name="Fingerprint">Muda quando o conteúdo do passo muda: a aprovação vale para o passo como foi aprovado.</param>
+/// <param name="Capability">O id da funcionalidade do legado que o passo entrega, como a leitura da paridade o dá; nulo no passo sem esse vínculo.</param>
 public sealed record ModernizationStep(string Id, string Title, string Kind, string Change, IReadOnlyList<string> Divergences,
     IReadOnlyList<string> Files, IReadOnlyList<string> DependsOn, string Undo, string Verification, string Risk, string? Cost,
-    string? Coexistence, string Fingerprint, ModernizationUpgrade? Upgrade = null);
+    string? Coexistence, string Fingerprint, ModernizationUpgrade? Upgrade = null, string? Capability = null);
 
 /// <param name="Finding">O achado de versão (V1, V2...) que o salto atualiza.</param>
 /// <param name="BreakingChanges">A página oficial das mudanças incompatíveis da linha de destino.</param>
@@ -52,6 +54,8 @@ public static partial class ModernizationPlans
     private const int MaxTitle = 300;
     private const int MaxId = 20;
     private const int MaxReported = 10;
+    internal const int MaxCapability = 700;
+    private const int MaxPairId = 60;
 
     public static string PathIn(IProjectFiles files) => HarnessNaming.Detect(files.FileExists, files.DirectoryExists).ModernizationPlan;
 
@@ -84,7 +88,8 @@ public static partial class ModernizationPlans
         var characterization = rawCharacterization.OfType<JsonObject>().Take(MaxCharacterization)
             .Select(item => new CharacterizationItem(Text(item, "behavior", MaxText) ?? "", Texts(item, "files"), Text(item, "test", MaxText) ?? ""))
             .ToList();
-        var steps = rawSteps.OfType<JsonObject>().Take(MaxSteps).Select(Step).ToList();
+        var pairId = Text(json, "pairId", MaxPairId + 1);
+        var steps = rawSteps.OfType<JsonObject>().Take(MaxSteps).Select(item => Step(item, pairId)).ToList();
         var goal = Text(json, "goal", MaxText);
 
         var knownDivergences = (assessment?.Divergences ?? []).Select(divergence => divergence.Id).ToHashSet(StringComparer.Ordinal);
@@ -135,29 +140,45 @@ public static partial class ModernizationPlans
                 labeled.Where(item => item.Step.Kind != ModernizationStepKinds.Rewrite && RewriteWords().IsMatch(item.Step.Title + "\n" + item.Step.Change))
                     .Select(item => item.Label)),
             Check("order", "Todo passo depende só de passos anteriores do plano", OrderOffenders(steps)),
-            .. UpgradeChecks(upgrades, versions)
+            .. UpgradeChecks(upgrades, versions),
+            .. CapabilityChecks(labeled, pairId)
         ];
-        return new ModernizationPlan(path, goal, characterization, steps, checks, checks.All(check => check.Passed));
+        return new ModernizationPlan(path, goal, characterization, steps, checks, checks.All(check => check.Passed), pairId);
     }
 
-    private static ModernizationStep Step(JsonObject item)
+    private static ModernizationStep Step(JsonObject item, string? pairId)
     {
         var step = new ModernizationStep(Text(item, "id", MaxId + 1) ?? "", Text(item, "title", MaxTitle) ?? "", Text(item, "kind", 20) ?? "",
             Text(item, "change", MaxText) ?? "", Texts(item, "divergences"), Texts(item, "files"), Texts(item, "dependsOn"),
             Text(item, "undo", MaxText) ?? "", Text(item, "verification", MaxText) ?? "", Text(item, "risk", MaxText) ?? "",
-            Text(item, "cost", MaxText), Text(item, "coexistence", MaxText), "", Upgrade(item["upgrade"] as JsonObject));
-        return step with { Fingerprint = Fingerprint(step) };
+            Text(item, "cost", MaxText), Text(item, "coexistence", MaxText), "", Upgrade(item["upgrade"] as JsonObject),
+            Text(item, "capability", MaxCapability + 1));
+        return step with { Fingerprint = Fingerprint(step, pairId) };
     }
 
     // Só o que a pessoa leu ao aprovar entra na conta: mudar qualquer campo do passo pede nova aprovação.
-    private static string Fingerprint(ModernizationStep step)
+    private static string Fingerprint(ModernizationStep step, string? pairId)
     {
-        var canonical = JsonSerializer.Serialize(new object?[]
-        {
+        List<object?> fields =
+        [
             step.Id, step.Title, step.Kind, step.Change, step.Divergences, step.Files, step.DependsOn, step.Undo, step.Verification,
             step.Risk, step.Cost, step.Coexistence, step.Upgrade?.Finding, step.Upgrade?.From, step.Upgrade?.To, step.Upgrade?.BreakingChanges
-        });
-        return Hashing.Sha256(canonical)[..16];
+        ];
+        // O vínculo só entra na conta do passo que o tem: a aprovação de um passo de plano antigo continua valendo.
+        if (step.Capability is not null) fields.AddRange([step.Capability, pairId]);
+        return Hashing.Sha256(JsonSerializer.Serialize(fields))[..16];
+    }
+
+    // O plano só diz qual funcionalidade o passo entrega e em que par. Se o par e a funcionalidade existem, quem responde é a leitura da
+    // paridade, na hora dos portões: o arquivo do plano não envelhece com o índice.
+    private static IEnumerable<AssessmentCheck> CapabilityChecks(IReadOnlyList<(ModernizationStep Step, string Label)> labeled, string? pairId)
+    {
+        var linked = labeled.Where(item => item.Step.Capability is not null).ToList();
+        if (linked.Count == 0 && pairId is null) yield break;
+        yield return Check("capability-pair", "Plano em que algum passo entrega uma funcionalidade traz o pairId do par de modernização",
+            pairId is null ? ["sem pairId"] : Ids.Is(pairId, Parity.ModernizationPair.IdPrefix) ? [] : ["pairId fora do formato"]);
+        yield return Check("capability-id", $"A funcionalidade de um passo é o id que a leitura da paridade dá, com até {MaxCapability} caracteres",
+            linked.Where(item => item.Step.Capability!.Length > MaxCapability || item.Step.Capability.Any(char.IsControl)).Select(item => item.Label));
     }
 
     private static ModernizationUpgrade? Upgrade(JsonObject? json) =>

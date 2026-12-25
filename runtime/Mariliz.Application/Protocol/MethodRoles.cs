@@ -39,7 +39,7 @@ public static class MethodRoles
             ProtocolMethods.ManagementInvestigate, ProtocolMethods.ManagementPortfolioEvidence, ProtocolMethods.ManagementPortfolioAsk,
             ProtocolMethods.DecisionList, ProtocolMethods.DecisionGet, ProtocolMethods.ModernizationPlan, ProtocolMethods.ModernizationDestinationGet,
             ProtocolMethods.ModernizationPairList, ProtocolMethods.ModernizationPairState, ProtocolMethods.ModernizationParityGet,
-            ProtocolMethods.ModernizationParityObservation,
+            ProtocolMethods.ModernizationParityObservation, ProtocolMethods.ModernizationGates,
             ProtocolMethods.KnowledgeRegistryList, ProtocolMethods.KnowledgeRegistryGet, ProtocolMethods.KnowledgeRegistryRepository,
             ProtocolMethods.KnowledgeSharedCheck, ProtocolMethods.KnowledgeSharedList, ProtocolMethods.KnowledgeSharedGet, ProtocolMethods.KnowledgeSharedConsumption,
             ProtocolMethods.EngineeringProfile, ProtocolMethods.EngineeringAnalyze, ProtocolMethods.EngineeringKnowledge, ProtocolMethods.EngineeringKnowledgeRefresh,
@@ -94,6 +94,8 @@ public static class MethodRoles
             ProtocolMethods.ModernizationParityCompute, ProtocolMethods.ModernizationParityDeclare,
             // Os cenários rodam contra as duas aplicações: o agente os escreve, e só a pessoa manda executar.
             ProtocolMethods.ModernizationParityObserve,
+            // Concluir um passo do plano é a pessoa dizendo que a funcionalidade está entregue: o agente lê os portões, nunca conclui.
+            ProtocolMethods.ModernizationComplete,
             ProtocolMethods.KnowledgeRegistryPropose, ProtocolMethods.KnowledgeRegistryApprove, ProtocolMethods.KnowledgeRegistryReject,
             ProtocolMethods.KnowledgeRegistryInvalidate, ProtocolMethods.KnowledgeRegistryPublishPlan, ProtocolMethods.KnowledgeRegistryPublish,
             ProtocolMethods.KnowledgeRegistryUnpublish, ProtocolMethods.KnowledgeRegistryImport,

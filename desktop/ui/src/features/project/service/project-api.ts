@@ -16,8 +16,10 @@ import {
   knowledgeSearchSchema,
   knowledgeSeriesSchema,
   mcpInventorySchema,
+  modernizationCompleteSchema,
   modernizationDestinationRecordSchema,
   modernizationDestinationSchema,
+  modernizationGatesSchema,
   modernizationPairCreateSchema,
   modernizationPairListSchema,
   modernizationPairRemoveSchema,
@@ -44,7 +46,9 @@ import {
   type KnowledgeSearch,
   type KnowledgeSeries,
   type McpInventory,
+  type ModernizationCompleted,
   type ModernizationDestination,
+  type ModernizationGateReport,
   type ModernizationPair,
   type ModernizationPairList,
   type ModernizationParity,
@@ -182,6 +186,24 @@ export async function decideModernizationStep(
   );
   return modernization;
 }
+/** Os portões de cada passo do plano, lidos do que já existe: paridade, cenários observados e verificações. Só lê. */
+export async function readModernizationGates(
+  client: EngineClient,
+  projectId: string
+): Promise<ModernizationGateReport> {
+  const { gates } = await client.request('modernization.gates', { projectId }, modernizationGatesSchema);
+  return gates;
+}
+
+/** Conclui um passo aprovado. O motor confere os quatro portões de novo na hora do pedido e recusa se algum não passa. */
+export function completeModernizationStep(
+  client: EngineClient,
+  projectId: string,
+  stepId: string
+): Promise<ModernizationCompleted> {
+  return client.request('modernization.complete', { projectId, stepId }, modernizationCompleteSchema);
+}
+
 /** A decisão do destino que vale, as substituídas e o que o catálogo oferece para escolher. */
 export async function readDestination(client: EngineClient, projectId: string): Promise<ModernizationDestination> {
   const { destination } = await client.request(

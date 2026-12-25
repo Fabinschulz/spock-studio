@@ -18,7 +18,8 @@ export const STATUS: Record<
 export const PLAN_CHECKS = [
   'O plano caracteriza o comportamento de hoje antes de mudar qualquer coisa.',
   'Nenhuma reescrita aparece sem custo, risco e plano de convivência.',
-  'Cada salto de versão segue o caminho de LTS em LTS, com a página oficial de mudanças incompatíveis.'
+  'Cada salto de versão segue o caminho de LTS em LTS, com a página oficial de mudanças incompatíveis.',
+  'O passo que entrega uma funcionalidade do legado cita o par de modernização e só é concluído, por você, com os quatro portões passando.'
 ];
 
 export const SUPPORT_ICON: Record<string, ReactNode> = {

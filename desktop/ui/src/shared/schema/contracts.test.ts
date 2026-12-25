@@ -654,6 +654,10 @@ describe('contrato do plano de modernização (fixture do motor)', () => {
       'S2:incremental:S1'
     ]);
     expect(steps.map((step) => `${step.stepId}:${step.status}`)).toEqual(['S1:approved', 'S2:pending']);
+    // Plano sem vínculo com funcionalidade: os campos novos vêm nulos e nada muda na leitura.
+    expect(plan?.pairId).toBeNull();
+    expect(plan?.steps.map((step) => step.capability)).toEqual([null, null]);
+    expect(steps.map((step) => step.completion)).toEqual([null, null]);
   });
 });
 

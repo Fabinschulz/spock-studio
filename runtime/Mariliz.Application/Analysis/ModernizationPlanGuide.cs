@@ -23,6 +23,12 @@ public static class ModernizationPlanGuide
         - verification é o critério de aceite do salto (build, testes e o que a página manda conferir); undo diz como voltar
           à linha anterior.
         - divergences é opcional no upgrade; sem avaliação de arquitetura, o plano pode ter só passos upgrade.
+        Quando o projeto faz parte de um par de modernização (legado e moderno), o passo pode dizer qual funcionalidade do legado ele
+        entrega: "capability": "o id da funcionalidade", como spock_brain_parity o dá, e o plano leva "pairId": "o id do par" na raiz.
+        - Migrar uma funcionalidade direto para o destino, sem passar por cada versão intermediária, é um passo rewrite com capability.
+        - O passo com capability só é concluído pela pessoa, no Spock, quando os quatro portões passam: contrato compatível,
+          comportamento observado no legado e no moderno, verificações do projeto moderno e revisão humana. Você não conclui passo.
+        - Passo sem capability segue valendo como antes, e não tem conclusão.
         Regras:
         - Todo passo trata ao menos uma divergência da avaliação, pelo id (D1, D2...), ou é um salto de versão (V1, V2...),
           e cita ao menos um arquivo que já existe; arquivos que o passo vai criar ficam na descrição da mudança.
@@ -37,5 +43,6 @@ public static class ModernizationPlanGuide
         3. Diga à pessoa para aprovar ou recusar cada passo no Spock, página Arquitetura. Nesta tarefa você não muda o código.
         4. Mais tarde, quando pedirem para executar, chame spock_modernization_plan_check e execute só os passos aprovados, em
            ordem, rodando a verificação de cada um. Um passo que você alterar depois da aprovação precisa ser aprovado de novo.
+           Passo que a pessoa já concluiu não volta a ser executado.
         """;
 }

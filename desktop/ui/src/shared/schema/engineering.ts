@@ -504,7 +504,17 @@ const modernizationStepSchema = z.object({
   upgrade: z
     .object({ finding: z.string(), from: z.string(), to: z.string(), breakingChanges: z.string() })
     .nullable()
-    .optional()
+    .optional(),
+  /** A funcionalidade do legado que o passo entrega, pelo id que a leitura da paridade dá; nulo no passo sem vínculo. */
+  capability: z.string().nullable().optional()
+});
+
+/** A pessoa concluiu o passo com os quatro portões passando. Vale para o texto do passo como foi aprovado. */
+const modernizationCompletionSchema = z.object({
+  capabilityId: z.string(),
+  pairId: z.string(),
+  decisionId: z.string(),
+  completedAt: z.string()
 });
 
 /** Resposta de modernization.plan e modernization.decide: o plano do agente conferido e a decisão da pessoa por passo. */
@@ -523,7 +533,9 @@ export const projectModernizationSchema = z.object({
         characterization: z.array(z.object({ behavior: z.string(), files: z.array(z.string()), test: z.string() })),
         steps: z.array(modernizationStepSchema),
         checks: z.array(planCheckSchema),
-        valid: z.boolean()
+        valid: z.boolean(),
+        /** O par de modernização que o plano cita; nulo quando nenhum passo entrega funcionalidade. */
+        pairId: z.string().nullable().optional()
       })
       .nullable(),
     planPath: z.string(),
@@ -532,7 +544,8 @@ export const projectModernizationSchema = z.object({
         stepId: z.string(),
         status: z.enum(['pending', 'approved', 'rejected', 'changed']),
         decisionId: z.string().nullable(),
-        recordedAt: z.string().nullable()
+        recordedAt: z.string().nullable(),
+        completion: modernizationCompletionSchema.nullable().optional()
       })
     ),
     /** O que está numa linha mais antiga que a recomendada, com o caminho de saltos e a página oficial de cada um. */

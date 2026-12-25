@@ -4,6 +4,7 @@ using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Checks;
+using Mariliz.Application.Quality.Delivery;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Infrastructure;
@@ -86,10 +87,10 @@ public sealed class RunChecksTests : IDisposable
     private JsonNode Run(string kind = "test", string? directory = null) =>
         Call(RunServer(directory ?? _worktree), RunChecksTool.Name, new JsonObject { ["kind"] = kind });
 
-    private void Review() =>
+    private void Review(string? directory = null) =>
         Call(new McpServer("1.2.3", new ReviewChangesTool(() => _h.Workspace,
             authorizer => new CodeReviewService(authorizer, Git, _reviews, new SystemClock(), new TestFilesFactory(), _h.Audit),
-            _worktree, Scope, new WorkingCopyResolver(_processes)).Tools(), _h.Audit), ReviewChangesTool.Name);
+            directory ?? _worktree, Scope, new WorkingCopyResolver(_processes)).Tools(), _h.Audit), ReviewChangesTool.Name);
 
     private JsonNode Delivery() => Call(new McpServer("1.2.3", new DeliveryCheckTool(() => _h.Workspace, _ => _h.Hub, _reviews,
         workspace => new ReviewDecisionService(workspace, _reviews, _h.Clock, _h.Audit), _worktree, Scope, _h.Audit, Git.ReadWorkingTreeAsync, new TestFilesFactory(),
@@ -158,6 +159,44 @@ public sealed class RunChecksTests : IDisposable
         Assert.Equal("passed", evidence.State);
         Assert.NotNull(evidence.HeadCommit);
         Assert.Equal("passed", Gate(Delivery(), "DG-004"));
+    }
+
+    // Entrega 5.12: o portão das verificações do plano de modernização lê a pasta do projeto, das duas fontes que já existem, e não executa nada.
+    [Fact]
+    public async Task As_verificacoes_do_projeto_juntam_a_execucao_e_a_revisao_enquanto_valem_para_a_pasta_de_agora()
+    {
+        var root = _h.Project.Root;
+        var reader = new ProjectCheckReader(_h.Workspace, _checks, _reviews, Git);
+        Task<CheckEvidenceReading> Read() => reader.ReadAsync(_h.ProjectId, CancellationToken.None);
+        File.WriteAllText(Path.Combine(root, "frete.ts"), "export const frete = 10;\n");
+        Authorize();
+
+        var nothing = await Read();
+        // A execução no ambiente da tarefa é de outra pasta: não diz nada sobre o que está na pasta do projeto.
+        Run();
+        var elsewhere = await Read();
+        Run(directory: root);
+        var executed = await Read();
+        Review(root);
+        var review = _reviews.List(_h.ProjectId)[0];
+        _reviews.Save(review with { Gates = [new GateResult(NpmLint, GateKinds.Lint, "npm", "npm run lint", ".", "package.json", GateStates.Passed, 0, 10, "Terminou sem erro.", null)] });
+        var reviewed = await Read();
+        File.WriteAllText(Path.Combine(root, "frete.ts"), "export const frete = 12;\n");
+        var changed = await Read();
+        var unknown = await reader.ReadAsync("p-000000000000", CancellationToken.None);
+
+        Assert.Equal((0, 0, 0, 0), (nothing.Current.Count, nothing.Notes.Count, elsewhere.Current.Count, elsewhere.Notes.Count));
+        Assert.Equal((NpmTest, GateStates.Passed), (Assert.Single(executed.Current).Id, executed.Current[0].State));
+        Assert.Equal([NpmTest, NpmLint], reviewed.Current.Select(gate => gate.Id));
+        Assert.Empty(reviewed.Notes);
+        // O código mudou depois: nem a execução nem a revisão valem, e cada uma diz por quê.
+        Assert.Empty(changed.Current);
+        Assert.Equal(2, changed.Notes.Count);
+        Assert.Contains(changed.Notes, note => note.Contains("outra versão do código", StringComparison.Ordinal));
+        Assert.Contains(changed.Notes, note => note.Contains($"As verificações da revisão {review.Id} não contam", StringComparison.Ordinal));
+        Assert.Equal(CheckEvidenceReading.None, unknown);
+        // Ler não executou nada além das duas execuções que o teste pediu.
+        Assert.Equal(2, _processes.Executed.Count);
     }
 
     [Fact]

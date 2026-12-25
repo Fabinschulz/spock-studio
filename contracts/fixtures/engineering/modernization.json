@@ -46,7 +46,8 @@
           "cost": null,
           "coexistence": null,
           "fingerprint": "2fda9698145ff81a",
-          "upgrade": null
+          "upgrade": null,
+          "capability": null
         },
         {
           "id": "S2",
@@ -69,7 +70,8 @@
           "cost": "Meio dia.",
           "coexistence": null,
           "fingerprint": "e354ab13d54cd1fe",
-          "upgrade": null
+          "upgrade": null,
+          "capability": null
         }
       ],
       "checks": [
@@ -176,7 +178,8 @@
           "detail": null
         }
       ],
-      "valid": true
+      "valid": true,
+      "pairId": null
     },
     "planPath": ".spock/modernization-plan.json",
     "steps": [
@@ -184,13 +187,15 @@
         "stepId": "S1",
         "status": "approved",
         "decisionId": "dec-000000000001",
-        "recordedAt": "2026-11-24T12:00:00+00:00"
+        "recordedAt": "2026-11-24T12:00:00+00:00",
+        "completion": null
       },
       {
         "stepId": "S2",
         "status": "pending",
         "decisionId": null,
-        "recordedAt": null
+        "recordedAt": null,
+        "completion": null
       }
     ],
     "versions": []

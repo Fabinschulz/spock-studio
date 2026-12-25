@@ -334,6 +334,9 @@ var parityObserved = new Mariliz.Application.Analysis.Parity.ParityObservationRe
 var modernizationPairs = new Mariliz.Application.Analysis.Parity.ModernizationPairService(engine.Workspace, new FileModernizationPairStore(engine.DataRoot), engine.Clock,
     new Mariliz.Application.Analysis.Parity.ParitySpaceClient(aiRuntime, engine.DataRoot), new Mariliz.Application.Analysis.Parity.ParityMatchClient(aiRuntime, engine.DataRoot),
     parityDeclarations, parityObservations);
+var modernization = new ModernizationService(engine.Workspace, engine.Files, engine.Clock, decisions, new FileModernizationApprovalStore(engine.DataRoot));
+var modernizationParity = new Mariliz.Application.Analysis.Parity.ModernizationParityService(
+    modernizationPairs, parityDeclarations, new Mariliz.Application.Analysis.Parity.ParityStateClient(aiRuntime, engine.DataRoot), engine.Clock, parityObserved);
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, localModels: localModels, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
@@ -341,10 +344,13 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     knowledgeRegistry: knowledgeRegistry,
     knowledgeRepository: knowledgeRepository,
     sharedKnowledge: sharedKnowledge,
-    modernization: new ModernizationService(engine.Workspace, engine.Files, engine.Clock, decisions, new FileModernizationApprovalStore(engine.DataRoot)),
+    modernization: modernization,
     modernizationPairs: modernizationPairs,
-    modernizationParity: new Mariliz.Application.Analysis.Parity.ModernizationParityService(
-        modernizationPairs, parityDeclarations, new Mariliz.Application.Analysis.Parity.ParityStateClient(aiRuntime, engine.DataRoot), engine.Clock, parityObserved),
+    modernizationParity: modernizationParity,
+    // Os portões do passo leem o que já existe: a paridade do par, a observação guardada e as verificações do projeto moderno.
+    modernizationGates: new Mariliz.Application.Analysis.Parity.ModernizationGateService(modernization, modernizationPairs, modernizationParity, parityObserved,
+        new Mariliz.Application.Quality.Delivery.ProjectCheckReader(engine.Workspace, new Mariliz.Infrastructure.FileCheckStore(engine.DataRoot), reviewStore,
+            new GitChangeReader(engine.Runner, new LocalProjectFilesFactory())).ReadAsync),
     modernizationObservation: new Mariliz.Application.Analysis.Parity.ParityObservationService(
         modernizationPairs, new Mariliz.Application.Analysis.Parity.ParityScenarioReader(engine.Workspace, engine.Files), assessmentExecution, parityObservations,
         parityObserved, engine.Clock),

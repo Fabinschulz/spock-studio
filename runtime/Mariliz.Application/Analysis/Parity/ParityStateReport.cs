@@ -61,13 +61,14 @@ public static class ParityCounterpartRoles
 
 public static class ParityStateReasons
 {
+    public const string EvidenceConflict = "evidence_conflict";
     public const string ScenarioFailed = "scenario_failed";
     public const string CallsUncovered = "calls_uncovered";
     public const string NoCounterpart = "no_counterpart";
 
     internal static readonly string[] All =
     [
-        "declared_not_applicable", "declared_replaced", "evidence_conflict", ScenarioFailed, "rule_unmatched", CallsUncovered, "sustained", "dependency_absent",
+        "declared_not_applicable", "declared_replaced", EvidenceConflict, ScenarioFailed, "rule_unmatched", CallsUncovered, "sustained", "dependency_absent",
         "only_ambiguous", "all_refused", NoCounterpart
     ];
 }
